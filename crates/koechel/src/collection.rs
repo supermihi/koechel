@@ -1,0 +1,501 @@
+//! `collection.sqlite` (D38): the durable database of the user's files. Here:
+//! its inventory layer, the scan that fills it (D49) and the coverage report.
+//! Audio files are only ever opened for reading.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use anyhow::{Context, Result, bail, ensure};
+use koechel_api::{Coverage, CoverageCounts, DirectoryCoverage, InventorySettings, ScanError, ScanStatus};
+use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
+
+use crate::tags;
+
+/// Applied in order; `user_version` counts those that were. Append only.
+const MIGRATIONS: [&str; 1] = [include_str!("collection.sql")];
+
+/// Files per transaction: what an interrupted scan loses at most.
+const BATCH: usize = 200;
+
+/// A transaction that will write. It takes the lock at once, waiting for it if
+/// necessary: upgrading from a read fails if another connection has written.
+fn write(conn: &mut Connection) -> rusqlite::Result<Transaction<'_>> {
+    conn.transaction_with_behavior(TransactionBehavior::Immediate)
+}
+
+pub struct Collection {
+    conn: Connection,
+}
+
+impl Collection {
+    /// Open the database, creating or migrating it if necessary.
+    pub fn open(path: &Path) -> Result<Self> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
+        }
+        let mut conn = Connection::open(path).with_context(|| format!("opening {}", path.display()))?;
+        conn.busy_timeout(Duration::from_secs(10))?;
+        conn.pragma_update(None, "journal_mode", "WAL")?;
+        conn.pragma_update(None, "foreign_keys", true)?;
+        let version = |c: &Connection| c.query_row("PRAGMA user_version", [], |r| r.get::<_, usize>(0));
+        let found = version(&conn)?;
+        ensure!(found <= MIGRATIONS.len(), "{} was written by a newer version of Köchel", path.display());
+        if found < MIGRATIONS.len() {
+            let tx = write(&mut conn)?;
+            // Again: another connection may have migrated in between.
+            for m in MIGRATIONS.iter().skip(version(&tx)?) {
+                tx.execute_batch(m)?;
+            }
+            tx.pragma_update(None, "user_version", MIGRATIONS.len())?;
+            tx.commit()?;
+        }
+        Ok(Self { conn })
+    }
+
+    fn paths(&self, table: &str) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare(&format!("SELECT path FROM {table} ORDER BY path"))?;
+        Ok(stmt.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn settings(&self) -> Result<InventorySettings> {
+        Ok(InventorySettings { roots: self.paths("root")?, exclusions: self.paths("exclusion")? })
+    }
+
+    /// Replace the settings by those [`canonical`] made of the user's.
+    pub fn set_settings(&mut self, s: &InventorySettings) -> Result<()> {
+        let tx = write(&mut self.conn)?;
+        for (table, paths) in [("root", &s.roots), ("exclusion", &s.exclusions)] {
+            tx.execute(&format!("DELETE FROM {table}"), [])?;
+            for p in paths {
+                tx.execute(&format!("INSERT INTO {table} (path) VALUES (?1)"), [p])?;
+            }
+        }
+        Ok(tx.commit()?)
+    }
+
+    /// The files in scope that could not be read when last scanned.
+    pub fn errors(&self) -> Result<Vec<ScanError>> {
+        let s = self.settings()?;
+        let mut stmt = self
+            .conn
+            .prepare("SELECT path, error FROM file WHERE error IS NOT NULL AND missing_since IS NULL ORDER BY path")?;
+        let all = stmt
+            .query_map([], |r| Ok(ScanError { path: r.get(0)?, message: r.get(1)? }))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(all.into_iter().filter(|e| in_scope(&s, &e.path)).collect())
+    }
+
+    /// Coverage of the directory `path`, or of everything; `None` if `path` is
+    /// not a directory of the inventory.
+    pub fn coverage(&self, path: Option<&str>) -> Result<Option<Coverage>> {
+        let s = self.settings()?;
+        // Without `.` and superfluous slashes, as in the database.
+        let path: Option<String> = path.map(|p| Path::new(p).components().collect::<PathBuf>().to_string_lossy().into_owned());
+        let path = path.as_deref();
+        if path.is_some_and(|p| !in_scope(&s, p)) {
+            return Ok(None);
+        }
+        let mut ids: HashMap<i64, [bool; 4]> = HashMap::new();
+        let keys = ID_KEYS.map(|(k, _)| format!("'{k}'")).join(", ");
+        let mut stmt = self.conn.prepare(&format!("SELECT file, key, value FROM tag WHERE key IN ({keys})"))?;
+        let mut rows = stmt.query([])?;
+        while let Some(r) = rows.next()? {
+            if let Some(kind) = identification(&r.get::<_, String>(1)?, &r.get::<_, String>(2)?) {
+                ids.entry(r.get(0)?).or_default()[kind as usize] = true;
+            }
+        }
+
+        let mut total = CoverageCounts::default();
+        let mut children: BTreeMap<String, CoverageCounts> = BTreeMap::new();
+        if path.is_none() {
+            children.extend(s.roots.iter().map(|r| (r.clone(), CoverageCounts::default())));
+        }
+        let mut stmt = self.conn.prepare("SELECT id, path, error IS NOT NULL FROM file WHERE missing_since IS NULL")?;
+        let mut rows = stmt.query([])?;
+        while let Some(r) = rows.next()? {
+            let (id, file, error): (i64, String, bool) = (r.get(0)?, r.get(1)?, r.get(2)?);
+            if !in_scope(&s, &file) || path.is_some_and(|p| !within(&file, p)) {
+                continue;
+            }
+            let child = match path {
+                None => s.roots.iter().find(|root| within(&file, root)).cloned(),
+                Some(p) => {
+                    let base = p.trim_end_matches('/');
+                    let rest = file.strip_prefix(base).and_then(|f| f.strip_prefix('/'));
+                    let Some(rest) = rest else { continue }; // `path` is a file
+                    rest.split_once('/').map(|(dir, _)| format!("{base}/{dir}"))
+                }
+            };
+            let [release, track, recording, disc] = ids.get(&id).copied().unwrap_or_default();
+            let child = child.map(|c| children.entry(c).or_default());
+            for c in [Some(&mut total), child].into_iter().flatten() {
+                c.files += 1;
+                c.release_id += u64::from(release);
+                c.track_id += u64::from(track);
+                c.recording_id += u64::from(recording);
+                c.disc_id += u64::from(disc);
+                c.unidentified += u64::from(!(release || track || recording || disc));
+                c.unreadable += u64::from(error);
+            }
+        }
+        if path.is_some_and(|p| total.files == 0 && !s.roots.iter().any(|r| r == p)) {
+            return Ok(None);
+        }
+        Ok(Some(Coverage {
+            path: path.map(str::to_string),
+            total,
+            children: children.into_iter().map(|(path, counts)| DirectoryCoverage { path, counts }).collect(),
+        }))
+    }
+}
+
+/// Whether `path` is `dir` or lies in it.
+fn within(path: &str, dir: &str) -> bool {
+    Path::new(path).starts_with(dir)
+}
+
+fn in_scope(s: &InventorySettings, path: &str) -> bool {
+    s.roots.iter().any(|r| within(path, r)) && !s.exclusions.iter().any(|e| within(path, e))
+}
+
+/// The settings with canonical paths, or what is wrong with them.
+pub fn canonical(s: &InventorySettings) -> std::result::Result<InventorySettings, String> {
+    let resolve = |p: &String| -> std::result::Result<String, String> {
+        if !Path::new(p).is_absolute() {
+            return Err(format!("{p}: not an absolute path"));
+        }
+        let c = Path::new(p).canonicalize().map_err(|e| format!("{p}: {e}"))?;
+        if !c.is_dir() {
+            return Err(format!("{p}: not a directory"));
+        }
+        c.into_os_string().into_string().map_err(|_| format!("{p}: not UTF-8"))
+    };
+    let all = |ps: &[String]| -> std::result::Result<Vec<String>, String> {
+        let mut v = ps.iter().map(resolve).collect::<std::result::Result<Vec<_>, _>>()?;
+        v.sort();
+        v.dedup();
+        Ok(v)
+    };
+    let s = InventorySettings { roots: all(&s.roots)?, exclusions: all(&s.exclusions)? };
+    for a in &s.roots {
+        if let Some(b) = s.roots.iter().find(|b| a != *b && within(a, b)) {
+            return Err(format!("{a} lies in another root, {b}"));
+        }
+    }
+    if let Some(e) = s.exclusions.iter().find(|e| !s.roots.iter().any(|r| within(e, r))) {
+        return Err(format!("{e} does not lie in a root"));
+    }
+    Ok(s)
+}
+
+// Identification ------------------------------------------------------------
+
+#[derive(Clone, Copy)]
+enum IdKind {
+    Release,
+    Track,
+    Recording,
+    Disc,
+}
+
+/// Which tag holds which ID (docs/reference/musicbrainz.md).
+const ID_KEYS: [(&str, IdKind); 20] = {
+    use IdKind::*;
+    [
+        ("musicbrainz_albumid", Release),
+        ("txxx:musicbrainz album id", Release),
+        ("----:com.apple.itunes:musicbrainz album id", Release),
+        ("musicbrainz_releasetrackid", Track),
+        ("txxx:musicbrainz release track id", Track),
+        ("----:com.apple.itunes:musicbrainz release track id", Track),
+        ("musicbrainz_trackid", Recording),
+        ("musicbrainz_recordingid", Recording),
+        ("ufid:http://musicbrainz.org", Recording),
+        ("txxx:musicbrainz_trackid", Recording),
+        ("txxx:musicbrainz track id", Recording),
+        ("----:com.apple.itunes:musicbrainz track id", Recording),
+        ("cddb", Disc),
+        ("discid", Disc),
+        ("musicbrainz_discid", Disc),
+        ("comm:cddb disc id", Disc),
+        ("txxx:musicbrainz disc id", Disc),
+        ("----:com.apple.itunes:musicbrainz disc id", Disc),
+        ("----:com.apple.itunes:itunes_cddb_1", Disc),
+        ("txxx:discid", Disc),
+    ]
+};
+
+/// What a tag identifies, if its value has the form of such an ID.
+fn identification(key: &str, value: &str) -> Option<IdKind> {
+    let kind = ID_KEYS.iter().find(|(k, _)| *k == key)?.1;
+    let value = value.trim_matches(|c: char| c.is_whitespace() || c == '\0');
+    let valid = match kind {
+        // iTunes appends the disc's offsets to the CDDB ID.
+        IdKind::Disc => is_cddb(value.split('+').next().unwrap_or_default()) || is_mb_disc_id(value),
+        _ => is_uuid(value),
+    };
+    valid.then_some(kind)
+}
+
+fn is_uuid(s: &str) -> bool {
+    s.len() == 36 && s.bytes().enumerate().all(|(i, b)| if matches!(i, 8 | 13 | 18 | 23) { b == b'-' } else { b.is_ascii_hexdigit() })
+}
+
+fn is_cddb(s: &str) -> bool {
+    s.len() == 8 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn is_mb_disc_id(s: &str) -> bool {
+    s.len() == 28 && s.ends_with('-') && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+}
+
+// Scan ----------------------------------------------------------------------
+
+/// The scan of a server process: at most one at a time.
+#[derive(Clone)]
+pub struct Scanner {
+    db: PathBuf,
+    status: Arc<Mutex<ScanStatus>>,
+}
+
+impl Scanner {
+    pub fn new(db: &Path) -> Self {
+        Self { db: db.to_path_buf(), status: Arc::default() }
+    }
+
+    fn update(&self, f: impl FnOnce(&mut ScanStatus)) {
+        f(&mut self.status.lock().unwrap_or_else(|e| e.into_inner()));
+    }
+
+    /// The running or last scan, with all errors known.
+    pub fn status(&self) -> Result<ScanStatus> {
+        let mut s = self.status.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        s.errors.extend(Collection::open(&self.db)?.errors()?);
+        Ok(s)
+    }
+
+    /// Start a scan on a background thread; false if one is running.
+    pub fn start(&self, full: bool) -> bool {
+        let mut free = false;
+        self.update(|s| {
+            free = !s.running;
+            if free {
+                *s = ScanStatus { running: true, ..ScanStatus::default() };
+            }
+        });
+        if free {
+            let me = self.clone();
+            std::thread::spawn(move || {
+                let result = std::panic::catch_unwind(|| me.scan(full)).unwrap_or_else(|_| bail!("the scan crashed"));
+                me.update(|s| {
+                    s.running = false;
+                    s.failure = result.err().map(|e| format!("{e:#}"));
+                });
+            });
+        }
+        free
+    }
+
+    fn scan(&self, full: bool) -> Result<()> {
+        let mut c = Collection::open(&self.db)?;
+        let settings = c.settings()?;
+        ensure!(!settings.roots.is_empty(), "no directories to scan are set");
+        let now = unix_ns(SystemTime::now()) / 1_000_000_000;
+        let mut unavailable = vec![];
+        for root in &settings.roots {
+            if let Err(e) = self.scan_root(&mut c, &settings, root, now, full) {
+                // The other roots do not depend on this one.
+                unavailable.push(format!("{root}: {e:#}"));
+            }
+        }
+        ensure!(unavailable.is_empty(), "{}", unavailable.join("; "));
+        Ok(())
+    }
+
+    fn scan_root(&self, c: &mut Collection, settings: &InventorySettings, root: &str, now: i64, full: bool) -> Result<()> {
+        let mut known: HashMap<String, Known> = HashMap::new();
+        {
+            let mut stmt = c.conn.prepare("SELECT path, id, size, mtime_ns, missing_since IS NOT NULL FROM file")?;
+            let mut rows = stmt.query([])?;
+            while let Some(r) = rows.next()? {
+                let path: String = r.get(0)?;
+                if within(&path, root) {
+                    known.insert(path, Known { id: r.get(1)?, size: r.get(2)?, mtime_ns: r.get(3)?, missing: r.get(4)? });
+                }
+            }
+        }
+        // An unmounted directory is empty, and its files are not gone.
+        let empty = std::fs::read_dir(root).context("not available")?.next().is_none();
+        ensure!(!empty || known.values().all(|k| k.missing), "empty although it has known files; is it mounted?");
+
+        let mut walk = Walk::default();
+        walk.dir(Path::new(root), settings);
+        self.update(|s| {
+            s.files += walk.files.len() as u64;
+            s.errors.append(&mut walk.errors.clone());
+        });
+
+        for batch in walk.files.chunks(BATCH) {
+            let reads = batch.iter().map(|p| read(p, &known, full)).collect::<Vec<_>>();
+            let tx = write(&mut c.conn)?;
+            let mut counts = [0; 4];
+            for (path, read) in batch.iter().zip(reads) {
+                counts[read.store(&tx, &path.to_string_lossy(), now)? as usize] += 1;
+            }
+            tx.commit()?;
+            self.update(|s| {
+                let [added, changed, unchanged, vanished] = counts;
+                s.done += batch.len() as u64;
+                s.added += added;
+                s.changed += changed;
+                s.unchanged += unchanged;
+                s.removed += vanished;
+            });
+        }
+
+        // Whatever the walk could not look at is not known to be gone.
+        let tx = write(&mut c.conn)?;
+        let mut removed = 0;
+        let seen: std::collections::HashSet<String> =
+            walk.files.iter().map(|p| p.to_string_lossy().into_owned()).collect();
+        for (path, k) in &known {
+            let unseen = !k.missing && !seen.contains(path) && in_scope(settings, path);
+            if unseen && !walk.errors.iter().any(|e| within(path, &e.path)) {
+                tx.execute("UPDATE file SET missing_since = ?2 WHERE id = ?1", params![k.id, now])?;
+                removed += 1;
+            }
+        }
+        tx.commit()?;
+        self.update(|s| s.removed += removed);
+        Ok(())
+    }
+}
+
+struct Known {
+    id: i64,
+    size: i64,
+    mtime_ns: i64,
+    missing: bool,
+}
+
+/// The audio files below a directory, and the directories that could not be
+/// listed. Symlinks are not followed.
+#[derive(Default)]
+struct Walk {
+    files: Vec<PathBuf>,
+    errors: Vec<ScanError>,
+}
+
+impl Walk {
+    fn dir(&mut self, dir: &Path, s: &InventorySettings) {
+        if s.exclusions.iter().any(|e| Path::new(e) == dir) {
+            return;
+        }
+        if let Err(e) = self.entries(dir, s) {
+            self.errors.push(ScanError { path: dir.to_string_lossy().into_owned(), message: e.to_string() });
+        }
+    }
+
+    fn entries(&mut self, dir: &Path, s: &InventorySettings) -> std::io::Result<()> {
+        let mut entries = std::fs::read_dir(dir)?.collect::<std::io::Result<Vec<_>>>()?;
+        entries.sort_by_key(|e| e.file_name());
+        for e in entries {
+            let (ty, path) = (e.file_type()?, e.path());
+            if ty.is_dir() {
+                self.dir(&path, s);
+            } else if ty.is_file() && tags::is_audio(&path) {
+                self.files.push(path);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// What looking at a file gave.
+enum Read {
+    /// Same size and mtime as before.
+    Same,
+    Content { size: i64, mtime_ns: i64, content: std::result::Result<tags::Content, String> },
+    /// Gone since it was listed.
+    Vanished,
+}
+
+#[derive(Clone, Copy)]
+enum Outcome {
+    Added,
+    Changed,
+    Unchanged,
+    Vanished,
+}
+
+fn read(path: &Path, known: &HashMap<String, Known>, full: bool) -> Read {
+    let meta = match std::fs::metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Read::Vanished,
+        Err(e) => return Read::Content { size: -1, mtime_ns: 0, content: Err(e.to_string()) },
+    };
+    let size = meta.len() as i64;
+    let mtime_ns = meta.modified().map_or(0, unix_ns);
+    let k = path.to_str().and_then(|p| known.get(p));
+    if !full && k.is_some_and(|k| k.size == size && k.mtime_ns == mtime_ns && !k.missing) {
+        return Read::Same;
+    }
+    let content = match path.to_str() {
+        Some(_) => tags::read(path).map_err(|e| format!("{e:#}")),
+        None => Err("the path is not UTF-8".into()),
+    };
+    Read::Content { size, mtime_ns, content }
+}
+
+impl Read {
+    fn store(self, tx: &Transaction, path: &str, now: i64) -> Result<Outcome> {
+        let (size, mtime_ns, content) = match self {
+            Read::Vanished => {
+                let n = tx.execute(
+                    "UPDATE file SET missing_since = ?2 WHERE path = ?1 AND missing_since IS NULL",
+                    params![path, now],
+                )?;
+                return Ok(if n > 0 { Outcome::Vanished } else { Outcome::Unchanged });
+            }
+            Read::Same => {
+                tx.execute("UPDATE file SET last_seen = ?2 WHERE path = ?1", params![path, now])?;
+                return Ok(Outcome::Unchanged);
+            }
+            Read::Content { size, mtime_ns, content } => (size, mtime_ns, content),
+        };
+        let before: Option<(i64, i64, bool)> = tx
+            .query_row("SELECT size, mtime_ns, missing_since IS NOT NULL FROM file WHERE path = ?1", [path], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+            })
+            .optional()?;
+        let (duration, error, tags) = match content {
+            Ok(c) => (Some(c.duration_ms), None, c.tags),
+            Err(e) => (None, Some(e), vec![]),
+        };
+        let id: i64 = tx.query_row(
+            "INSERT INTO file (path, size, mtime_ns, duration_ms, last_seen, error) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+             ON CONFLICT (path) DO UPDATE SET size = ?2, mtime_ns = ?3, duration_ms = ?4, last_seen = ?5,
+               error = ?6, missing_since = NULL
+             RETURNING id",
+            params![path, size, mtime_ns, duration, now, error],
+            |r| r.get(0),
+        )?;
+        tx.execute("DELETE FROM tag WHERE file = ?1", [id])?;
+        let mut insert = tx.prepare_cached("INSERT INTO tag (file, pos, key, value) VALUES (?1, ?2, ?3, ?4)")?;
+        for (i, (key, value)) in tags.iter().enumerate() {
+            insert.execute(params![id, i as i64, key, value])?;
+        }
+        Ok(match before {
+            None | Some((_, _, true)) => Outcome::Added,
+            Some((s, m, _)) if (s, m) == (size, mtime_ns) => Outcome::Unchanged,
+            Some(_) => Outcome::Changed,
+        })
+    }
+}
+
+fn unix_ns(t: SystemTime) -> i64 {
+    t.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos() as i64)
+}
+

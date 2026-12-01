@@ -1,11 +1,11 @@
-//! `kv`: the commands that query ([`koechel_term::cli`]), connected by
+//! `kv`: the commands that are API clients ([`koechel_term::cli`]), connected by
 //! [`koechel::serve::connect`], and those that serve.
 
 use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use koechel::serve;
+use koechel::serve::{self, Databases};
 use koechel_term::cli;
 
 #[derive(Parser)]
@@ -13,6 +13,10 @@ use koechel_term::cli;
 struct Cli {
     #[command(flatten)]
     global: cli::Global,
+    /// Collection database, for `inventory` and `serve`; default:
+    /// `koechel/collection.sqlite` in the user's data directory.
+    #[arg(long, env = "KOECHEL_COLLECTION", global = true)]
+    collection: Option<PathBuf>,
     #[command(subcommand)]
     command: Command,
 }
@@ -20,8 +24,8 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     #[command(flatten)]
-    Query(cli::Command),
-    /// Serve the HTTP API on --db (spec: `kv openapi`).
+    Client(cli::Command),
+    /// Serve the HTTP API on --db and --collection (spec: `kv openapi`).
     Serve {
         /// Address to listen on.
         #[arg(long, default_value = "127.0.0.1:7878")]
@@ -36,16 +40,33 @@ enum Command {
 }
 
 fn main() -> Result<()> {
-    let Cli { global, command } = Cli::parse();
+    let Cli { global, collection, command } = Cli::parse();
+    let collection = collection.or_else(default_collection);
     match command {
-        Command::Query(command) => cli::run(command, global.json, || serve::connect(global.server, global.db.as_deref())),
+        Command::Client(command) => {
+            // A command gets only the databases it uses: an in-process server
+            // checks all it is given.
+            let dbs = match command {
+                cli::Command::Inventory { .. } => Databases { collection, ..Default::default() },
+                _ => Databases { db: global.db, ..Default::default() },
+            };
+            cli::run(command, global.json, || serve::connect(global.server, &dbs))
+        }
         Command::Serve { addr, web } => {
-            let db = global.db.ok_or_else(|| anyhow::anyhow!("no database: pass --db or set KOECHEL_DB"))?;
-            serve::serve(&db, addr, web.as_deref())
+            let dbs = Databases { db: global.db, collection };
+            serve::serve(&dbs, addr, web.as_deref())
         }
         Command::Openapi => {
             print!("{}", serve::openapi_json());
             Ok(())
         }
     }
+}
+
+fn default_collection() -> Option<PathBuf> {
+    let data = match std::env::var_os("XDG_DATA_HOME").filter(|d| !d.is_empty()) {
+        Some(d) => PathBuf::from(d),
+        None => PathBuf::from(std::env::var_os("HOME")?).join(".local/share"),
+    };
+    Some(data.join("koechel/collection.sqlite"))
 }

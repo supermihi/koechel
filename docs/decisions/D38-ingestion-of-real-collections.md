@@ -8,7 +8,7 @@ summary: A durable collection database holds files, candidates and manual review
 **Context:** A large collection of audio files has to be mapped to MB releases, step by step, over a long time. The result is user data, whereas `kv.sqlite` is rebuilt from scratch (D3).
 
 **Choice:** A separate database `collection.sqlite` with three layers:
-1. *Inventory*, what is on disk: path, content hash of the audio, duration, tags. A repeatable scan; files are never written to.
+1. *Inventory*, what is on disk: path, duration, tags. A repeatable scan; files are never written to (D49).
 2. *Candidates*, what it could be: a set of files ↔ one MB release, with a file → track mapping. Recomputable (D43).
 3. *Review*, what the user decided: accepted releases with their mapping, rejected candidates, files set aside, flags. Irreplaceable, so its schema is migrated, never rebuilt.
 

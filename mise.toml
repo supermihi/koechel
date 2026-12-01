@@ -12,4 +12,6 @@ _.path = ["{{config_root}}/tools/musicbrainz/target/release"]
 # Database for `cargo kv` and `cargo tui`: the mvp test instance,
 # built by `cargo testdata rebuild`.
 KOECHEL_DB = "{{config_root}}/target/instances/mvp/kv.sqlite"
+# Collection database: not the personal one, which holds irreplaceable data.
+KOECHEL_COLLECTION = "{{config_root}}/target/collection.sqlite"
 DENO_DIR = "{{config_root}}/target/deno"

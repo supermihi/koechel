@@ -15,6 +15,7 @@ axum.workspace = true
 clap.workspace = true
 koechel-api = { path = "../api", features = ["client", "openapi"] }
 koechel-term = { path = "../term" }
+lofty.workspace = true
 postgres.workspace = true
 rusqlite.workspace = true
 serde.workspace = true

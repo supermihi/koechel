@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Köchel API",
-    "description": "The query API of Köchel, the music organizer for classical nerds.\n\nStateless: every request carries the whole selection state (pills, free text, grouping) and gets complete results; there are no sessions and no pagination. Queries are `POST`ed with a JSON body because pills nest; entities are `GET` by kind and MBID-derived id, and their contents do not depend on the query.\n\nErrors carry an `ErrorBody`. This document is served at `GET /api/openapi.json`.",
+    "description": "The API of Köchel, the music organizer for classical nerds.\n\nSearching is stateless: every request carries the whole selection state (pills, free text, grouping) and gets complete results; there are no sessions and no pagination. Queries are `POST`ed with a JSON body because pills nest; entities are `GET` by kind and MBID-derived id, and their contents do not depend on the query.\n\nThe inventory records the user's audio files. It is durable state of the server; the audio files themselves are never written to.\n\nErrors carry an `ErrorBody`. This document is served at `GET /api/openapi.json`.",
     "license": {
       "name": ""
     },
@@ -96,6 +96,263 @@
           },
           "500": {
             "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventory/coverage": {
+      "get": {
+        "summary": "How much of the inventory is identified.",
+        "description": "Of the files that existed at the last scan, for a directory and each of\nits subdirectories.",
+        "operationId": "coverage",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "description": "A directory; left out for the whole inventory",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Coverage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a directory of the inventory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventory/scan": {
+      "get": {
+        "summary": "The progress or outcome of the scan.",
+        "operationId": "scan_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanStatus"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start a scan of the inventory's directories.",
+        "description": "It runs in the background. Interrupted scans lose nothing: the next one\ncontinues.",
+        "operationId": "start_scan",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanStatus"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A scan is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Malformed request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventory/settings": {
+      "get": {
+        "summary": "The inventory settings.",
+        "operationId": "inventory_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventorySettings"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace the inventory settings.",
+        "description": "Takes effect on reports at once, on the files known with the next scan.\nFiles that are no longer covered are not forgotten.",
+        "operationId": "set_inventory_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InventorySettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The settings, with symbolic links in paths resolved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventorySettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Malformed request, or a path that does not fit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
             "content": {
               "application/json": {
                 "schema": {
@@ -463,6 +720,91 @@
           }
         }
       },
+      "Coverage": {
+        "type": "object",
+        "required": [
+          "total",
+          "children"
+        ],
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryCoverage"
+            },
+            "description": "The subdirectories containing audio files; the roots for the whole\ninventory."
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The directory; null for the whole inventory."
+          },
+          "total": {
+            "$ref": "#/components/schemas/CoverageCounts"
+          }
+        }
+      },
+      "CoverageCounts": {
+        "type": "object",
+        "description": "How many files of a directory, including its subdirectories, carry which\nidentification. A file can carry several. IDs are checked for their form\nonly.",
+        "required": [
+          "files",
+          "release_id",
+          "track_id",
+          "recording_id",
+          "disc_id",
+          "unidentified",
+          "unreadable",
+          "resolved"
+        ],
+        "properties": {
+          "disc_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "files": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "recording_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "release_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "resolved": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files that belong to an accepted release. Always 0 in this version.",
+            "minimum": 0
+          },
+          "track_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "unidentified": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files without any of these.",
+            "minimum": 0
+          },
+          "unreadable": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files that could not be read; they are unidentified, too.",
+            "minimum": 0
+          }
+        }
+      },
       "Credit": {
         "type": "object",
         "description": "An artist credited in a role. An artist with several roles has one\ncredit per role.",
@@ -476,6 +818,21 @@
           },
           "role": {
             "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
+      "DirectoryCoverage": {
+        "type": "object",
+        "required": [
+          "path",
+          "counts"
+        ],
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/CoverageCounts"
+          },
+          "path": {
+            "type": "string"
           }
         }
       },
@@ -608,6 +965,30 @@
           "composer",
           "performer"
         ]
+      },
+      "InventorySettings": {
+        "type": "object",
+        "description": "Which directories the inventory covers, as absolute paths on the server.",
+        "required": [
+          "roots"
+        ],
+        "properties": {
+          "exclusions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Directories in the roots that are left out of scans and reports."
+          },
+          "roots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The directories to scan. They must not contain each other."
+          }
+        },
+        "additionalProperties": false
       },
       "Node": {
         "oneOf": [
@@ -958,6 +1339,100 @@
           }
         ],
         "description": "Summary of one result, tagged with its entity kind (`\"type\"`)."
+      },
+      "ScanError": {
+        "type": "object",
+        "required": [
+          "path",
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      },
+      "ScanRequest": {
+        "type": "object",
+        "description": "What to scan.",
+        "properties": {
+          "full": {
+            "type": "boolean",
+            "description": "Read all files, not only new ones and those whose size or modification\ntime changed.",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "ScanStatus": {
+        "type": "object",
+        "description": "The running scan or, if none is, the last one since the server started.",
+        "required": [
+          "running",
+          "files",
+          "done",
+          "added",
+          "changed",
+          "removed",
+          "unchanged",
+          "errors"
+        ],
+        "properties": {
+          "added": {
+            "type": "integer",
+            "format": "int64",
+            "description": "New files, including those that were missing.",
+            "minimum": 0
+          },
+          "changed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "done": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many of them have been processed.",
+            "minimum": 0
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScanError"
+            },
+            "description": "The files and directories that could not be read; the files include\nthose of earlier scans."
+          },
+          "failure": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the scan, or that of some root, failed. The others are scanned."
+          },
+          "files": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of audio files found so far.",
+            "minimum": 0
+          },
+          "removed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Known files that no longer exist.",
+            "minimum": 0
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "unchanged": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
       },
       "Suggestion": {
         "type": "object",

@@ -13,19 +13,21 @@ Owned releases + MB mirror → **fetch** → snapshot (raw JSON, one file per en
 
 Only fetch needs the mirror (D3). It includes owned releases, their recordings, linked works with all `parts` ancestors, and all referenced artists with aliases and band memberships; other relationships stay references (D5). All model logic is in project.
 
+Independent of that, **scan** records the user's audio files and their tags in the durable `collection.sqlite` (D38, D49): table definitions in `collection.sql`, scan and coverage report in `collection.rs`, tag reading in `tags.rs`. It needs neither MB nor `kv.sqlite`.
+
 ## Crates
 
 | Crate | Contents |
 |---|---|
-| `koechel` | fetch, projection, query engine, server (`kv serve`); the binary `kv`, which connects the terminal clients to it |
+| `koechel` | inventory, fetch, projection, query engine, server (`kv serve`); the binary `kv`, which connects the terminal clients to it |
 | `api` | wire types and the blocking client |
-| `term` | the terminal clients, API clients only: the query commands of `kv`, `kv repl`, `kv tui` (keyboard model in `tui/app.rs`), and the outline of results they print |
+| `term` | the terminal clients, API clients only: the query and `inventory` commands of `kv`, `kv repl`, `kv tui` (keyboard model in `tui/app.rs`), and the outline of results they print |
 | `testdata` | test instances; `cargo testdata fetch\|rebuild` |
 | `acceptance` | all acceptance tests, against the `mvp` instance |
 
 ## API
 
-Stateless: every request carries the whole selection state and gets complete results, without pagination. Queries are `POST`, entities `GET` by kind and id (D23). A *row* is a result's summary addressing an entity. The reference is the generated spec, `crates/api/openapi.json` (D28).
+The search API is stateless: every request carries the whole selection state and gets complete results, without pagination. Queries are `POST`, entities `GET` by kind and id (D23). A *row* is a result's summary addressing an entity. The inventory API (`/api/inventory`) changes durable state; a scan is started, then polled. The reference is the generated spec, `crates/api/openapi.json` (D28).
 
 ## Clients
 
@@ -36,3 +38,5 @@ Stateless: every request carries the whole selection state and gets complete res
 A test instance is a collection whose owned releases are written by hand and whose snapshot is committed. `testdata/<name>/instance.yaml` lists owned releases and settings; each entry's `why` states what it exercises (D2). `media:` trims a release in the snapshot and does not affect ownership (D4).
 
 The `testdata` crate supplies an instance's owned releases and settings to the two ingestion stages: `fetch` writes `testdata/<name>/snapshot/`, `rebuild` projects it into `target/instances/<name>/kv.sqlite`. The acceptance tests rebuild `mvp` into a database of their own and serve it over HTTP.
+
+`testdata/audio/` holds tiny audio files for the inventory tests, which give every test its own collection database.

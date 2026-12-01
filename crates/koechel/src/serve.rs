@@ -4,8 +4,9 @@
 //! wire types of `koechel-api`; router and spec come from the same
 //! `routes!` calls, so they cannot diverge.
 //!
-//! Each request opens its own read-only `Engine` on a blocking thread: the
-//! database is never written while serving, and opening SQLite is cheap.
+//! Each request opens its own `Engine` (read-only) or `Collection` on a
+//! blocking thread: opening SQLite is cheap. Only the inventory endpoints
+//! write, and only to the collection database (D38).
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -13,14 +14,15 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use axum::extract::rejection::JsonRejection;
-use axum::extract::{Json, Path as UrlPath, State};
+use axum::extract::{Json, Path as UrlPath, Query as UrlQuery, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
 use koechel_api::client::Client;
 use koechel_api::{
-    AlbumDetail, ArtistDetail, ErrorBody, PerformanceDetail, Query, Results, Suggestion, WorkDetail,
+    AlbumDetail, ArtistDetail, Coverage, ErrorBody, InventorySettings, PerformanceDetail, Query, Results, ScanRequest,
+    ScanStatus, Suggestion, WorkDetail,
 };
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
@@ -28,7 +30,42 @@ use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+use crate::collection::{self, Collection, Scanner};
 use crate::query::Engine;
+
+/// The databases to serve. Endpoints whose database is missing answer 503.
+#[derive(Clone, Default)]
+pub struct Databases {
+    /// `kv.sqlite`.
+    pub db: Option<PathBuf>,
+    /// `collection.sqlite`; created when first used.
+    pub collection: Option<PathBuf>,
+}
+
+#[derive(Clone)]
+struct App {
+    db: Option<Arc<PathBuf>>,
+    collection: Option<Arc<PathBuf>>,
+    scanner: Option<Scanner>,
+}
+
+impl App {
+    fn new(dbs: &Databases) -> Self {
+        Self {
+            db: dbs.db.clone().map(Arc::new),
+            collection: dbs.collection.clone().map(Arc::new),
+            scanner: dbs.collection.as_deref().map(Scanner::new),
+        }
+    }
+
+    fn scanner(&self) -> std::result::Result<Scanner, ApiError> {
+        self.scanner.clone().ok_or_else(no_collection)
+    }
+}
+
+fn no_collection() -> ApiError {
+    ApiError(StatusCode::SERVICE_UNAVAILABLE, "the server has no collection database".into())
+}
 
 /// An error response with an [`ErrorBody`].
 struct ApiError(StatusCode, String);
@@ -55,10 +92,26 @@ type ApiResult<T> = std::result::Result<Json<T>, ApiError>;
 
 /// Run `f` against a fresh engine on a blocking thread.
 async fn with_engine<T: Send + 'static>(
-    db: Arc<PathBuf>,
+    app: App,
     f: impl FnOnce(&Engine) -> Result<T> + Send + 'static,
 ) -> std::result::Result<T, ApiError> {
-    tokio::task::spawn_blocking(move || f(&Engine::open(&db)?))
+    let db = app.db.ok_or_else(|| ApiError(StatusCode::SERVICE_UNAVAILABLE, "the server has no music database".into()))?;
+    blocking(move || f(&Engine::open(&db)?)).await
+}
+
+/// Run `f` against the collection database on a blocking thread.
+async fn with_collection<T: Send + 'static>(
+    app: App,
+    f: impl FnOnce(&mut Collection) -> Result<T> + Send + 'static,
+) -> std::result::Result<T, ApiError> {
+    let path = app.collection.ok_or_else(no_collection)?;
+    blocking(move || f(&mut Collection::open(&path)?)).await
+}
+
+async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T> + Send + 'static,
+) -> std::result::Result<T, ApiError> {
+    tokio::task::spawn_blocking(f)
         .await
         .map_err(|e| ApiError(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
         .map_err(ApiError::from)
@@ -67,12 +120,15 @@ async fn with_engine<T: Send + 'static>(
 #[derive(OpenApi)]
 #[openapi(info(
     title = "Köchel API",
-    description = "The query API of Köchel, the music organizer for classical nerds.
+    description = "The API of Köchel, the music organizer for classical nerds.
 
-Stateless: every request carries the whole selection state (pills, free text, grouping) \
+Searching is stateless: every request carries the whole selection state (pills, free text, grouping) \
 and gets complete results; there are no sessions and no pagination. Queries are `POST`ed with a \
 JSON body because pills nest; entities are `GET` by kind and MBID-derived id, and their contents \
 do not depend on the query.
+
+The inventory records the user's audio files. It is durable state of the server; the audio files \
+themselves are never written to.
 
 Errors carry an `ErrorBody`. This document is served at `GET /api/openapi.json`."
 ))]
@@ -96,11 +152,11 @@ struct ApiDoc;
     )
 )]
 async fn suggest(
-    State(db): State<Arc<PathBuf>>,
+    State(app): State<App>,
     body: std::result::Result<Json<Query>, JsonRejection>,
 ) -> ApiResult<Vec<Suggestion>> {
     let Json(query) = body?;
-    Ok(Json(with_engine(db, move |e| e.suggest(&query)).await?))
+    Ok(Json(with_engine(app, move |e| e.suggest(&query)).await?))
 }
 
 /// The results of a query.
@@ -136,14 +192,14 @@ async fn suggest(
     )
 )]
 async fn results(
-    State(db): State<Arc<PathBuf>>,
+    State(app): State<App>,
     body: std::result::Result<Json<Query>, JsonRejection>,
 ) -> ApiResult<Results> {
     let Json(query) = body?;
     if (1..query.grouping.len()).any(|i| query.grouping[..i].contains(&query.grouping[i])) {
         return Err(ApiError(StatusCode::BAD_REQUEST, "a key is repeated in `grouping`".into()));
     }
-    Ok(Json(with_engine(db, move |e| e.results(&query)).await?))
+    Ok(Json(with_engine(app, move |e| e.results(&query)).await?))
 }
 
 /// 404 for an entity that does not exist.
@@ -164,9 +220,9 @@ fn found<T>(kind: &str, id: &str, entity: Option<T>) -> ApiResult<T> {
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
-async fn performance(State(db): State<Arc<PathBuf>>, UrlPath(id): UrlPath<String>) -> ApiResult<PerformanceDetail> {
+async fn performance(State(app): State<App>, UrlPath(id): UrlPath<String>) -> ApiResult<PerformanceDetail> {
     let key = id.clone();
-    found("performance", &id, with_engine(db, move |e| e.performance(&key)).await?)
+    found("performance", &id, with_engine(app, move |e| e.performance(&key)).await?)
 }
 
 /// An album by MBID.
@@ -182,9 +238,9 @@ async fn performance(State(db): State<Arc<PathBuf>>, UrlPath(id): UrlPath<String
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
-async fn album(State(db): State<Arc<PathBuf>>, UrlPath(id): UrlPath<String>) -> ApiResult<AlbumDetail> {
+async fn album(State(app): State<App>, UrlPath(id): UrlPath<String>) -> ApiResult<AlbumDetail> {
     let key = id.clone();
-    found("album", &id, with_engine(db, move |e| e.album(&key)).await?)
+    found("album", &id, with_engine(app, move |e| e.album(&key)).await?)
 }
 
 /// An artist by MBID.
@@ -200,9 +256,9 @@ async fn album(State(db): State<Arc<PathBuf>>, UrlPath(id): UrlPath<String>) -> 
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
-async fn artist(State(db): State<Arc<PathBuf>>, UrlPath(id): UrlPath<String>) -> ApiResult<ArtistDetail> {
+async fn artist(State(app): State<App>, UrlPath(id): UrlPath<String>) -> ApiResult<ArtistDetail> {
     let key = id.clone();
-    found("artist", &id, with_engine(db, move |e| e.artist(&key)).await?)
+    found("artist", &id, with_engine(app, move |e| e.artist(&key)).await?)
 }
 
 /// A work by MBID.
@@ -218,13 +274,123 @@ async fn artist(State(db): State<Arc<PathBuf>>, UrlPath(id): UrlPath<String>) ->
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
-async fn work(State(db): State<Arc<PathBuf>>, UrlPath(id): UrlPath<String>) -> ApiResult<WorkDetail> {
+async fn work(State(app): State<App>, UrlPath(id): UrlPath<String>) -> ApiResult<WorkDetail> {
     let key = id.clone();
-    found("work", &id, with_engine(db, move |e| e.work(&key)).await?)
+    found("work", &id, with_engine(app, move |e| e.work(&key)).await?)
+}
+
+/// The inventory settings.
+#[utoipa::path(
+    get,
+    path = "/api/inventory/settings",
+    responses(
+        (status = 200, body = InventorySettings),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn inventory_settings(State(app): State<App>) -> ApiResult<InventorySettings> {
+    Ok(Json(with_collection(app, |c| c.settings()).await?))
+}
+
+/// Replace the inventory settings.
+///
+/// Takes effect on reports at once, on the files known with the next scan.
+/// Files that are no longer covered are not forgotten.
+#[utoipa::path(
+    put,
+    path = "/api/inventory/settings",
+    request_body = InventorySettings,
+    responses(
+        (status = 200, description = "The settings, with symbolic links in paths resolved", body = InventorySettings),
+        (status = "4XX", description = "Malformed request, or a path that does not fit", body = ErrorBody),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn set_inventory_settings(
+    State(app): State<App>,
+    body: std::result::Result<Json<InventorySettings>, JsonRejection>,
+) -> ApiResult<InventorySettings> {
+    let Json(settings) = body?;
+    let settings = blocking(move || Ok(collection::canonical(&settings)))
+        .await?
+        .map_err(|e| ApiError(StatusCode::BAD_REQUEST, e))?;
+    Ok(Json(with_collection(app, move |c| c.set_settings(&settings).map(|()| settings)).await?))
+}
+
+/// Start a scan of the inventory's directories.
+///
+/// It runs in the background. Interrupted scans lose nothing: the next one
+/// continues.
+#[utoipa::path(
+    post,
+    path = "/api/inventory/scan",
+    request_body = ScanRequest,
+    responses(
+        (status = 202, description = "Started", body = ScanStatus),
+        (status = 409, description = "A scan is running", body = ErrorBody),
+        (status = "4XX", description = "Malformed request", body = ErrorBody),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn start_scan(
+    State(app): State<App>,
+    body: std::result::Result<Json<ScanRequest>, JsonRejection>,
+) -> std::result::Result<(StatusCode, Json<ScanStatus>), ApiError> {
+    let Json(request) = body?;
+    let scanner = app.scanner()?;
+    if !scanner.start(request.full) {
+        return Err(ApiError(StatusCode::CONFLICT, "a scan is running".into()));
+    }
+    Ok((StatusCode::ACCEPTED, Json(blocking(move || scanner.status()).await?)))
+}
+
+/// The progress or outcome of the scan.
+#[utoipa::path(
+    get,
+    path = "/api/inventory/scan",
+    responses(
+        (status = 200, body = ScanStatus),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn scan_status(State(app): State<App>) -> ApiResult<ScanStatus> {
+    let scanner = app.scanner()?;
+    Ok(Json(blocking(move || scanner.status()).await?))
+}
+
+#[derive(serde::Deserialize)]
+struct CoverageParams {
+    path: Option<String>,
+}
+
+/// How much of the inventory is identified.
+///
+/// Of the files that existed at the last scan, for a directory and each of
+/// its subdirectories.
+#[utoipa::path(
+    get,
+    path = "/api/inventory/coverage",
+    params(("path" = Option<String>, Query, description = "A directory; left out for the whole inventory")),
+    responses(
+        (status = 200, body = Coverage),
+        (status = 404, description = "Not a directory of the inventory", body = ErrorBody),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn coverage(State(app): State<App>, UrlQuery(params): UrlQuery<CoverageParams>) -> ApiResult<Coverage> {
+    let path = params.path.clone();
+    with_collection(app, move |c| c.coverage(path.as_deref())).await?.map(Json).ok_or_else(|| {
+        ApiError(StatusCode::NOT_FOUND, format!("no directory {} in the inventory", params.path.unwrap_or_default()))
+    })
 }
 
 /// The API's router and spec, from the same route list.
-fn api() -> (Router<Arc<PathBuf>>, utoipa::openapi::OpenApi) {
+fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(suggest))
         .routes(routes!(results))
@@ -232,6 +398,9 @@ fn api() -> (Router<Arc<PathBuf>>, utoipa::openapi::OpenApi) {
         .routes(routes!(album))
         .routes(routes!(artist))
         .routes(routes!(work))
+        .routes(routes!(inventory_settings, set_inventory_settings))
+        .routes(routes!(start_scan, scan_status))
+        .routes(routes!(coverage))
         .split_for_parts()
 }
 
@@ -247,31 +416,36 @@ pub fn openapi_json() -> String {
     json
 }
 
-pub fn router(db: &Path) -> Router {
+pub fn router(dbs: &Databases) -> Router {
     let (router, spec) = api();
     router
         .route("/api/openapi.json", get(move || async move { Json(spec) }))
-        .with_state(Arc::new(db.to_path_buf()))
+        .with_state(App::new(dbs))
 }
 
-async fn bind(db: &Path, addr: SocketAddr) -> Result<(TcpListener, Router)> {
-    Engine::open(db)?; // fail at startup, not on the first request
+async fn bind(dbs: &Databases, addr: SocketAddr) -> Result<(TcpListener, Router)> {
+    if let Some(db) = &dbs.db {
+        Engine::open(db)?; // fail at startup, not on the first request
+    }
     let listener = TcpListener::bind(addr).await.with_context(|| format!("binding {addr}"))?;
-    Ok((listener, router(db)))
+    Ok((listener, router(dbs)))
 }
 
 /// Serve until killed; with `web`, also the web frontend built there, on the
 /// paths that are not the API's (D40).
-pub fn serve(db: &Path, addr: SocketAddr, web: Option<&Path>) -> Result<()> {
+pub fn serve(dbs: &Databases, addr: SocketAddr, web: Option<&Path>) -> Result<()> {
     if let Some(dir) = web {
         anyhow::ensure!(dir.join("index.html").is_file(), "no web frontend (index.html) in {}", dir.display());
     }
     tokio::runtime::Runtime::new()?.block_on(async {
-        let (listener, mut app) = bind(db, addr).await?;
+        let (listener, mut app) = bind(dbs, addr).await?;
         if let Some(dir) = web {
             app = app.fallback_service(ServeDir::new(dir));
         }
-        eprintln!("serving {} on http://{}", db.display(), listener.local_addr()?);
+        for path in [&dbs.db, &dbs.collection].into_iter().flatten() {
+            eprintln!("serving {}", path.display());
+        }
+        eprintln!("on http://{}", listener.local_addr()?);
         axum::serve(listener, app).await?;
         Ok(())
     })
@@ -280,22 +454,24 @@ pub fn serve(db: &Path, addr: SocketAddr, web: Option<&Path>) -> Result<()> {
 /// Start serving on a background thread (lives until the process exits) and
 /// return the bound address; `addr` may use port 0. For tests and clients
 /// that bring their own server (see [`connect`]).
-pub fn spawn(db: &Path, addr: SocketAddr) -> Result<SocketAddr> {
+pub fn spawn(dbs: &Databases, addr: SocketAddr) -> Result<SocketAddr> {
     let rt = tokio::runtime::Runtime::new()?;
-    let (listener, app) = rt.block_on(bind(db, addr))?;
+    let (listener, app) = rt.block_on(bind(dbs, addr))?;
     let local = listener.local_addr()?;
     std::thread::spawn(move || rt.block_on(async { axum::serve(listener, app).await }));
     Ok(local)
 }
 
-/// A client for `server` (a base URL) if given, else for a server on `db`
+/// A client for `server` (a base URL) if given, else for a server on `dbs`
 /// started in-process on a random localhost port: what `kv` does
 /// by default, so it needs no running `kv serve` and still goes through HTTP.
-pub fn connect(server: Option<String>, db: Option<&Path>) -> Result<Client> {
-    let url = match (server, db) {
-        (Some(url), _) => url,
-        (None, Some(db)) => format!("http://{}", spawn(db, "127.0.0.1:0".parse()?)?),
-        (None, None) => anyhow::bail!("no data: pass --server <url>, or --db <path> (or set KOECHEL_DB)"),
+pub fn connect(server: Option<String>, dbs: &Databases) -> Result<Client> {
+    let url = match server {
+        Some(url) => url,
+        None if dbs.db.is_none() && dbs.collection.is_none() => {
+            anyhow::bail!("no data: pass --server <url>, or --db <path> (or set KOECHEL_DB)")
+        }
+        None => format!("http://{}", spawn(dbs, "127.0.0.1:0".parse()?)?),
     };
     Ok(Client::new(url))
 }

@@ -558,3 +558,91 @@ impl PerformanceRow {
         self.artists(&[Role::Side])
     }
 }
+
+/// Which directories the inventory covers, as absolute paths on the server.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct InventorySettings {
+    /// The directories to scan. They must not contain each other.
+    pub roots: Vec<String>,
+    /// Directories in the roots that are left out of scans and reports.
+    #[serde(default)]
+    pub exclusions: Vec<String>,
+}
+
+/// What to scan.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(default, deny_unknown_fields)]
+pub struct ScanRequest {
+    /// Read all files, not only new ones and those whose size or modification
+    /// time changed.
+    pub full: bool,
+}
+
+/// The running scan or, if none is, the last one since the server started.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ScanStatus {
+    pub running: bool,
+    /// Why the scan, or that of some root, failed. The others are scanned.
+    pub failure: Option<String>,
+    /// Number of audio files found so far.
+    pub files: u64,
+    /// How many of them have been processed.
+    pub done: u64,
+    /// New files, including those that were missing.
+    pub added: u64,
+    pub changed: u64,
+    /// Known files that no longer exist.
+    pub removed: u64,
+    pub unchanged: u64,
+    /// The files and directories that could not be read; the files include
+    /// those of earlier scans.
+    pub errors: Vec<ScanError>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ScanError {
+    pub path: String,
+    pub message: String,
+}
+
+/// How many files of a directory, including its subdirectories, carry which
+/// identification. A file can carry several. IDs are checked for their form
+/// only.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct CoverageCounts {
+    pub files: u64,
+    pub release_id: u64,
+    pub track_id: u64,
+    pub recording_id: u64,
+    pub disc_id: u64,
+    /// Files without any of these.
+    pub unidentified: u64,
+    /// Files that could not be read; they are unidentified, too.
+    pub unreadable: u64,
+    /// Files that belong to an accepted release. Always 0 in this version.
+    pub resolved: u64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct DirectoryCoverage {
+    pub path: String,
+    pub counts: CoverageCounts,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct Coverage {
+    /// The directory; null for the whole inventory.
+    pub path: Option<String>,
+    pub total: CoverageCounts,
+    /// The subdirectories containing audio files; the roots for the whole
+    /// inventory.
+    pub children: Vec<DirectoryCoverage>,
+}

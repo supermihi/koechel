@@ -5,7 +5,10 @@ use std::fmt;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::{AlbumDetail, ArtistDetail, ErrorBody, PerformanceDetail, Pill, WorkDetail, Query, Results, Suggestion};
+use crate::{
+    AlbumDetail, ArtistDetail, Coverage, ErrorBody, InventorySettings, PerformanceDetail, Pill, Query, Results,
+    ScanRequest, ScanStatus, Suggestion, WorkDetail,
+};
 
 #[derive(Debug)]
 pub enum Error {
@@ -69,6 +72,33 @@ impl Client {
 
     pub fn work(&self, id: &str) -> Result<WorkDetail> {
         self.get(&format!("works/{id}"))
+    }
+
+    pub fn inventory_settings(&self) -> Result<InventorySettings> {
+        self.get("inventory/settings")
+    }
+
+    /// Replace the inventory settings; returns them with resolved paths.
+    pub fn set_inventory_settings(&self, settings: &InventorySettings) -> Result<InventorySettings> {
+        read(self.agent.put(self.url("inventory/settings")).send_json(settings)?)
+    }
+
+    /// Start a scan; status 409 if one is running.
+    pub fn start_scan(&self, request: &ScanRequest) -> Result<ScanStatus> {
+        self.post("inventory/scan", request)
+    }
+
+    pub fn scan_status(&self) -> Result<ScanStatus> {
+        self.get("inventory/scan")
+    }
+
+    /// Coverage of a directory of the inventory, or of all of it.
+    pub fn coverage(&self, path: Option<&str>) -> Result<Coverage> {
+        let mut req = self.agent.get(self.url("inventory/coverage"));
+        if let Some(path) = path {
+            req = req.query("path", path);
+        }
+        read(req.call()?)
     }
 
     /// Display name of a pill's entity; `None` if there is no such entity.

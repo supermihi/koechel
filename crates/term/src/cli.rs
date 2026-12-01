@@ -3,9 +3,10 @@
 //! walkthroughs are a sequence of self-contained calls. `kv repl` and
 //! `kv tui` are the session-stateful alternatives for walking through by hand.
 //!
-//! These are the commands of `kv` that query; the `kv` binary adds those
-//! that serve, and connects these to a server.
+//! These are the commands of `kv` that are API clients; the `kv` binary adds
+//! those that serve, and connects these to a server.
 
+use std::io::IsTerminal;
 use std::path::PathBuf;
 
 use anyhow::Result;
@@ -15,7 +16,7 @@ use serde::Serialize;
 use koechel_api::client::Client;
 use crate::display::{by, names, title, track_ranges};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
-use koechel_api::{GroupKey, Pill, Query, Row};
+use koechel_api::{CoverageCounts, GroupKey, InventorySettings, Pill, Query, Row, ScanRequest};
 
 /// The options of every `kv` command.
 #[derive(Args)]
@@ -67,6 +68,33 @@ pub enum Command {
         #[command(flatten)]
         start: TuiArgs,
     },
+    /// The inventory of your audio files.
+    Inventory {
+        #[command(subcommand)]
+        command: InventoryCommand,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum InventoryCommand {
+    /// Show the directories to scan or, given any, replace them.
+    Roots {
+        roots: Vec<PathBuf>,
+        /// Directory to leave out; repeatable.
+        #[arg(long, requires = "roots")]
+        exclude: Vec<PathBuf>,
+    },
+    /// Scan the directories and wait for the end.
+    Scan {
+        /// Read all files, not only new and changed ones.
+        #[arg(long)]
+        full: bool,
+        /// List the files that could not be read.
+        #[arg(long)]
+        errors: bool,
+    },
+    /// How many files are identified, per subdirectory.
+    Coverage { path: Option<PathBuf> },
 }
 
 #[derive(Args)]
@@ -177,6 +205,75 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
         Command::Work { id } => emit(json, &connect()?.work(&id)?, |w| vec![w.name.clone()]),
         Command::Repl { query } => crate::repl::run(connect()?, query.into()),
         Command::Tui { start } => crate::tui::run(connect()?, start.into()),
+        Command::Inventory { command } => inventory(&connect()?, command, json),
+    }
+}
+
+/// Paths on the command line are relative to the working directory, those of
+/// the API absolute. (A remote server would need absolute ones anyway.)
+fn absolute(p: PathBuf) -> Result<String> {
+    let p = p.canonicalize().or_else(|_| std::path::absolute(&p))?;
+    p.into_os_string().into_string().map_err(|p| anyhow::anyhow!("{}: not UTF-8", p.display()))
+}
+
+fn inventory(client: &Client, command: InventoryCommand, json: bool) -> Result<()> {
+    match command {
+        InventoryCommand::Roots { roots, exclude } => {
+            let all = |ps: Vec<PathBuf>| ps.into_iter().map(absolute).collect::<Result<Vec<_>>>();
+            let settings = match roots.is_empty() {
+                true => client.inventory_settings()?,
+                false => {
+                    client.set_inventory_settings(&InventorySettings { roots: all(roots)?, exclusions: all(exclude)? })?
+                }
+            };
+            emit(json, &settings, |s| {
+                s.roots.iter().cloned().chain(s.exclusions.iter().map(|e| format!("except {e}"))).collect()
+            })
+        }
+        InventoryCommand::Scan { full, errors } => {
+            let mut status = client.start_scan(&ScanRequest { full })?;
+            while status.running {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                status = client.scan_status()?;
+                if !json && std::io::stderr().is_terminal() {
+                    eprint!("\r{} of {} files", status.done, status.files);
+                }
+            }
+            if !json && std::io::stderr().is_terminal() {
+                eprintln!();
+            }
+            emit(json, &status, |s| {
+                let summary = format!(
+                    "{} files: {} added, {} changed, {} unchanged; {} removed; {} not readable",
+                    s.files, s.added, s.changed, s.unchanged, s.removed, s.errors.len()
+                );
+                let list = s.errors.iter().filter(|_| errors).map(|e| format!("  {}: {}", e.path, e.message));
+                std::iter::once(summary).chain(list).collect()
+            })?;
+            match status.failure {
+                Some(f) => anyhow::bail!("{f}"),
+                None => Ok(()),
+            }
+        }
+        InventoryCommand::Coverage { path } => {
+            let path = path.map(absolute).transpose()?;
+            emit(json, &client.coverage(path.as_deref())?, |c| {
+                let line = |counts: &CoverageCounts, name: &str| {
+                    let c = counts;
+                    format!(
+                        "{:>7} {:>8} {:>7} {:>10} {:>7} {:>6} {:>11} {:>9}  {name}",
+                        c.files, c.release_id, c.track_id, c.recording_id, c.disc_id, c.unidentified, c.unreadable, c.resolved
+                    )
+                };
+                let header = format!(
+                    "{:>7} {:>8} {:>7} {:>10} {:>7} {:>6} {:>11} {:>9}",
+                    "files", "release", "track", "recording", "disc", "none", "unreadable", "resolved"
+                );
+                let children = c.children.iter().map(|d| line(&d.counts, &d.path));
+                let total = line(&c.total, c.path.as_deref().unwrap_or("total"));
+                std::iter::once(header).chain(children).chain([total]).collect()
+            })
+        }
     }
 }
 

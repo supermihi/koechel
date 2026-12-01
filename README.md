@@ -9,7 +9,7 @@
 
 Köchel lets you search and explore your digital music collection through a data model built around the *music* (works, performances, albums, recordings) rather than the products you bought. MusicBrainz is its data source; you don't edit tags.
 
-It is in an early implementation phase: a query engine, an HTTP API, a CLI, a TUI and a web UI work on a test collection. Ingesting your own collection is not implemented yet.
+It is in an early implementation phase: a query engine, an HTTP API, a CLI, a TUI and a web UI work on a test collection. Of ingesting your own collection, only the inventory of your audio files is implemented.
 
 **Read [docs/index.md](docs/index.md)** for what the project is about. Developer docs:
 
@@ -70,6 +70,16 @@ cargo kv serve                                 # HTTP API on 127.0.0.1:7878
 cargo kv openapi                               # its OpenAPI spec
 cargo kv --help
 ```
+
+**Inventory** of your audio files (never written to), kept in the collection database:
+
+```sh
+cargo kv inventory roots ~/Music --exclude ~/Music/Audiobooks   # replaces the settings; without arguments, shows them
+cargo kv inventory scan                        # --full reads all files, --errors lists unreadable ones
+cargo kv inventory coverage ~/Music            # which IDs the files carry, per subdirectory
+```
+
+The collection database is given by `--collection` or `KOECHEL_COLLECTION`. `mise.toml` sets it to a file in `target/`, so that development does not touch your real one, `~/.local/share/koechel/collection.sqlite`.
 
 `kv` and its `repl` and `tui` are [clients of the HTTP API](docs/reference/architecture.md#clients). `--server <url>` uses a running server, e.g. `cargo kv --server http://127.0.0.1:7878 results`.
 
