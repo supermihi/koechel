@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Generated from crates/api/openapi.json (deno task gen).
+src/lib/api.d.ts
