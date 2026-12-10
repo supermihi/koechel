@@ -1,7 +1,7 @@
-//! `koechel-tui`: the keyboard-driven terminal UI (decision D24). All data
+//! `kv-tui`: the keyboard-driven terminal UI (decision D24). All data
 //! comes from the HTTP API (D23) through [`koechel_api::client::Client`]:
 //! from `--server <url>`, or from an in-process server on a random localhost
-//! port (`koechel::serve::connect`, as `koechel` does).
+//! port (`koechel::serve::connect`, as `kv` does).
 
 pub mod app;
 pub mod ui;
@@ -19,14 +19,14 @@ pub use app::App;
 
 /// Köchel terminal UI.
 #[derive(Parser)]
-#[command(name = "koechel-tui")]
+#[command(name = "kv-tui")]
 struct Cli {
-    /// Base URL of a running `koechel serve` to use instead of --db,
+    /// Base URL of a running `kv serve` to use instead of --db,
     /// e.g. http://127.0.0.1:7878.
     #[arg(long)]
     server: Option<String>,
     /// Database to serve in-process when no --server is given.
-    #[arg(long, env = "KOECHEL_DB")]
+    #[arg(long, env = "KV_DB")]
     db: Option<PathBuf>,
     /// Initial pill as `artist:<mbid>`, `work:<mbid>` or `album:<mbid>`; repeatable.
     #[arg(long = "pill")]

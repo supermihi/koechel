@@ -1,4 +1,4 @@
-//! `koechel repl`: an interactive session over the HTTP API (D27). The session holds
+//! `kv repl`: an interactive session over the HTTP API (D27). The session holds
 //! the selection state (pills, the search field's text) and
 //! the last suggestion and result lists, so walkthroughs need no copy-pasted
 //! MBIDs: `rachma` → `1` (pick) → `concerto` → `1` → `expand 2`.
@@ -51,7 +51,7 @@ pub fn run(client: Client, initial: Query) -> Result<()> {
     println!("{}", s.c.dim("Köchel session. `help` lists commands."));
     s.status();
     loop {
-        let line = match editor.readline("koechel› ") {
+        let line = match editor.readline("kv› ") {
             Ok(line) => line,
             Err(ReadlineError::Interrupted | ReadlineError::Eof) => break,
             Err(e) => return Err(e.into()),

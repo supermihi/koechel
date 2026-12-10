@@ -1,13 +1,13 @@
 ---
-title: "Running from source: cargo aliases + `KOECHEL_DB`; harness is test-data tooling"
+title: "Running from source: cargo aliases + `KV_DB`; harness is test-data tooling"
 area: process
 status: accepted
-summary: Run from source via cargo aliases and KOECHEL_DB; harness is test-data tooling only.
+summary: Run from source via cargo aliases and KV_DB; harness is test-data tooling only.
 ---
 
 **Context:** How to run from source, against which database.
 
-**Choice:** Cargo aliases, with the database from `KOECHEL_DB` or `--db`. The harness only fetches and rebuilds test data.
+**Choice:** Cargo aliases, with the database from `KV_DB` or `--db`. The harness only fetches and rebuilds test data.
 
 **Rejected:** `cargo harness koechel|tui` wrappers: a third entry point that only injected a `--db` path.
 

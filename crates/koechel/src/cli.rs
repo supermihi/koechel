@@ -1,11 +1,11 @@
-//! `koechel`: stateless batch CLI over the HTTP API (D27). Every call carries the
+//! `kv`: stateless batch CLI over the HTTP API (D27). Every call carries the
 //! full selection state (`--pill`, `--text`, `--group`, `--hide-indirect`), so multi-step
-//! walkthroughs are a sequence of self-contained calls. `koechel repl` is the
+//! walkthroughs are a sequence of self-contained calls. `kv repl` is the
 //! session-stateful alternative for walking through by hand.
 //!
-//! Without `--server`, each call serves `--db` / `KOECHEL_DB` in-process on a
+//! Without `--server`, each call serves `--db` / `KV_DB` in-process on a
 //! random port ([`crate::serve::connect`]): still real HTTP, no running
-//! `koechel serve` needed.
+//! `kv serve` needed.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -19,12 +19,12 @@ use koechel_api::outline::{Item, Line};
 use koechel_api::{Entity, GroupKey, Pill, Query, Row, names};
 
 #[derive(Parser)]
-#[command(name = "koechel", about = "Köchel query CLI")]
+#[command(name = "kv", about = "Köchel query CLI")]
 pub struct Cli {
     /// Köchel database, served in-process unless --server is given.
-    #[arg(long, env = "KOECHEL_DB", global = true)]
+    #[arg(long, env = "KV_DB", global = true)]
     db: Option<PathBuf>,
-    /// Base URL of a running `koechel serve` to use instead of --db,
+    /// Base URL of a running `kv serve` to use instead of --db,
     /// e.g. http://127.0.0.1:7878.
     #[arg(long, global = true)]
     server: Option<String>,
@@ -65,7 +65,7 @@ enum Command {
         #[command(flatten)]
         query: QueryArgs,
     },
-    /// Serve the HTTP API on --db (spec: `koechel openapi`).
+    /// Serve the HTTP API on --db (spec: `kv openapi`).
     Serve {
         /// Address to listen on.
         #[arg(long, default_value = "127.0.0.1:7878")]
@@ -103,7 +103,7 @@ impl From<QueryArgs> for Query {
 
 pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Result<()> {
     let cli = Cli::parse_from(args);
-    let db = || cli.db.clone().ok_or_else(|| anyhow::anyhow!("no database: pass --db or set KOECHEL_DB"));
+    let db = || cli.db.clone().ok_or_else(|| anyhow::anyhow!("no database: pass --db or set KV_DB"));
     let connect = || -> Result<Client> { crate::serve::connect(cli.server.clone(), cli.db.as_deref()) };
     match cli.command {
         Command::Suggest { query, typed } => {

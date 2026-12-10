@@ -17,9 +17,9 @@ Only fetch needs the mirror (D3). It includes owned releases, their recordings, 
 
 | Crate | Contents |
 |---|---|
-| `koechel` | fetch, projection, query engine, server (`koechel serve`), the CLI `koechel` and `koechel repl` |
+| `koechel` | fetch, projection, query engine, server (`kv serve`), the CLI `kv` and `kv repl` |
 | `api` | wire types and the blocking client |
-| `tui` | `koechel-tui`; keyboard model in `app.rs` |
+| `tui` | `kv-tui`; keyboard model in `app.rs` |
 | `harness` | test instances and all acceptance tests |
 
 ## API
@@ -28,7 +28,7 @@ Stateless: every request carries the whole selection state and gets complete res
 
 ## Clients
 
-`koechel`, `koechel repl` and `koechel-tui` are API clients. By default they serve the database in-process over real HTTP; `--server` uses a running server. Session state lives in the client; every `koechel` call is self-contained.
+`kv`, `kv repl` and `kv-tui` are API clients. By default they serve the database in-process over real HTTP; `--server` uses a running server. Session state lives in the client; every `kv` call is self-contained.
 
 ## Test instances
 

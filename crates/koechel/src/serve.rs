@@ -1,4 +1,4 @@
-//! `koechel serve`: the stateless HTTP API over the query engine (decisions D23),
+//! `kv serve`: the stateless HTTP API over the query engine (decisions D23),
 //! the only way into the engine for every client (D27). The OpenAPI spec
 //! (D28) is generated from the handlers' `#[utoipa::path]` attributes and the
 //! wire types of `koechel-api`; router and spec come from the same
@@ -289,13 +289,13 @@ pub fn spawn(db: &Path, addr: SocketAddr) -> Result<SocketAddr> {
 }
 
 /// A client for `server` (a base URL) if given, else for a server on `db`
-/// started in-process on a random localhost port: what `koechel` and `koechel-tui` do
-/// by default, so they need no running `koechel serve` and still go through HTTP.
+/// started in-process on a random localhost port: what `kv` and `kv-tui` do
+/// by default, so they need no running `kv serve` and still go through HTTP.
 pub fn connect(server: Option<String>, db: Option<&Path>) -> Result<Client> {
     let url = match (server, db) {
         (Some(url), _) => url,
         (None, Some(db)) => format!("http://{}", spawn(db, "127.0.0.1:0".parse()?)?),
-        (None, None) => anyhow::bail!("no data: pass --server <url>, or --db <path> (or set KOECHEL_DB)"),
+        (None, None) => anyhow::bail!("no data: pass --server <url>, or --db <path> (or set KV_DB)"),
     };
     Ok(Client::new(url))
 }

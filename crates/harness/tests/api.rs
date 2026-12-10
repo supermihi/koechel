@@ -110,7 +110,7 @@ fn committed_openapi_spec_is_current() {
     let committed = std::fs::read_to_string(&path).unwrap_or_default();
     assert!(
         committed == koechel::serve::openapi_json(),
-        "{} is stale: run `cargo koechel openapi > crates/api/openapi.json`",
+        "{} is stale: run `cargo kv openapi > crates/api/openapi.json`",
         path.display()
     );
 }

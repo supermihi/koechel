@@ -6,8 +6,8 @@ publish.workspace = true
 description = "The music organizer for classical nerds"
 
 [[bin]]
-name = "koechel"
-path = "src/bin/koechel.rs"
+name = "kv"
+path = "src/bin/kv.rs"
 
 [dependencies]
 anyhow.workspace = true

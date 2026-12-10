@@ -6,8 +6,8 @@ publish.workspace = true
 description = "Köchel keyboard-driven terminal UI over the HTTP API"
 
 [[bin]]
-name = "koechel-tui"
-path = "src/bin/koechel-tui.rs"
+name = "kv-tui"
+path = "src/bin/kv-tui.rs"
 
 [dependencies]
 anyhow.workspace = true

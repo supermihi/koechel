@@ -1,8 +1,8 @@
 //! The Köchel HTTP API (decisions D23): the request and response
-//! types, shared by the server (`koechel serve`), its clients and tests.
+//! types, shared by the server (`kv serve`), its clients and tests.
 //!
 //! The endpoints are specified in `openapi.json` next to this crate's
-//! manifest, generated from the server (`koechel openapi`) and the single source
+//! manifest, generated from the server (`kv openapi`) and the single source
 //! of truth for the API. The doc comments of these types are its schema
 //! descriptions.
 

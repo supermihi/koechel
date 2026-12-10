@@ -4,7 +4,7 @@
 //! - `snapshot/`: the MB subgraph fetched for it (committed, refreshed by
 //!   `fetch` only on purpose)
 //!
-//! The database built from it lives in `target/instances/<name>/koechel.sqlite`.
+//! The database built from it lives in `target/instances/<name>/kv.sqlite`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -60,7 +60,7 @@ impl Instance {
     }
 
     pub fn default_db(&self) -> PathBuf {
-        workspace_root().join("target/instances").join(&self.name).join("koechel.sqlite")
+        workspace_root().join("target/instances").join(&self.name).join("kv.sqlite")
     }
 
     /// Fetch the snapshot for the instance's owned releases.
@@ -86,7 +86,7 @@ impl Instance {
 /// (an own path per test binary: they run in parallel) and serve it
 /// in-process on a random port. Returns the database and the base URL.
 pub fn serve_mvp(db_name: &str) -> (PathBuf, String) {
-    let db = workspace_root().join("target/instances").join(db_name).join("koechel.sqlite");
+    let db = workspace_root().join("target/instances").join(db_name).join("kv.sqlite");
     Instance::new("mvp").rebuild(&db).expect("rebuilding the mvp instance");
     let addr = koechel::serve::spawn(&db, "127.0.0.1:0".parse().unwrap()).expect("starting the server");
     (db, format!("http://{addr}"))
