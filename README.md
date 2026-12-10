@@ -2,7 +2,7 @@
 
 Köchel lets you search and explore your digital music collection through a data model built around the *music* (works, performances, albums, recordings) rather than the products you bought. MusicBrainz is its data source; you don't edit tags.
 
-It is in an early implementation phase: a query engine, an HTTP API, a CLI and a TUI work on a test collection. Ingesting your own collection is not implemented yet.
+It is in an early implementation phase: a query engine, an HTTP API, a CLI, a TUI and a web UI work on a test collection. Ingesting your own collection is not implemented yet.
 
 **Read [docs/index.md](docs/index.md)** for what the project is about. Developer docs:
 
@@ -11,7 +11,7 @@ It is in an early implementation phase: a query engine, an HTTP API, a CLI and a
 - [docs/decisions/](docs/decisions/): why it works that way, and open questions
 - [AGENTS.md](AGENTS.md): how we work, and what is documented where
 
-## Running the CLI and TUI
+## Running the CLI, TUI and web UI
 
 You need a Rust toolchain (edition 2024, Rust ≥ 1.85). [mise](https://mise.jdx.dev/) is optional but recommended: `mise trust && mise install` installs the tools of `mise.toml`, and with mise [activated](https://mise.jdx.dev/getting-started.html) in your shell, they and the environment are set up in this directory.
 
@@ -71,6 +71,23 @@ The API is specified by [crates/api/openapi.json](crates/api/openapi.json) (Open
 ```sh
 curl -s localhost:7878/api/openapi.json | jq '.paths | keys'
 ```
+
+**Web UI** (`web/`, needs [Deno](https://deno.com/), which mise installs):
+
+```sh
+cd web && deno install     # once, and after dependency changes
+cargo kv serve             # in one terminal: the API
+cd web && deno task dev    # in another: Vite dev server with hot reload, open the URL it prints
+```
+
+The dev server proxies `/api` to `http://127.0.0.1:7878`; set `KM_SERVER` to use another API server. To serve the built app from `kv serve` alone instead:
+
+```sh
+cd web && deno task build              # → web/dist
+cargo kv serve --web web/dist          # app and API on http://127.0.0.1:7878
+```
+
+`deno task check` type-checks the app and `deno task test` runs its unit tests.
 
 To get plain `kv` / `kv-tui` commands, install them with `cargo install --path crates/koechel` and `cargo install --path crates/tui`.
 
