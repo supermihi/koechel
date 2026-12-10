@@ -1,6 +1,6 @@
 # User stories
 
-What Kapellmeister should do for the user, and whether it does. One file per story, named by ID. New stories come from actual use, not theory.
+What Köchel should do for the user, and whether it does. One file per story, named by ID. New stories come from actual use, not theory.
 
 Header: exactly `title`, `status`, `summary` (one line), `missing`, so that `head -n 6` shows it; `missing` is empty unless `partial`.
 

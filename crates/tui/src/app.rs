@@ -22,9 +22,9 @@ use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
-use kapellmeister_api::client::Client;
-use kapellmeister_api::outline::{Item, Line};
-use kapellmeister_api::{
+use koechel_api::client::Client;
+use koechel_api::outline::{Item, Line};
+use koechel_api::{
     AlbumDetail, Entity, Group, GroupKey, Node, PerformanceDetail, Pill, Query, Results, Row, Suggestion, names,
 };
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
@@ -126,7 +126,7 @@ impl App {
     /// Starts with the pills, grouping and hiding of `query`. The pills are
     /// named via the API; one whose entity does not exist shows its `kind:id`
     /// (and matches nothing).
-    pub fn with_query(client: Client, query: Query) -> kapellmeister_api::client::Result<Self> {
+    pub fn with_query(client: Client, query: Query) -> koechel_api::client::Result<Self> {
         let mut named = vec![];
         for p in &query.pills {
             named.push((p.clone(), client.pill_name(p)?.unwrap_or_else(|| p.to_string())));

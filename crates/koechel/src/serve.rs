@@ -1,7 +1,7 @@
-//! `km serve`: the stateless HTTP API over the query engine (decisions D23),
+//! `koechel serve`: the stateless HTTP API over the query engine (decisions D23),
 //! the only way into the engine for every client (D27). The OpenAPI spec
 //! (D28) is generated from the handlers' `#[utoipa::path]` attributes and the
-//! wire types of `kapellmeister-api`; router and spec come from the same
+//! wire types of `koechel-api`; router and spec come from the same
 //! `routes!` calls, so they cannot diverge.
 //!
 //! Each request opens its own read-only `Engine` on a blocking thread: the
@@ -18,8 +18,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
-use kapellmeister_api::client::Client;
-use kapellmeister_api::{
+use koechel_api::client::Client;
+use koechel_api::{
     AlbumDetail, ArtistDetail, ErrorBody, PerformanceDetail, Query, Results, Suggestion, WorkDetail,
 };
 use tokio::net::TcpListener;
@@ -66,8 +66,8 @@ async fn with_engine<T: Send + 'static>(
 
 #[derive(OpenApi)]
 #[openapi(info(
-    title = "Kapellmeister API",
-    description = "The query API of Kapellmeister, the music organizer for classical nerds.
+    title = "Köchel API",
+    description = "The query API of Köchel, the music organizer for classical nerds.
 
 Stateless: every request carries the whole selection state (pills, free text, grouping) \
 and gets complete results; there are no sessions and no pagination. Queries are `POST`ed with a \
@@ -289,13 +289,13 @@ pub fn spawn(db: &Path, addr: SocketAddr) -> Result<SocketAddr> {
 }
 
 /// A client for `server` (a base URL) if given, else for a server on `db`
-/// started in-process on a random localhost port: what `km` and `km-tui` do
-/// by default, so they need no running `km serve` and still go through HTTP.
+/// started in-process on a random localhost port: what `koechel` and `koechel-tui` do
+/// by default, so they need no running `koechel serve` and still go through HTTP.
 pub fn connect(server: Option<String>, db: Option<&Path>) -> Result<Client> {
     let url = match (server, db) {
         (Some(url), _) => url,
         (None, Some(db)) => format!("http://{}", spawn(db, "127.0.0.1:0".parse()?)?),
-        (None, None) => anyhow::bail!("no data: pass --server <url>, or --db <path> (or set KM_DB)"),
+        (None, None) => anyhow::bail!("no data: pass --server <url>, or --db <path> (or set KOECHEL_DB)"),
     };
     Ok(Client::new(url))
 }

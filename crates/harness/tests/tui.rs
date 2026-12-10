@@ -5,10 +5,10 @@
 use std::sync::OnceLock;
 use std::time::Instant;
 
-use kapellmeister_api::client::Client;
-use kapellmeister_api::outline::{Item, Line};
-use kapellmeister_api::{GroupKey, Pill, Query, Row};
-use kapellmeister_tui::app::{App, Focus, Message, SUGGEST_DELAY};
+use koechel_api::client::Client;
+use koechel_api::outline::{Item, Line};
+use koechel_api::{GroupKey, Pill, Query, Row};
+use koechel_tui::app::{App, Focus, Message, SUGGEST_DELAY};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -71,7 +71,7 @@ fn select_row(app: &mut App, f: impl Fn(&Row) -> bool) {
 
 fn screen(app: &App) -> String {
     let mut t = Terminal::new(TestBackend::new(160, 40)).unwrap();
-    t.draw(|f| kapellmeister_tui::ui::draw(app, f)).unwrap();
+    t.draw(|f| koechel_tui::ui::draw(app, f)).unwrap();
     let buf = t.backend().buffer();
     (0..buf.area.height)
         .map(|y| (0..buf.area.width).map(|x| buf[(x, y)].symbol()).collect::<String>())

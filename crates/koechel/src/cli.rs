@@ -1,11 +1,11 @@
-//! `km`: stateless batch CLI over the HTTP API (D27). Every call carries the
+//! `koechel`: stateless batch CLI over the HTTP API (D27). Every call carries the
 //! full selection state (`--pill`, `--text`, `--group`, `--hide-indirect`), so multi-step
-//! walkthroughs are a sequence of self-contained calls. `km repl` is the
+//! walkthroughs are a sequence of self-contained calls. `koechel repl` is the
 //! session-stateful alternative for walking through by hand.
 //!
-//! Without `--server`, each call serves `--db` / `KM_DB` in-process on a
+//! Without `--server`, each call serves `--db` / `KOECHEL_DB` in-process on a
 //! random port ([`crate::serve::connect`]): still real HTTP, no running
-//! `km serve` needed.
+//! `koechel serve` needed.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -14,17 +14,17 @@ use anyhow::Result;
 use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 
-use kapellmeister_api::client::Client;
-use kapellmeister_api::outline::{Item, Line};
-use kapellmeister_api::{Entity, GroupKey, Pill, Query, Row, names};
+use koechel_api::client::Client;
+use koechel_api::outline::{Item, Line};
+use koechel_api::{Entity, GroupKey, Pill, Query, Row, names};
 
 #[derive(Parser)]
-#[command(name = "km", about = "Kapellmeister query CLI")]
+#[command(name = "koechel", about = "Köchel query CLI")]
 pub struct Cli {
-    /// Kapellmeister database, served in-process unless --server is given.
-    #[arg(long, env = "KM_DB", global = true)]
+    /// Köchel database, served in-process unless --server is given.
+    #[arg(long, env = "KOECHEL_DB", global = true)]
     db: Option<PathBuf>,
-    /// Base URL of a running `km serve` to use instead of --db,
+    /// Base URL of a running `koechel serve` to use instead of --db,
     /// e.g. http://127.0.0.1:7878.
     #[arg(long, global = true)]
     server: Option<String>,
@@ -65,7 +65,7 @@ enum Command {
         #[command(flatten)]
         query: QueryArgs,
     },
-    /// Serve the HTTP API on --db (spec: `km openapi`).
+    /// Serve the HTTP API on --db (spec: `koechel openapi`).
     Serve {
         /// Address to listen on.
         #[arg(long, default_value = "127.0.0.1:7878")]
@@ -103,7 +103,7 @@ impl From<QueryArgs> for Query {
 
 pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Result<()> {
     let cli = Cli::parse_from(args);
-    let db = || cli.db.clone().ok_or_else(|| anyhow::anyhow!("no database: pass --db or set KM_DB"));
+    let db = || cli.db.clone().ok_or_else(|| anyhow::anyhow!("no database: pass --db or set KOECHEL_DB"));
     let connect = || -> Result<Client> { crate::serve::connect(cli.server.clone(), cli.db.as_deref()) };
     match cli.command {
         Command::Suggest { query, typed } => {

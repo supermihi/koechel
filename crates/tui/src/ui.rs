@@ -1,8 +1,8 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
-use kapellmeister_api::outline::{self, Item, count, grouping_name};
-use kapellmeister_api::{Entity, Group, GroupKey, Pill, Row, names, without_pills};
+use koechel_api::outline::{self, Item, count, grouping_name};
+use koechel_api::{Entity, Group, GroupKey, Pill, Row, names, without_pills};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -40,7 +40,7 @@ fn kind_style(kind: &str) -> Style {
     }
 }
 
-fn pill_kind(p: &kapellmeister_api::Pill) -> &'static str {
+fn pill_kind(p: &koechel_api::Pill) -> &'static str {
     p.parts().0
 }
 

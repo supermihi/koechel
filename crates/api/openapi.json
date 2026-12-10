@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Kapellmeister API",
-    "description": "The query API of Kapellmeister, the music organizer for classical nerds.\n\nStateless: every request carries the whole selection state (pills, free text, grouping) and gets complete results; there are no sessions and no pagination. Queries are `POST`ed with a JSON body because pills nest; entities are `GET` by kind and MBID-derived id, and their contents do not depend on the query.\n\nErrors carry an `ErrorBody`. This document is served at `GET /api/openapi.json`.",
+    "title": "Köchel API",
+    "description": "The query API of Köchel, the music organizer for classical nerds.\n\nStateless: every request carries the whole selection state (pills, free text, grouping) and gets complete results; there are no sessions and no pagination. Queries are `POST`ed with a JSON body because pills nest; entities are `GET` by kind and MBID-derived id, and their contents do not depend on the query.\n\nErrors carry an `ErrorBody`. This document is served at `GET /api/openapi.json`.",
     "license": {
       "name": ""
     },
@@ -856,7 +856,7 @@
       },
       "Role": {
         "type": "string",
-        "description": "Kapellmeister's closed set of credit roles.",
+        "description": "Köchel's closed set of credit roles.",
         "enum": [
           "composer",
           "lyricist",

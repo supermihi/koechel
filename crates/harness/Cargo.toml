@@ -8,14 +8,14 @@ description = "Test-instance harness: fetch snapshots, rebuild databases; walkth
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
-kapellmeister = { path = "../kapellmeister" }
+koechel = { path = "../koechel" }
 postgres.workspace = true
 serde.workspace = true
 serde_yaml.workspace = true
 
 [dev-dependencies]
 ratatui.workspace = true
-kapellmeister-api = { path = "../api", features = ["client"] }
-kapellmeister-tui = { path = "../tui" }
+koechel-api = { path = "../api", features = ["client"] }
+koechel-tui = { path = "../tui" }
 serde_json.workspace = true
 ureq.workspace = true

@@ -1,4 +1,4 @@
-//! `km repl`: an interactive session over the HTTP API (D27). The session holds
+//! `koechel repl`: an interactive session over the HTTP API (D27). The session holds
 //! the selection state (pills, the search field's text) and
 //! the last suggestion and result lists, so walkthroughs need no copy-pasted
 //! MBIDs: `rachma` → `1` (pick) → `concerto` → `1` → `expand 2`.
@@ -15,9 +15,9 @@ use anyhow::Result;
 use rustyline::DefaultEditor;
 use rustyline::error::ReadlineError;
 
-use kapellmeister_api::client::Client;
-use kapellmeister_api::outline::{Item, Line, count, grouping_name};
-use kapellmeister_api::{Entity, Group, GroupKey, Pill, Query, Results, Row, Suggestion, names, without_pills};
+use koechel_api::client::Client;
+use koechel_api::outline::{Item, Line, count, grouping_name};
+use koechel_api::{Entity, Group, GroupKey, Pill, Query, Results, Row, Suggestion, names, without_pills};
 
 /// Result lines (headers and rows) listed by default.
 const MAX_ROWS: usize = 20;
@@ -48,10 +48,10 @@ fn help(c: &Colors) {
 pub fn run(client: Client, initial: Query) -> Result<()> {
     let mut s = Session::new(client, initial)?;
     let mut editor = DefaultEditor::new()?;
-    println!("{}", s.c.dim("Kapellmeister session. `help` lists commands."));
+    println!("{}", s.c.dim("Köchel session. `help` lists commands."));
     s.status();
     loop {
-        let line = match editor.readline("km› ") {
+        let line = match editor.readline("koechel› ") {
             Ok(line) => line,
             Err(ReadlineError::Interrupted | ReadlineError::Eof) => break,
             Err(e) => return Err(e.into()),

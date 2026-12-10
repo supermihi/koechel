@@ -1,7 +1,7 @@
-//! `km-tui`: the keyboard-driven terminal UI (decision D24). All data
-//! comes from the HTTP API (D23) through [`kapellmeister_api::client::Client`]:
+//! `koechel-tui`: the keyboard-driven terminal UI (decision D24). All data
+//! comes from the HTTP API (D23) through [`koechel_api::client::Client`]:
 //! from `--server <url>`, or from an in-process server on a random localhost
-//! port (`kapellmeister::serve::connect`, as `km` does).
+//! port (`koechel::serve::connect`, as `koechel` does).
 
 pub mod app;
 pub mod ui;
@@ -12,21 +12,21 @@ use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use clap::Parser;
-use kapellmeister_api::{GroupKey, Pill, Query};
+use koechel_api::{GroupKey, Pill, Query};
 use ratatui::crossterm::event::{self, Event};
 
 pub use app::App;
 
-/// Kapellmeister terminal UI.
+/// Köchel terminal UI.
 #[derive(Parser)]
-#[command(name = "km-tui")]
+#[command(name = "koechel-tui")]
 struct Cli {
-    /// Base URL of a running `km serve` to use instead of --db,
+    /// Base URL of a running `koechel serve` to use instead of --db,
     /// e.g. http://127.0.0.1:7878.
     #[arg(long)]
     server: Option<String>,
     /// Database to serve in-process when no --server is given.
-    #[arg(long, env = "KM_DB")]
+    #[arg(long, env = "KOECHEL_DB")]
     db: Option<PathBuf>,
     /// Initial pill as `artist:<mbid>`, `work:<mbid>` or `album:<mbid>`; repeatable.
     #[arg(long = "pill")]
@@ -42,7 +42,7 @@ struct Cli {
 /// Parse the command line, connect, run the UI until the user quits.
 pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Result<()> {
     let cli = Cli::parse_from(args);
-    let client = kapellmeister::serve::connect(cli.server, cli.db.as_deref())?;
+    let client = koechel::serve::connect(cli.server, cli.db.as_deref())?;
     let query = Query { pills: cli.pills, grouping: cli.grouping, hide_indirect: cli.hide_indirect, ..Query::default() };
     // Fail before taking over the terminal if the server is unreachable.
     client.results(&query)?;

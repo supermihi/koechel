@@ -1,4 +1,4 @@
-//! Ingestion stage 2: project a [`Snapshot`] into Kapellmeister's own model,
+//! Ingestion stage 2: project a [`Snapshot`] into Köchel's own model,
 //! stored in SQLite. Deterministic: same snapshot + settings ⇒ same database.
 //!
 //! Layers (see `schema.sql` and docs/reference/data-model.md):
@@ -33,7 +33,7 @@ pub struct Stats {
     pub albums: usize,
 }
 
-pub use kapellmeister_api::Role;
+pub use koechel_api::Role;
 
 /// Lowercases and folds the letters that FTS5's `remove_diacritics` cannot
 /// (they have no Unicode decomposition). Applied identically to indexed names

@@ -4,15 +4,15 @@
 //! - `snapshot/`: the MB subgraph fetched for it (committed, refreshed by
 //!   `fetch` only on purpose)
 //!
-//! The database built from it lives in `target/instances/<name>/km.sqlite`.
+//! The database built from it lives in `target/instances/<name>/koechel.sqlite`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use kapellmeister::fetch::OwnedRelease;
-use kapellmeister::project::{self, Settings};
-use kapellmeister::snapshot::{Manifest, Snapshot};
+use koechel::fetch::OwnedRelease;
+use koechel::project::{self, Settings};
+use koechel::snapshot::{Manifest, Snapshot};
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
@@ -60,19 +60,19 @@ impl Instance {
     }
 
     pub fn default_db(&self) -> PathBuf {
-        workspace_root().join("target/instances").join(&self.name).join("km.sqlite")
+        workspace_root().join("target/instances").join(&self.name).join("koechel.sqlite")
     }
 
     /// Fetch the snapshot for the instance's owned releases.
     pub fn fetch(&self, database_url: &str) -> Result<Manifest> {
         let file = self.file()?;
-        let mut client = kapellmeister::fetch::connect(database_url)?;
+        let mut client = koechel::fetch::connect(database_url)?;
         let owned: Vec<OwnedRelease> = file
             .releases
             .iter()
             .map(|e| OwnedRelease { mbid: e.mbid.clone(), media: e.media.clone() })
             .collect();
-        kapellmeister::fetch::fetch(&mut client, &owned, &self.snapshot())
+        koechel::fetch::fetch(&mut client, &owned, &self.snapshot())
     }
 
     /// Rebuild the database from scratch from the committed snapshot.
@@ -86,8 +86,8 @@ impl Instance {
 /// (an own path per test binary: they run in parallel) and serve it
 /// in-process on a random port. Returns the database and the base URL.
 pub fn serve_mvp(db_name: &str) -> (PathBuf, String) {
-    let db = workspace_root().join("target/instances").join(db_name).join("km.sqlite");
+    let db = workspace_root().join("target/instances").join(db_name).join("koechel.sqlite");
     Instance::new("mvp").rebuild(&db).expect("rebuilding the mvp instance");
-    let addr = kapellmeister::serve::spawn(&db, "127.0.0.1:0".parse().unwrap()).expect("starting the server");
+    let addr = koechel::serve::spawn(&db, "127.0.0.1:0".parse().unwrap()).expect("starting the server");
     (db, format!("http://{addr}"))
 }

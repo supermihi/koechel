@@ -1,4 +1,4 @@
--- Kapellmeister database, rebuilt from scratch by every projection
+-- Köchel database, rebuilt from scratch by every projection
 -- (D3). Data model: docs/reference/data-model.md.
 
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);

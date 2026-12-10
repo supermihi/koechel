@@ -7,9 +7,9 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use harness::workspace_root;
-use kapellmeister::query::Engine;
-use kapellmeister_api::client::{Client, Error};
-use kapellmeister_api::{GroupKey, Pill, Query, Row};
+use koechel::query::Engine;
+use koechel_api::client::{Client, Error};
+use koechel_api::{GroupKey, Pill, Query, Row};
 
 const RACHMANINOV: &str = "44b16e44-da77-4580-b851-0d765904573e";
 const RACH_PC3: &str = "21b5596b-5b70-320c-bf3f-c7285f770783";
@@ -109,8 +109,8 @@ fn committed_openapi_spec_is_current() {
     let path = workspace_root().join("crates/api/openapi.json");
     let committed = std::fs::read_to_string(&path).unwrap_or_default();
     assert!(
-        committed == kapellmeister::serve::openapi_json(),
-        "{} is stale: run `cargo km openapi > crates/api/openapi.json`",
+        committed == koechel::serve::openapi_json(),
+        "{} is stale: run `cargo koechel openapi > crates/api/openapi.json`",
         path.display()
     );
 }
@@ -121,7 +121,7 @@ fn served_spec_is_the_generated_one() {
     let mut resp = agent.get(format!("{}/api/openapi.json", setup().1)).call().unwrap();
     assert_eq!(resp.status().as_u16(), 200);
     let served: serde_json::Value = resp.body_mut().read_json().unwrap();
-    let generated: serde_json::Value = serde_json::from_str(&kapellmeister::serve::openapi_json()).unwrap();
+    let generated: serde_json::Value = serde_json::from_str(&koechel::serve::openapi_json()).unwrap();
     assert_eq!(served, generated);
 }
 

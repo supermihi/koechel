@@ -8,8 +8,8 @@
 
 use std::sync::OnceLock;
 
-use kapellmeister_api::client::Client;
-use kapellmeister_api::{Entity, Group, GroupKey, Node, PerformanceRow, Pill, Query, Role, Row, Suggestion};
+use koechel_api::client::Client;
+use koechel_api::{Entity, Group, GroupKey, Node, PerformanceRow, Pill, Query, Role, Row, Suggestion};
 
 const RACHMANINOV: &str = "44b16e44-da77-4580-b851-0d765904573e";
 const RACH_PC3: &str = "21b5596b-5b70-320c-bf3f-c7285f770783";
@@ -280,7 +280,7 @@ fn grouped(q: &Query, keys: &[GroupKey]) -> Vec<Group> {
 }
 
 /// The results directly in a group.
-fn leaves(g: &Group) -> Vec<kapellmeister_api::ResultNode> {
+fn leaves(g: &Group) -> Vec<koechel_api::ResultNode> {
     g.nodes.iter().filter_map(|n| if let Node::Result(r) = n { Some(r.clone()) } else { None }).collect()
 }
 

@@ -1,7 +1,7 @@
 //! The query engine: stateless requests in, complete results out (see the
 //! search model in docs/reference/search.md). Only the HTTP API (`serve`) calls it: every
 //! client goes through the API (D27). The request/response types live in the
-//! `kapellmeister-api` crate.
+//! `koechel-api` crate.
 //!
 //! Results and suggestions run on the `path` bridge table (D15): a result
 //! matches a pill iff a qualifying path leads to it from the pill's entity, a
@@ -17,7 +17,7 @@ use crate::grouping::{self, Matches};
 use crate::project;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params_from_iter};
 
-pub use kapellmeister_api::{
+pub use koechel_api::{
     AlbumDetail, AlbumRef, AlbumRow, ArtistDetail, ArtistRef, Credit, Entity, OwnedCopy, PerformanceDetail, PerformanceRecording,
     PerformanceRow, Pill, Query, Results, Role, Suggestion, Track, TrackPosition, WorkDetail, WorkRow,
 };

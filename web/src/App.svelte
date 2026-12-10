@@ -34,7 +34,7 @@
 <div class="flex h-full flex-col bg-stone-50 text-stone-900">
   <header class="space-y-3 border-b border-stone-200 bg-white px-6 pt-4 pb-3">
     <div class="flex items-baseline gap-3">
-      <h1 class="text-lg font-semibold tracking-tight">Kapellmeister</h1>
+      <h1 class="text-lg font-semibold tracking-tight">Köchel</h1>
     </div>
     <SearchField {app} bind:input toResults={() => tree?.focus()} />
     <Toolbar {app} />

@@ -1,19 +1,19 @@
 [package]
-name = "kapellmeister"
+name = "koechel"
 version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
 description = "The music organizer for classical nerds"
 
 [[bin]]
-name = "km"
-path = "src/bin/km.rs"
+name = "koechel"
+path = "src/bin/koechel.rs"
 
 [dependencies]
 anyhow.workspace = true
 axum.workspace = true
 clap.workspace = true
-kapellmeister-api = { path = "../api", features = ["clap", "client", "openapi"] }
+koechel-api = { path = "../api", features = ["clap", "client", "openapi"] }
 postgres.workspace = true
 rusqlite.workspace = true
 rustyline.workspace = true

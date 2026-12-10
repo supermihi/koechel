@@ -1,6 +1,6 @@
 # Data model
 
-Kapellmeister's model is a deterministic projection of owned releases and MusicBrainz, rebuilt from scratch (D3). MusicBrainz is the source, not the schema. Tables: `crates/kapellmeister/src/schema.sql`; derivation: `project.rs`.
+Köchel's model is a deterministic projection of owned releases and MusicBrainz, rebuilt from scratch (D3). MusicBrainz is the source, not the schema. Tables: `crates/koechel/src/schema.sql`; derivation: `project.rs`.
 
 ## Entities
 

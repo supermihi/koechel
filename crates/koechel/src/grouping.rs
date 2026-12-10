@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use kapellmeister_api::{
+use koechel_api::{
     AlbumRef, AlbumRow, ArtistRef, Entity, Group, GroupKey, Node, PerformanceRow, Pill, Query, ResultNode, Results, Row, WorkRow,
 };
 
@@ -34,7 +34,7 @@ pub struct Matches {
 /// the main ones or, if there are none, whoever is credited.
 fn performers(p: &PerformanceRow) -> Vec<ArtistRef> {
     let main = p.performers();
-    let artists = if main.is_empty() { p.artists(&[kapellmeister_api::Role::Credited]) } else { main };
+    let artists = if main.is_empty() { p.artists(&[koechel_api::Role::Credited]) } else { main };
     artists.into_iter().cloned().collect()
 }
 

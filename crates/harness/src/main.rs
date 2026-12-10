@@ -23,7 +23,7 @@ enum Command {
     },
     /// Rebuild the instance's database from its snapshot, from scratch.
     Rebuild {
-        /// Database path (default: target/instances/<instance>/km.sqlite).
+        /// Database path (default: target/instances/<instance>/koechel.sqlite).
         #[arg(long)]
         db: Option<PathBuf>,
     },

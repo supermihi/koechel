@@ -1,4 +1,4 @@
-//! Kapellmeister core: ingestion (fetch → snapshot → project) and the query engine.
+//! Köchel core: ingestion (fetch → snapshot → project) and the query engine.
 
 pub mod cli;
 pub mod fetch;

@@ -1,6 +1,6 @@
 //! The snapshot: a frozen, raw copy of the MusicBrainz subgraph reachable from
 //! a collection. Ingestion stage 1 (`fetch`) writes it, stage 2 (`project`)
-//! reads it. It is deliberately close to MB's own shape: no Kapellmeister
+//! reads it. It is deliberately close to MB's own shape: no Köchel
 //! decisions are made here beyond *which* entities are included.
 //!
 //! Layout (one pretty-printed JSON file per entity, so diffs stay readable):
@@ -26,7 +26,7 @@ pub const KINDS: [&str; 4] = ["release", "recording", "work", "artist"];
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Manifest {
     /// MB release MBIDs that are owned (always as a whole): the collection,
-    /// in Kapellmeister's own user-truth format.
+    /// in Köchel's own user-truth format.
     pub owned_releases: Vec<String>,
     /// `replication_control.current_replication_sequence` of the mirror the
     /// snapshot was taken from.
