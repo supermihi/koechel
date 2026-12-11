@@ -5,7 +5,7 @@
     artist: "text-artist border-artist/40",
     work: "text-work border-work/40",
     album: "text-album border-album/40",
-    performance: "text-stone-500 border-stone-300",
+    performance: "text-muted border-line-strong",
   };
 </script>
 

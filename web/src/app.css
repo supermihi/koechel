@@ -1,15 +1,98 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource-variable/inter/opsz-italic.css";
+@import "@fontsource-variable/fraunces/opsz.css";
+@import "@fontsource-variable/fraunces/opsz-italic.css";
+@import "@fontsource-variable/jetbrains-mono";
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-artist: oklch(0.55 0.12 230);
-  --color-work: oklch(0.58 0.13 70);
-  --color-album: oklch(0.52 0.14 330);
-  --color-owned: oklch(0.52 0.12 150);
+/* The Köchel theme. Colours come from the logo (assets/logo/README.md):
+   green, brass and ivory over warm, slightly green neutrals. Components use
+   only the semantic names below (bg-surface, text-muted, border-line, …),
+   never Tailwind's palette, so light and dark follow the system setting
+   through these variables alone. Text colours reach 4.5:1 on every
+   background they appear on. */
+:root {
+  color-scheme: light;
+
+  --paper: #f6f4ee; /* page */
+  --surface: #fffdf8; /* header, footer, field, popovers */
+  --sunken: #ece9e1; /* hover, pills, chosen suggestion */
+  --line: #e2ded3;
+  --line-strong: #cbc6b8;
+
+  --ink: #1c2420;
+  --muted: #4f5a54; /* secondary text */
+  --faint: #646d67; /* tertiary text: counts, years, hints */
+
+  --primary: #1f4d3a; /* the logo green: pressed toggles, switches */
+  --on-primary: #f6f2e8;
+  --accent: #1f4d3a; /* focus rings, selection */
+  --brass: #b8893b; /* decoration only, not text */
+
+  --artist: #2f5a8a;
+  --work: #85601f;
+  --album: #8a3550;
+  --owned: #2c6a4b;
+  --danger: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --paper: #141716;
+    --surface: #1b1f1d;
+    --sunken: #262b29;
+    --line: #2c3230;
+    --line-strong: #3e4642;
+
+    --ink: #ece8de;
+    --muted: #b5bdb8;
+    --faint: #8e9792;
+
+    --primary: #2a5e47;
+    --on-primary: #f6f2e8;
+    --accent: #8cc7a6;
+    --brass: #e2b862;
+
+    --artist: #93b4de;
+    --work: #e2b862;
+    --album: #e09aae;
+    --owned: #8cc7a6;
+    --danger: #f2a39c;
+  }
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-brass: var(--brass);
+  --color-artist: var(--artist);
+  --color-work: var(--work);
+  --color-album: var(--album);
+  --color-owned: var(--owned);
+  --color-danger: var(--danger);
 }
 
 html,
 body,
 #app {
   height: 100%;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--brass) 35%, transparent);
 }

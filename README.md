@@ -1,4 +1,11 @@
-# Köchel – a Verzeichnis for the music you own
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/koechel-wordmark-dark.svg">
+    <img alt="Köchel" src="assets/logo/koechel-wordmark.svg" width="280">
+  </picture>
+</h1>
+
+<p align="center"><em>a Verzeichnis for the music you own</em></p>
 
 Köchel lets you search and explore your digital music collection through a data model built around the *music* (works, performances, albums, recordings) rather than the products you bought. MusicBrainz is its data source; you don't edit tags.
 

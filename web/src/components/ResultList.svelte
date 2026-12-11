@@ -71,7 +71,7 @@
   onmousedown={() => tree?.focus()}
 >
   {#if app.lines.length === 0 && !app.loading}
-    <p class="p-4 text-stone-400">{hint}</p>
+    <p class="p-4 font-display text-faint italic">{hint}</p>
   {/if}
   {#each app.lines as line, i (line.path)}
     <ResultLine {app} {line} selected={i === app.selectedIndex} {focused} />

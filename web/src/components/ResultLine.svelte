@@ -40,9 +40,9 @@
 </script>
 
 {#if line.item.type === "divider"}
-  <div class="flex items-center gap-2 pt-3 pb-1 text-xs text-stone-400" style:padding-left={indent}>
+  <div class="flex items-center gap-2 pt-3 pb-1 text-xs text-faint" style:padding-left={indent}>
     <span>{dividerText(line.item.key, app.pills)}</span>
-    <span class="h-px flex-1 bg-stone-200"></span>
+    <span class="h-px flex-1 bg-line"></span>
   </div>
 {:else}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -55,9 +55,9 @@
     aria-level={line.depth + 1}
     class="group/line flex min-h-8 cursor-default items-center gap-2 rounded-md pr-2 select-none {selected
       ? focused
-        ? 'bg-artist/12 ring-1 ring-artist/40'
-        : 'bg-stone-100'
-      : 'hover:bg-stone-50'} {indirect ? 'text-stone-400 italic' : ''}"
+        ? 'bg-accent/12 ring-1 ring-accent/45'
+        : 'bg-sunken'
+      : 'hover:bg-sunken/60'} {indirect ? 'text-faint italic' : ''}"
     style:padding-left={indent}
     onclick={() => app.select(line.path)}
     ondblclick={() => {
@@ -66,7 +66,7 @@
     }}
   >
     <button
-      class="w-6 shrink-0 text-center text-stone-400 hover:text-stone-800"
+      class="w-6 shrink-0 text-center text-faint hover:text-ink"
       tabindex="-1"
       aria-label={open ? "Close" : "Open"}
       onclick={toggle}>{marker}</button
@@ -78,10 +78,10 @@
         {@const by = entityBy(g.key, pills)}
         {@const note = groupNote(g)}
         {#if g.key.type === "album"}<KindTag kind="album" />{/if}
-        <span class="truncate font-semibold">{entityName(g.key)}</span>
-        {#if by}<span class="truncate text-stone-500">{by}</span>{/if}
+        <span class="truncate font-display font-semibold">{entityName(g.key)}</span>
+        {#if by}<span class="truncate text-muted">{by}</span>{/if}
         {#if g.key.type === "album"}
-          <span class="text-sm text-stone-400 tabular-nums">{year(g.key.year)}</span>
+          <span class="text-sm text-faint tabular-nums">{year(g.key.year)}</span>
           {#if g.key.owned_via}<span class="truncate text-sm text-owned">via {g.key.owned_via}</span>{/if}
         {/if}
         {#if note}<span class="shrink-0 text-sm text-owned">{note}</span>{/if}
@@ -100,8 +100,8 @@
             </span>
           {/if}
           {#if main.length}
-            <span class="min-w-0 flex-1 truncate text-stone-600" title={names(main, " / ")}>
-              {names(main, " / ")}{#if side}<span class="text-stone-400"> +{side}</span>{/if}
+            <span class="min-w-0 flex-1 truncate text-muted" title={names(main, " / ")}>
+              {names(main, " / ")}{#if side}<span class="text-faint"> +{side}</span>{/if}
             </span>
           {:else}
             <span class="flex-1"></span>
@@ -109,7 +109,7 @@
         {:else}
           <KindTag kind="album" />
           <span class="truncate font-semibold">{row.title}</span>
-          <span class="min-w-0 flex-1 truncate text-stone-500">{row.artist}</span>
+          <span class="min-w-0 flex-1 truncate text-muted">{row.artist}</span>
         {/if}
       {/if}
       {#if via(line)}<span class="shrink-0 text-sm">{via(line)}</span>{/if}
@@ -119,7 +119,7 @@
       <span class="invisible flex gap-1 group-hover/line:visible {selected ? '!visible' : ''}">
         {#if line.item.type === "group" && line.item.group.key.type === "album" && hasMembers}
           <button
-            class="rounded px-1.5 text-stone-500 not-italic hover:bg-stone-200 hover:text-stone-800"
+            class="rounded px-1.5 text-muted not-italic hover:bg-line hover:text-ink"
             tabindex="-1"
             title="Show the whole tracklist"
             onclick={(e) => {
@@ -130,7 +130,7 @@
           >
         {/if}
         <button
-          class="rounded px-1.5 text-stone-500 hover:bg-stone-200 hover:text-stone-800"
+          class="rounded px-1.5 text-muted hover:bg-line hover:text-ink"
           tabindex="-1"
           title="Play"
           aria-label="Play"
@@ -142,9 +142,9 @@
       </span>
       {#if line.item.type === "result"}
         {@const row = line.item.result.row}
-        <span class="w-10 text-right text-stone-400 tabular-nums">{year(row.year)}</span>
+        <span class="w-10 text-right text-faint tabular-nums">{year(row.year)}</span>
         {#if row.type === "performance"}
-          <span class="w-16 text-right text-stone-400 tabular-nums">{duration(row.length_ms)}</span>
+          <span class="w-16 text-right text-faint tabular-nums">{duration(row.length_ms)}</span>
           <!-- Under its only album, the badge says nothing. -->
           <span class="w-24 truncate text-owned" title={row.owned_on.join("\n")}>
             {#if !(withinKind(line, "album") && row.owned_on.length === 1)}on {count(row.owned_on.length, "album")}{/if}

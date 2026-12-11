@@ -5,6 +5,7 @@
   import ResultList from "./components/ResultList.svelte";
   import SearchField from "./components/SearchField.svelte";
   import Toolbar from "./components/Toolbar.svelte";
+  import Wordmark from "./components/Wordmark.svelte";
   import { AppState } from "./lib/state.svelte.ts";
 
   const app = new AppState();
@@ -31,10 +32,11 @@
 
 <svelte:window onkeydowncapture={() => (app.message = null)} />
 
-<div class="flex h-full flex-col bg-stone-50 text-stone-900">
-  <header class="space-y-3 border-b border-stone-200 bg-white px-6 pt-4 pb-3">
-    <div class="flex items-baseline gap-3">
-      <h1 class="text-lg font-semibold tracking-tight">Köchel</h1>
+<div class="flex h-full flex-col bg-paper text-ink">
+  <header class="space-y-3 border-b border-line bg-surface px-6 pt-4 pb-3">
+    <div class="flex items-end gap-3">
+      <h1><Wordmark class="h-7 w-auto" /></h1>
+      <span class="pb-0.5 font-display text-sm text-muted italic">a Verzeichnis for the music you own</span>
     </div>
     <SearchField {app} bind:input toResults={() => tree?.focus()} />
     <Toolbar {app} />
@@ -44,12 +46,12 @@
     <ResultList {app} bind:tree toSearch={() => input?.focus()} />
   </main>
 
-  <footer class="flex h-8 items-center gap-4 border-t border-stone-200 bg-white px-6 text-xs">
+  <footer class="flex h-8 items-center gap-4 border-t border-line bg-surface px-6 text-xs">
     {#if app.message}
-      <span class={app.message.kind === "error" ? "text-red-600" : "text-owned"}>{app.message.text}</span>
+      <span class={app.message.kind === "error" ? "text-danger" : "text-owned"}>{app.message.text}</span>
     {:else}
       {#each hints as [key, what]}
-        <span><kbd class="font-semibold text-stone-700">{key}</kbd> <span class="text-stone-400">{what}</span></span>
+        <span><kbd class="rounded border border-line bg-sunken px-1 font-mono text-[11px] text-ink">{key}</kbd> <span class="text-faint">{what}</span></span>
       {/each}
     {/if}
   </footer>

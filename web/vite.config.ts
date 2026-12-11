@@ -8,5 +8,7 @@ export default defineConfig({
   plugins: [svelte(), tailwindcss()],
   server: {
     proxy: { "/api": process.env.KM_SERVER ?? "http://127.0.0.1:7878" },
+    // The logo lives in the repository's assets/logo.
+    fs: { allow: [".", "../assets/logo"] },
   },
 });

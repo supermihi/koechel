@@ -34,15 +34,15 @@
 <div class="relative">
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div
-    class="flex min-h-11 flex-wrap items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-2 py-1.5 shadow-sm focus-within:border-artist focus-within:ring-2 focus-within:ring-artist/20"
+    class="flex min-h-11 flex-wrap items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2 py-1.5 shadow-sm focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25"
     onclick={() => input?.focus()}
   >
     {#each app.pills as pill, i (`${pill.kind}:${pill.id}`)}
-      <span class="flex items-center gap-1 rounded-md bg-stone-100 py-0.5 pr-1 pl-1.5 text-sm">
+      <span class="flex items-center gap-1 rounded-md bg-sunken py-0.5 pr-1 pl-1.5 text-sm">
         <KindTag kind={pill.kind} />
         <span class="max-w-64 truncate">{app.pillName(pill)}</span>
         <button
-          class="rounded px-1 text-stone-400 hover:bg-stone-200 hover:text-stone-700"
+          class="rounded px-1 text-faint hover:bg-line hover:text-ink"
           title="Remove"
           aria-label="Remove {app.pillName(pill)}"
           onclick={(e) => {
@@ -55,7 +55,7 @@
     {/each}
     <input
       bind:this={input}
-      class="min-w-48 flex-1 bg-transparent py-0.5 text-base outline-none placeholder:text-stone-400"
+      class="min-w-48 flex-1 bg-transparent py-0.5 text-base outline-none placeholder:text-faint"
       placeholder={app.pills.length ? "" : "Search artists, works, albums …"}
       value={app.text}
       oninput={(e) => app.setText(e.currentTarget.value)}
@@ -75,14 +75,14 @@
       bind:this={list}
       id="suggestions"
       role="listbox"
-      class="absolute top-full z-20 mt-1 max-h-96 w-full max-w-3xl overflow-y-auto rounded-lg border border-stone-200 bg-white py-1 shadow-lg"
+      class="absolute top-full z-20 mt-1 max-h-96 w-full max-w-3xl overflow-y-auto rounded-lg border border-line bg-surface py-1 shadow-lg"
     >
       {#each app.suggestions as s, i}
         {@const by = entityBy(s.entity, app.pills)}
         <li
           role="option"
           aria-selected={i === app.suggestionIndex}
-          class="flex cursor-pointer items-center gap-2 px-3 py-1.5 {i === app.suggestionIndex ? 'bg-stone-100' : ''}"
+          class="flex cursor-pointer items-center gap-2 px-3 py-1.5 {i === app.suggestionIndex ? 'bg-sunken' : ''}"
           onmousemove={() => (app.suggestionIndex = i)}
           onmousedown={(e) => {
             e.preventDefault(); // keep the focus in the field
@@ -91,7 +91,7 @@
         >
           <KindTag kind={s.entity.type} />
           <span class="truncate">{entityName(s.entity)}</span>
-          {#if by}<span class="truncate text-sm text-stone-500">{by}</span>{/if}
+          {#if by}<span class="truncate text-sm text-muted">{by}</span>{/if}
         </li>
       {/each}
     </ul>
