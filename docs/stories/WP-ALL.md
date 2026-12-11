@@ -28,11 +28,11 @@ and `b3203db0-659b-47ca-a463-d4101029f1eb`, two albums I own that contains the s
 
 - After the pill "Sergei Rachmaninow", `concerto` suggests only his concertos, not the Préludes; work suggestions name their composer unless it is a pill.
 - The Rach 3 pill yields exactly the two owned performances. Rows show the global display name of an orchestra, not the historical one ("RSO Berlin").
-- The Argerich row names both albums it is owned on; expanding it shows three movement recordings and both albums with track positions.
+- Expanding the Argerich row shows three movement recordings and both albums it is owned on, with track positions.
 
 ## Walkthrough
 
 1. Type `rachma` into the *search field*.
 2. Pick *Sergei Rachmaninow — artist* from the *suggestion list*. A *pill* appears, the text is cleared, the *result list* shows all his performances.
 3. Type `concerto` and pick No. 3. The list shows one *performance row* each for Argerich and Gilels.
-4. Open the *row expander* on the Argerich row, trigger the *play action*.
+4. Open the *row expander* on the Argerich row.

@@ -22,7 +22,7 @@ use koechel_api::{Entity, Group, GroupKey, Pill, Query, Results, Row, Suggestion
 /// Result lines (headers and rows) listed by default.
 const MAX_ROWS: usize = 20;
 
-const HELP: [(&str, &str); 12] = [
+const HELP: [(&str, &str); 11] = [
     ("[s | suggest] <text>", "set the free text, show suggestions (the default command; `s 30` for a number)"),
     ("<n>", "act on item n of the last list: pick a suggestion / expand a row"),
     ("pick <n>", "turn suggestion n into a pill (shows results)"),
@@ -33,7 +33,6 @@ const HELP: [(&str, &str); 12] = [
     ("group [a|w|c|p …]", "group by album, work, composer, performer, outermost first; without keys: not at all"),
     ("direct", "hide / show indirect results"),
     ("e <n> | expand <n>", "expand result n: a performance or album"),
-    ("play <n>", "play result row n (stub)"),
     ("q | quit | Ctrl-D", "leave;  `help` / `?` shows this"),
 ];
 
@@ -145,14 +144,6 @@ impl Session {
                 self.show_results()?;
             }
             ("expand" | "e", Some(n)) => self.expand(n)?,
-            ("play", Some(n)) => {
-                let title = match &self.line(n)?.item {
-                    Item::Result(r) => row_title(&r.row),
-                    Item::Group(g) => g.key.name().to_string(),
-                    Item::Divider(_) => return Ok(true),
-                };
-                println!("{} {title}", self.c.green("▶ playing (stub):"));
-            }
             ("drop" | "x", Some(n)) => self.drop_pill(Some(n))?,
             ("drop" | "x", None) if rest.is_empty() => self.drop_pill(None)?,
             ("clear", None) if rest.is_empty() => {

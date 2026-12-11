@@ -1,6 +1,6 @@
 import { deepStrictEqual as eq } from "node:assert/strict";
 import { abbado, bpo, concerto, perf, pollini, schoenberg } from "./fixtures.ts";
-import { duration, entityBy, parsePill, performers, sidePerformers, title, trackRanges } from "./display.ts";
+import { duration, entityBy, parsePill, performerRole, performers, sidePerformers, title, trackRanges } from "./display.ts";
 
 const ids = (l: { id: string }[]) => l.map((a) => a.id);
 
@@ -12,6 +12,12 @@ Deno.test("performers: credit order, no side performers, no credited composer", 
 Deno.test("performers: a composer who also performs is one", () => {
   const p = perf("p", [[schoenberg, "credited"], [schoenberg, "composer"], [schoenberg, "soloist"]]);
   eq(ids(performers(p)), [schoenberg.id]);
+});
+
+Deno.test("performerRole: the performing role, performer if only credited", () => {
+  eq(performers(concerto).map((a) => performerRole(concerto, a)), ["soloist", "ensemble", "conductor"]);
+  const p = perf("p", [[pollini, "credited"]]);
+  eq(performerRole(p, pollini), "performer");
 });
 
 Deno.test("title leaves out composers that are pills", () => {

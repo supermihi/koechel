@@ -12,7 +12,7 @@ Each term is a control or display element, not a data-model entity.
 
 **Grouping switch** — Sets the list of group keys, outermost first. It and the direct-only toggle last for the session, whatever the pills and words; initially there is no grouping (D46).
 
-**Group header** — One group in the result list: an album (title, credited artist, year), a work (title, composer) or an artist. An album of which only some performances match says "contains n of m", the others show their number of performances. Groups can be opened and closed, independently in each place where they appear; they start closed, except a single one at the top level. Changing the grouping keeps the selected entity and opens its parents.
+**Group header** — One group in the result list: an album (title, credited artist, year), a work (title, composer) or an artist. An album of which only some performances match says how many (n of m), the others show their number of performances. Groups can be opened and closed, independently in each place where they appear; they start closed, except a single one at the top level. Changing the grouping keeps the selected entity and opens its parents.
 
 **Divider** — Precedes the results of a level that lack its key and says so ("no work"; "no other performer", since pills are no keys).
 
@@ -21,13 +21,10 @@ Each term is a control or display element, not a data-model entity.
 **Indirect result** — Looks weaker than a direct one, and not by colour alone. A row that matches a word only by the title of an album says "via album …".
 
 **Result row** — One entry in the result list. Its layout depends on the kind of result:
-- *performance row*: composer and work title, main performers in artist-credit order, side performers at most as a count "+N" (D32), year, total length, owned-on badge.
+- *performance row*: composer and work title, main performers in artist-credit order, side performers at most as a count "+N" (D32), year, total length.
 - *album row*: title, credited artist, year.
 
-Rows do not repeat artists that are pills or enclosing groups: under an Argerich pill, her rows show only conductor and orchestra. Under its work, a row shows only the performers (the work if no performer is left); under the only album it is on, no owned-on badge. How many names fit is up to the client (screen size, configuration).
+Rows do not repeat artists that are pills or enclosing groups: under an Argerich pill, her rows show only conductor and orchestra. Under its work, a row shows only the performers (the work if no performer is left). How many names fit is up to the client (screen size, configuration).
 
-**Row expander** — Expands a result row or album header in place to show its details: tracks (for a performance: the movement recordings) and further metadata. On an album header it is independent of opening the group, which shows only the matches (D42).
+**Row expander** — Expands a result row or album header in place to show its details: tracks (for a performance: the movement recordings and the albums it is owned on, with track positions) and further metadata. One performance owned on several albums still yields one row. On an album header it is independent of opening the group, which shows only the matches (D42).
 
-**Owned-on badge** — On a performance row: the album(s) the performance is owned on. One performance owned on several albums still yields one row.
-
-**Play action** — On a row: plays it. A stub in every client.

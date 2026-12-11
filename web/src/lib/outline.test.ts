@@ -1,6 +1,6 @@
 import { deepStrictEqual as eq } from "node:assert/strict";
 import { album, concerto, group, perf, pollini, result, schoenberg } from "./fixtures.ts";
-import { dividerText, groupNote, indirectCount, outline, summary } from "./outline.ts";
+import { countText, dividerText, groupCount, indirectCount, outline, summary } from "./outline.ts";
 import type { Results } from "./types.ts";
 
 const composer = { type: "artist" as const, ...schoenberg };
@@ -33,10 +33,11 @@ Deno.test("outline: open groups nest, with paths, depth and enclosing keys", () 
 });
 
 Deno.test("summary counts top-level groups and distinct rows", () => {
-  eq(summary(tree, ["composer", "work"]), "1 composer · 2 performances");
-  eq(summary({ hidden: 0, nodes: [] }, []), "0 performances");
+  const text = (r: Results, keys: Parameters<typeof summary>[1]) => summary(r, keys).map(countText).join(" · ");
+  eq(text(tree, ["composer", "work"]), "1 composer · 2 performances");
+  eq(text({ hidden: 0, nodes: [] }, []), "0 performances");
   const flat: Results = { hidden: 0, nodes: [{ type: "result", row: { type: "album", ...album("x", 3) }, via: [] }] };
-  eq(summary(flat, []), "1 album");
+  eq(text(flat, []), "1 album");
 });
 
 Deno.test("indirect results are counted once", () => {
@@ -46,9 +47,13 @@ Deno.test("indirect results are counted once", () => {
 
 Deno.test("group notes and dividers", () => {
   const a = album("x", 5);
-  eq(groupNote({ by: "album", key: { type: "album", ...a }, indirect: false, matches: 2, nodes: [] }), "contains 2 of 5");
-  eq(groupNote({ by: "album", key: { type: "album", ...a }, indirect: false, matches: 5, nodes: [] }), "");
-  eq(groupNote({ by: "composer", key: composer, indirect: false, matches: 1, nodes: [] }), "1 performance");
+  const note = (g: Parameters<typeof groupCount>[0]) => {
+    const c = groupCount(g);
+    return c ? countText(c) : "";
+  };
+  eq(note({ by: "album", key: { type: "album", ...a }, indirect: false, matches: 2, nodes: [] }), "2 of 5 performances");
+  eq(note({ by: "album", key: { type: "album", ...a }, indirect: false, matches: 5, nodes: [] }), "");
+  eq(note({ by: "composer", key: composer, indirect: false, matches: 1, nodes: [] }), "1 performance");
   eq(dividerText("performer", [{ kind: "artist", id: "x" }]), "no other performer");
   eq(dividerText("album", []), "not on a matching album");
 });

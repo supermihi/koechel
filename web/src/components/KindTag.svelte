@@ -1,14 +1,10 @@
-<!-- The kind of an entity: artist, work, album or performance. -->
+<!-- The kind of an entity, as an icon in the kind's colour. Performances,
+     the main results, have the logo green. -->
 <script lang="ts">
+  import Icon from "./Icon.svelte";
+
   let { kind }: { kind: "artist" | "work" | "album" | "performance" } = $props();
-  const color = {
-    artist: "text-artist border-artist/40",
-    work: "text-work border-work/40",
-    album: "text-album border-album/40",
-    performance: "text-muted border-line-strong",
-  };
+  const color = { artist: "text-artist", work: "text-work", album: "text-album", performance: "text-performance" };
 </script>
 
-<span class="inline-block w-11 shrink-0 rounded border px-1 text-center text-[10px] font-medium uppercase leading-4 tracking-wide {color[kind]}"
-  >{kind === "performance" ? "perf" : kind}</span
->
+<span class="inline-flex shrink-0 {color[kind]}"><Icon name={kind} label={kind} class="size-4" /></span>

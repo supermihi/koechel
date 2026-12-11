@@ -72,6 +72,14 @@ export function performers(p: PerformanceRow): ArtistRef[] {
   return out;
 }
 
+/** The role a main performer is shown with: the first of conductor,
+ * ensemble, soloist they are credited in, else performer. */
+export function performerRole(p: PerformanceRow, a: ArtistRef): "conductor" | "ensemble" | "soloist" | "performer" {
+  const roles = p.credits.filter((c) => c.artist.id === a.id).map((c) => c.role);
+  for (const r of ["conductor", "ensemble", "soloist"] as const) if (roles.includes(r)) return r;
+  return "performer";
+}
+
 /** The side performers (D32): guests, session players, sidemen. */
 export function sidePerformers(p: PerformanceRow): ArtistRef[] {
   return artists(p, ["side"]);

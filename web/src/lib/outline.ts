@@ -64,11 +64,28 @@ export function rowKey(row: Row): string {
   return `${row.type}:${row.id}`;
 }
 
-/** What a group's header says about its contents; empty for complete albums. */
-export function groupNote(g: Group): string {
-  if (g.key.type !== "album") return count(g.matches, "performance");
-  if (g.matches === 0 || g.matches >= g.key.performances) return "";
-  return `contains ${g.matches} of ${g.key.performances}`;
+/** What is counted: group keys, album rows or performances. Clients show
+ * it as a word or an icon. */
+export type Counted = GroupKey | "ungrouped album" | "performance";
+
+/** A number of things, `of` a total if only some match. */
+export interface Count {
+  n: number;
+  of?: number;
+  what: Counted;
+}
+
+/** "3 performances", "2 of 5 performances". */
+export function countText(c: Count): string {
+  return c.of === undefined ? count(c.n, c.what) : `${c.n} of ${count(c.of, c.what)}`;
+}
+
+/** What a group's header counts: its performances, for an album only if
+ * not all of them match; null for complete albums. */
+export function groupCount(g: Group): Count | null {
+  if (g.key.type !== "album") return { n: g.matches, what: "performance" };
+  if (g.matches === 0 || g.matches >= g.key.performances) return null;
+  return { n: g.matches, of: g.key.performances, what: "performance" };
 }
 
 /** The text of a divider. Pills are no performer keys, hence "other". */
@@ -137,22 +154,22 @@ export function rows(results: Results): Row[] {
 }
 
 /** Top-level groups, then distinct album rows and performances:
- * "3 albums · 6 performances". */
-export function summary(results: Results, keys: GroupKey[]): string {
+ * 3 albums, 6 performances. */
+export function summary(results: Results, keys: GroupKey[]): Count[] {
   const all = rows(results);
   const distinct = (album: boolean) =>
     new Set(all.filter((r) => (r.type === "album") === album).map((r) => r.id)).size;
-  const parts: string[] = [];
+  const parts: Count[] = [];
   const key = keys[0];
   if (key !== undefined) {
     const n = results.nodes.filter((n) => n.type === "group" && n.by === key).length;
-    parts.push(count(n, key));
+    parts.push({ n, what: key });
   }
   const albums = distinct(true);
   const performances = distinct(false);
-  if (albums > 0) parts.push(count(albums, keys.length === 0 ? "album" : "ungrouped album"));
-  if (performances > 0 || parts.length === 0) parts.push(count(performances, "performance"));
-  return parts.join(" · ");
+  if (albums > 0) parts.push({ n: albums, what: keys.length === 0 ? "album" : "ungrouped album" });
+  if (performances > 0 || parts.length === 0) parts.push({ n: performances, what: "performance" });
+  return parts;
 }
 
 /** The number of distinct indirect albums and performances shown. */

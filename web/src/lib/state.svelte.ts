@@ -277,13 +277,6 @@ export class AppState {
     return key === null ? undefined : this.details.get(key);
   }
 
-  play(l: Line) {
-    const it = l.item;
-    const what =
-      it.type === "group" ? entityName(it.group.key) : it.type === "result" ? (it.result.row.type === "album" ? it.result.row.title : it.result.row.work) : null;
-    if (what !== null) this.message = { kind: "info", text: `▶ playing (stub): ${what}` };
-  }
-
   // ── Keyboard in the result list (as in the TUI) ─────────────────────
 
   #rowAt(from: number, step: 1 | -1): number | null {

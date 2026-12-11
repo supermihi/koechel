@@ -13,9 +13,9 @@
 //! an album's tracklist, a performance's recordings; on other groups it is →.
 //! Within a line whose details are taller than the result list, ↑/↓ and
 //! PgUp/PgDn scroll before they move on to the neighbouring line. Ctrl-G opens
-//! the grouping popup, Ctrl-D hides indirect results. `p` plays (stub), Esc/Tab
-//! returns; printable keys there go to the search field. Requests are
-//! synchronous (local server). Long search lines (many pills) are not
+//! the grouping popup, Ctrl-D hides indirect results. Esc/Tab returns;
+//! printable keys there go to the search field. Requests are synchronous
+//! (local server). Long search lines (many pills) are not
 //! scrolled, and there is no mouse support.
 
 use std::cell::Cell;
@@ -312,7 +312,6 @@ impl App {
             KeyCode::Right => self.open(),
             KeyCode::Enter => self.enter(),
             KeyCode::Left => self.close(),
-            KeyCode::Char('p') if !ctrl => self.play(),
             KeyCode::Esc | KeyCode::BackTab | KeyCode::Tab => self.focus = Focus::Search,
             // Typing in the result list goes to the search field.
             KeyCode::Char(_) | KeyCode::Backspace if !ctrl => {
@@ -503,15 +502,6 @@ impl App {
             }
         }
         self.expanded.insert(line.path);
-    }
-
-    fn play(&mut self) {
-        let title = match self.selected().map(|l| &l.item) {
-            Some(Item::Result(r)) => row_title(&r.row),
-            Some(Item::Group(g)) => g.key.name().to_string(),
-            _ => return,
-        };
-        self.message = Some(Message::Info(format!("▶ playing (stub): {title}")));
     }
 }
 

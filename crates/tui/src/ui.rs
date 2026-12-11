@@ -1,7 +1,7 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
-use koechel_api::outline::{self, Item, count, grouping_name};
+use koechel_api::outline::{self, Item, grouping_name};
 use koechel_api::{Entity, Group, GroupKey, Pill, Row, names, without_pills};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
@@ -254,10 +254,6 @@ fn row_spans(line: &outline::Line, row: &Row, known: &[Pill]) -> Vec<Span<'stati
             if let Some(l) = p.length_ms {
                 parts.push(vec![dim(duration(l))]);
             }
-            // Under its only album, the badge says nothing.
-            if !(line.within_kind("album") && p.owned_on.len() == 1) {
-                parts.push(vec![Span::styled(format!("on {}", count(p.owned_on.len(), "album")), Style::new().green())]);
-            }
             let mut s = vec![kind_span("perf ")];
             for (i, part) in parts.into_iter().enumerate() {
                 if i > 0 {
@@ -344,7 +340,7 @@ fn draw_footer(app: &App, frame: &mut Frame, area: Rect) {
                 Focus::Search => &[("⌫", "drop pill"), ("Tab/↓/Enter", "results"), ("^G", "group"), direct, ("^C", "quit")],
                 Focus::Results => &[
                     ("↑↓", "move"), ("→", "open"), ("←", "close"), ("Enter", "details"), ("^G", "group"), direct,
-                    ("p", "play"), ("Esc", "search"), ("^C", "quit"),
+                    ("Esc", "search"), ("^C", "quit"),
                 ],
             };
             let mut spans = vec![];

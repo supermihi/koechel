@@ -8,7 +8,7 @@ use std::time::Instant;
 use koechel_api::client::Client;
 use koechel_api::outline::{Item, Line};
 use koechel_api::{GroupKey, Pill, Query, Row};
-use koechel_tui::app::{App, Focus, Message, SUGGEST_DELAY};
+use koechel_tui::app::{App, Focus, SUGGEST_DELAY};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -110,9 +110,6 @@ fn wp_all_by_keyboard() {
     let s = screen(&app);
     assert_eq!(s.to_lowercase().matches("allegro ma non tanto").count(), 1, "the first movement, once:\n{s}");
     assert!(s.contains("Klavier Kaiser"), "owned-on albums listed:\n{s}");
-
-    key(&mut app, KeyCode::Char('p'));
-    assert!(matches!(&app.message, Some(Message::Info(m)) if m.contains("playing")), "{:?}", app.message);
 
     key(&mut app, KeyCode::Left);
     assert!(!app.expanded.contains(&k));

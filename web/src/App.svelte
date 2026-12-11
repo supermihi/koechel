@@ -23,7 +23,7 @@
 
   const hints = $derived(
     inResults
-      ? [["↑↓", "move"], ["→", "open"], ["←", "close"], ["Enter", "details"], ["p", "play"], ["Esc", "search"]]
+      ? [["↑↓", "move"], ["→", "open"], ["←", "close"], ["Enter", "details"], ["Esc", "search"]]
       : app.suggestions.length > 0
         ? [["↑↓", "choose"], ["Enter", "pick"], ["Esc", "close"], ["Tab", "results"]]
         : [["⌫", "drop pill"], ["Tab ↓ Enter", "results"]],
@@ -34,9 +34,12 @@
 
 <div class="flex h-full flex-col bg-paper text-ink">
   <header class="space-y-3 border-b border-line bg-surface px-6 pt-4 pb-3">
-    <div class="flex items-end gap-3">
-      <h1><Wordmark class="h-7 w-auto" /></h1>
-      <span class="pb-0.5 font-display text-sm text-muted italic">a Verzeichnis for the music you own</span>
+    <!-- The subtitle on the wordmark's baseline: the image sits on the line's
+         baseline (not Tailwind's default "middle"), and the wordmark's own
+         baseline is 6% of its height above the image's bottom edge. -->
+    <div class="flex items-baseline gap-3">
+      <h1><Wordmark class="inline h-7 w-auto align-baseline translate-y-[6%]" /></h1>
+      <span class="text-sm tracking-wide text-muted">a <span class="font-display text-[1.12em] font-semibold tracking-normal text-accent">Verzeichnis</span> for the music you own</span>
     </div>
     <SearchField {app} bind:input toResults={() => tree?.focus()} />
     <Toolbar {app} />

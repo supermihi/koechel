@@ -1,6 +1,6 @@
 <!-- The result list as a tree (ui.md), with the TUI's keyboard model: ↑/↓,
      PgUp/PgDn, Home/End move; → opens, ← closes or goes to the parent; Enter
-     shows details; p plays. Esc and Tab go back to the search field, and so
+     shows details. Esc and Tab go back to the search field, and so
      does typing. -->
 <script lang="ts">
   import { tick } from "svelte";
@@ -34,9 +34,8 @@
         toSearch();
         break;
       default:
-        if (e.key === "p" && plain && app.selected) app.play(app.selected);
         // Typing in the result list goes to the search field.
-        else if (e.key.length === 1 && plain) {
+        if (e.key.length === 1 && plain) {
           app.setText(app.text + e.key);
           toSearch();
         } else return;
@@ -71,7 +70,7 @@
   onmousedown={() => tree?.focus()}
 >
   {#if app.lines.length === 0 && !app.loading}
-    <p class="p-4 font-display text-faint italic">{hint}</p>
+    <p class="p-4 text-faint">{hint}</p>
   {/if}
   {#each app.lines as line, i (line.path)}
     <ResultLine {app} {line} selected={i === app.selectedIndex} {focused} />
