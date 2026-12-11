@@ -27,7 +27,7 @@ You need a Rust toolchain (edition 2024, Rust ≥ 1.85). [mise](https://mise.jdx
 The test collection `mvp` (`testdata/mvp/instance.yaml`) comes with a committed MusicBrainz snapshot, so you don't need a MusicBrainz mirror:
 
 ```sh
-cargo harness rebuild      # → target/instances/mvp/kv.sqlite
+cargo testdata rebuild     # → target/instances/mvp/kv.sqlite
 ```
 
 Run it again after schema changes. A stale database fails with SQL errors such as `no such column`.
@@ -101,10 +101,10 @@ To get plain `kv` / `kv-tui` commands, install them with `cargo install --path c
 ## Development
 
 ```sh
-cargo test -p harness       # the stories as acceptance tests (over HTTP)
+cargo test -p acceptance    # the stories as acceptance tests (over HTTP)
 cargo kv openapi > crates/api/openapi.json   # after API changes (a test checks it)
-cargo harness fetch         # re-fetch the snapshot from a local MusicBrainz mirror; diff the result
+cargo testdata fetch        # re-fetch the snapshot from a local MusicBrainz mirror; diff the result
                             # (needs MUSICBRAINZ_DATABASE_URL, e.g. in mise.local.toml; only on purpose)
 ```
 
-`cargo harness` takes `--instance <name>` for test instances other than `mvp` (`testdata/<name>/`).
+`cargo testdata` takes `--instance <name>` for test instances other than `mvp` (`testdata/<name>/`).

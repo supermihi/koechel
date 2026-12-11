@@ -3,6 +3,19 @@
 version = 4
 
 [[package]]
+name = "acceptance"
+version = "0.0.0"
+dependencies = [
+ "koechel",
+ "koechel-api",
+ "koechel-tui",
+ "ratatui",
+ "serde_json",
+ "testdata",
+ "ureq",
+]
+
+[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -855,23 +868,6 @@ dependencies = [
  "libc",
  "r-efi 6.0.0",
  "rand_core 0.10.1",
-]
-
-[[package]]
-name = "harness"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "clap",
- "koechel",
- "koechel-api",
- "koechel-tui",
- "postgres",
- "ratatui",
- "serde",
- "serde_json",
- "serde_yaml",
- "ureq",
 ]
 
 [[package]]
@@ -2569,6 +2565,18 @@ dependencies = [
  "wezterm-dynamic",
  "wezterm-input-types",
  "winapi",
+]
+
+[[package]]
+name = "testdata"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "koechel",
+ "postgres",
+ "serde",
+ "serde_yaml",
 ]
 
 [[package]]

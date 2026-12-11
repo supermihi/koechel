@@ -35,7 +35,7 @@ const PHILIPS_ALBUM: &str = "a298c867-56c2-30d3-a7d8-3957db844a38";
 /// test run.
 fn client() -> Client {
     static URL: OnceLock<String> = OnceLock::new();
-    Client::new(URL.get_or_init(|| harness::serve_mvp("mvp-test").1))
+    Client::new(URL.get_or_init(|| acceptance::serve_mvp("mvp-test").1))
 }
 
 fn query(pills: &[Pill]) -> Query {

@@ -1,0 +1,17 @@
+//! The acceptance tests (in `tests/`) and their fixture: the `mvp` test
+//! instance, rebuilt and served over HTTP.
+
+use std::path::PathBuf;
+
+pub use testdata::workspace_root;
+use testdata::Instance;
+
+/// Rebuild the `mvp` instance into `target/instances/<db_name>/` (an own path
+/// per test binary: they run in parallel) and serve it in-process on a random
+/// port. Returns the database and the base URL.
+pub fn serve_mvp(db_name: &str) -> (PathBuf, String) {
+    let db = workspace_root().join("target/instances").join(db_name).join("kv.sqlite");
+    Instance::new("mvp").rebuild(&db).expect("rebuilding the mvp instance");
+    let addr = koechel::serve::spawn(&db, "127.0.0.1:0".parse().unwrap()).expect("starting the server");
+    (db, format!("http://{addr}"))
+}

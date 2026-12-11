@@ -79,7 +79,7 @@ impl Snapshot {
         let p = self.dir.join("manifest.json");
         let text = fs::read_to_string(&p).with_context(|| {
             format!(
-                "reading {} (no snapshot yet? run `cargo harness fetch`)",
+                "reading {} (no snapshot yet? run `cargo testdata fetch`)",
                 p.display()
             )
         })?;

@@ -20,7 +20,8 @@ Only fetch needs the mirror (D3). It includes owned releases, their recordings, 
 | `koechel` | fetch, projection, query engine, server (`kv serve`), the CLI `kv` and `kv repl` |
 | `api` | wire types and the blocking client |
 | `tui` | `kv-tui`; keyboard model in `app.rs` |
-| `harness` | test instances and all acceptance tests |
+| `testdata` | test instances; `cargo testdata fetch\|rebuild` |
+| `acceptance` | all acceptance tests, against the `mvp` instance |
 
 ## API
 
@@ -32,4 +33,6 @@ Stateless: every request carries the whole selection state and gets complete res
 
 ## Test instances
 
-`testdata/<name>/instance.yaml` lists owned releases and settings; each entry's `why` states what it exercises (D2). `media:` trims a release in the snapshot and does not affect ownership (D4).
+A test instance is a collection whose owned releases are written by hand and whose snapshot is committed. `testdata/<name>/instance.yaml` lists owned releases and settings; each entry's `why` states what it exercises (D2). `media:` trims a release in the snapshot and does not affect ownership (D4).
+
+The `testdata` crate supplies an instance's owned releases and settings to the two ingestion stages: `fetch` writes `testdata/<name>/snapshot/`, `rebuild` projects it into `target/instances/<name>/kv.sqlite`. The acceptance tests rebuild `mvp` into a database of their own and serve it over HTTP.

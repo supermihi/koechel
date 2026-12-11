@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-use harness::workspace_root;
+use acceptance::workspace_root;
 use koechel::query::Engine;
 use koechel_api::client::{Client, Error};
 use koechel_api::{GroupKey, Pill, Query, Row};
@@ -19,7 +19,7 @@ const BEATLES: &str = "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d";
 /// it, started once per test run.
 fn setup() -> &'static (PathBuf, String) {
     static SETUP: OnceLock<(PathBuf, String)> = OnceLock::new();
-    SETUP.get_or_init(|| harness::serve_mvp("mvp-api-test"))
+    SETUP.get_or_init(|| acceptance::serve_mvp("mvp-api-test"))
 }
 
 fn client() -> Client {

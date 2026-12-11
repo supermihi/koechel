@@ -1,10 +1,13 @@
-//! Test-instance harness. An instance is a directory `testdata/<name>/` with
+//! Test instances: the source of owned releases and settings for test data.
+//! An instance is a directory `testdata/<name>/` with
 //!
 //! - `instance.yaml`: the user truth (owned releases) + projection settings
 //! - `snapshot/`: the MB subgraph fetched for it (committed, refreshed by
 //!   `fetch` only on purpose)
 //!
 //! The database built from it lives in `target/instances/<name>/kv.sqlite`.
+//! Fetch and rebuild are the ingestion stages of the `koechel` crate; this
+//! crate only supplies their input from an instance.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -80,14 +83,4 @@ impl Instance {
         let file = self.file()?;
         project::project(&self.snapshot(), &file.settings, db)
     }
-}
-
-/// For tests: rebuild the `mvp` instance into `target/instances/<db_name>/`
-/// (an own path per test binary: they run in parallel) and serve it
-/// in-process on a random port. Returns the database and the base URL.
-pub fn serve_mvp(db_name: &str) -> (PathBuf, String) {
-    let db = workspace_root().join("target/instances").join(db_name).join("kv.sqlite");
-    Instance::new("mvp").rebuild(&db).expect("rebuilding the mvp instance");
-    let addr = koechel::serve::spawn(&db, "127.0.0.1:0".parse().unwrap()).expect("starting the server");
-    (db, format!("http://{addr}"))
 }

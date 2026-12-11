@@ -2,9 +2,9 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use harness::Instance;
+use testdata::Instance;
 
-/// Test-instance harness: `cargo harness <command>`.
+/// Test instances: `cargo testdata <command>`.
 #[derive(Parser)]
 struct Cli {
     /// Instance name (directory under testdata/).

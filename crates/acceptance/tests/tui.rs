@@ -20,7 +20,7 @@ const ARGERICH: &str = "3bb8b89e-5700-4d7a-aa0b-d48f8706831d";
 
 fn client() -> Client {
     static URL: OnceLock<String> = OnceLock::new();
-    Client::new(URL.get_or_init(|| harness::serve_mvp("mvp-tui-test").1))
+    Client::new(URL.get_or_init(|| acceptance::serve_mvp("mvp-tui-test").1))
 }
 
 fn app() -> App {
