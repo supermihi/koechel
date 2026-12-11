@@ -276,6 +276,14 @@ impl Engine {
     }
 
     fn album_row(&self, id: &str) -> Result<AlbumRow> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT a.id, a.display_name FROM credit c JOIN artist a ON a.id = c.artist
+              WHERE c.subject_kind = 'album' AND c.subject_id = ?1 AND c.role = 'credited'
+              GROUP BY a.id ORDER BY min(c.rowid)",
+        )?;
+        let artists = stmt
+            .query_map([id], |r| Ok(ArtistRef { id: r.get(0)?, name: r.get(1)? }))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(self.conn.query_row(
             "SELECT title, artist_credit, year,
                     (SELECT count(*) FROM path WHERE term_kind = 'album' AND term_id = ?1 AND result_kind = 'performance')
@@ -286,6 +294,7 @@ impl Engine {
                     id: id.to_string(),
                     title: r.get(0)?,
                     artist: r.get(1)?,
+                    artists: artists.clone(),
                     year: r.get(2)?,
                     performances: r.get(3)?,
                     owned_via: None,
@@ -365,19 +374,19 @@ impl Engine {
         }
 
         let mut stmt = self.conn.prepare(
-            "SELECT al.title, t.disc, t.position FROM performance_recording pr
+            "SELECT al.id, al.title, t.disc, t.position FROM performance_recording pr
                JOIN track t ON t.recording = pr.recording
                JOIN release rl ON rl.id = t.release
                JOIN album al ON al.id = rl.album
               WHERE pr.performance = ?1
-              ORDER BY al.title, rl.id, t.disc, t.position",
+              ORDER BY al.title, al.id, rl.id, t.disc, t.position",
         )?;
         let mut owned_on: Vec<OwnedCopy> = vec![];
-        for row in stmt.query_map([id], |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?)))? {
+        for row in stmt.query_map([id], |r| Ok((AlbumRef { id: r.get(0)?, title: r.get(1)? }, r.get(2)?, r.get(3)?)))? {
             let (album, disc, position) = row?;
             let pos = TrackPosition { disc, position };
             match owned_on.last_mut() {
-                Some(c) if c.album == album => c.tracks.push(pos),
+                Some(c) if c.album.id == album.id => c.tracks.push(pos),
                 _ => owned_on.push(OwnedCopy { album, tracks: vec![pos] }),
             }
         }

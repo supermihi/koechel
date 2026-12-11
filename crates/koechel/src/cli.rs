@@ -15,8 +15,8 @@ use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 
 use koechel_api::client::Client;
-use koechel_api::outline::{Item, Line};
-use koechel_api::{Entity, GroupKey, Pill, Query, Row, names};
+use koechel_api::outline::{Item, Known, Line};
+use koechel_api::{GroupKey, Pill, Query, Row, names};
 
 #[derive(Parser)]
 #[command(name = "kv", about = "Köchel query CLI")]
@@ -155,7 +155,7 @@ pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Resul
                 let side = p.summary.side_performers();
                 let side = (!side.is_empty()).then(|| format!("  with: {}", names(&side, ", ")));
                 let recs = p.recordings.iter().map(|r| format!("  {}", r.title));
-                let owned = p.owned_on.iter().map(|c| format!("  owned on: {} ({})", c.album, c.track_ranges()));
+                let owned = p.owned_on.iter().map(|c| format!("  owned on: {} ({})", c.album.title, c.track_ranges()));
                 side.into_iter().chain(recs).chain(owned).collect()
             })
         }
@@ -198,15 +198,18 @@ fn outline_line(l: &Line) -> String {
             let via = l.via().map_or(String::new(), |v| format!(" — {v}"));
             format!("{}{via}", row_line(&r.row))
         }
-        Item::Group(g) => {
-            let mut parts = vec![g.key.name().to_string()];
-            let year = if let Entity::Album(a) = &g.key { a.year.map(|y| y.to_string()) } else { None };
-            parts.extend([g.key.by(&[]), year.unwrap_or_default(), g.note()]);
-            if g.indirect {
+        Item::Group(h) => {
+            let steps = h.shown(&Known::default()).into_iter().map(|s| {
+                let parts = [s.name, s.by, s.year.map(|y| y.to_string()).unwrap_or_default()];
+                parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" — ")
+            });
+            let mut parts = vec![steps.collect::<Vec<_>>().join(" › "), h.note()];
+            if h.indirect() {
                 parts.push("indirect".into());
             }
             parts.retain(|p| !p.is_empty());
-            format!("{}  [{}]", parts.join(" — "), g.key.pill())
+            let pills = h.entities().map(|e| e.pill().to_string()).collect::<Vec<_>>().join(" ");
+            format!("{}  [{pills}]", parts.join(" — "))
         }
     }
 }

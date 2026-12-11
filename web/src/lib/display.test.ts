@@ -33,7 +33,7 @@ Deno.test("entityBy: work composers without pills, album artist", () => {
 
 Deno.test("trackRanges joins consecutive tracks per disc", () => {
   const t = (disc: number, position: number) => ({ disc, position });
-  eq(trackRanges({ album: "A", tracks: [t(5, 2), t(5, 3), t(5, 4), t(6, 1)] }), "5-2–4, 6-1");
+  eq(trackRanges({ album: { id: "a", title: "A" }, tracks: [t(5, 2), t(5, 3), t(5, 4), t(6, 1)] }), "5-2–4, 6-1");
 });
 
 Deno.test("duration", () => {

@@ -340,7 +340,10 @@ pub struct PerformanceRow {
 pub struct AlbumRow {
     pub id: String,
     pub title: String,
+    /// The artist credit as printed.
     pub artist: String,
+    /// The artists in the artist credit, in its order.
+    pub artists: Vec<ArtistRef>,
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub year: Option<i32>,
     /// How many performances the album contains.
@@ -422,7 +425,7 @@ pub struct TrackPosition {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct OwnedCopy {
-    pub album: String,
+    pub album: AlbumRef,
     pub tracks: Vec<TrackPosition>,
 }
 
@@ -492,6 +495,17 @@ pub fn without_pills<'a>(artists: impl IntoIterator<Item = &'a ArtistRef>, pills
 /// Names joined with `sep`.
 pub fn names(artists: &[&ArtistRef], sep: &str) -> String {
     artists.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(sep)
+}
+
+impl PerformanceDetail {
+    /// The recordings worth listing: none if it is a single one named like
+    /// the work, which its row already says.
+    pub fn listed_recordings(&self) -> &[PerformanceRecording] {
+        match &self.recordings[..] {
+            [r] if r.title == self.summary.work => &[],
+            all => all,
+        }
+    }
 }
 
 impl OwnedCopy {

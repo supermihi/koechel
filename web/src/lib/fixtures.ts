@@ -31,7 +31,7 @@ export const concerto = perf("p1", [
 ]);
 
 export function album(id: string, performances: number): AlbumRow {
-  return { id, title: `Album ${id}`, artist: "Various", year: 2000, performances, owned_via: null };
+  return { id, title: `Album ${id}`, artist: "Various", artists: [], year: 2000, performances, owned_via: null };
 }
 
 export function result(p: PerformanceRow, via: string[] = []): Node {

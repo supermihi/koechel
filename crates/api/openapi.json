@@ -350,13 +350,22 @@
           "id",
           "title",
           "artist",
+          "artists",
           "year",
           "performances",
           "owned_via"
         ],
         "properties": {
           "artist": {
-            "type": "string"
+            "type": "string",
+            "description": "The artist credit as printed."
+          },
+          "artists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistRef"
+            },
+            "description": "The artists in the artist credit, in its order."
           },
           "id": {
             "type": "string"
@@ -616,7 +625,7 @@
         ],
         "properties": {
           "album": {
-            "type": "string"
+            "$ref": "#/components/schemas/AlbumRef"
           },
           "tracks": {
             "type": "array",

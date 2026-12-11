@@ -16,8 +16,8 @@ use rustyline::DefaultEditor;
 use rustyline::error::ReadlineError;
 
 use koechel_api::client::Client;
-use koechel_api::outline::{Item, Line, count, grouping_name};
-use koechel_api::{Entity, Group, GroupKey, Pill, Query, Results, Row, Suggestion, names, without_pills};
+use koechel_api::outline::{Header, Item, Known, Line, count, grouping_name};
+use koechel_api::{GroupKey, Pill, Query, Results, Row, Suggestion, names};
 
 /// Result lines (headers and rows) listed by default.
 const MAX_ROWS: usize = 20;
@@ -261,7 +261,7 @@ impl Session {
                     println!("     {indent}{}", c.dim(&format!("── {}", key.divider(&pills))));
                     continue;
                 }
-                Item::Group(g) => self.header(g, &line.known(&pills)),
+                Item::Group(h) => self.header(h, &line.known(&pills)),
                 Item::Result(r) => self.row(&line, &r.row, &line.known(&pills)),
             };
             n += 1;
@@ -283,38 +283,39 @@ impl Session {
         Ok(())
     }
 
-    fn header(&self, g: &Group, known: &[Pill]) -> String {
+    fn header(&self, h: &Header, known: &Known) -> String {
         let c = &self.c;
-        let mut parts = vec![c.bold(g.key.name())];
-        parts.extend(Some(g.key.by(known)).filter(|by| !by.is_empty()));
-        if let Entity::Album(a) = &g.key {
-            parts.push(c.dim(&a.year.map_or("?".into(), |y| y.to_string())));
-        }
-        parts.extend(Some(g.note()).filter(|n| !n.is_empty()).map(|n| c.green(&n)));
-        if g.indirect {
+        let steps = h.shown(known).into_iter().map(|s| {
+            let mut parts = vec![c.bold(&s.name)];
+            parts.extend(Some(s.by).filter(|by| !by.is_empty()));
+            parts.extend(s.year.map(|y| c.dim(&y.to_string())));
+            parts.join(" — ")
+        });
+        let mut parts = vec![steps.collect::<Vec<_>>().join(" › ")];
+        parts.extend(Some(h.note()).filter(|n| !n.is_empty()).map(|n| c.green(&n)));
+        if h.indirect() {
             parts.push(c.yellow("indirect"));
         }
         parts.join(" — ")
     }
 
-    fn row(&self, line: &Line, row: &Row, known: &[Pill]) -> String {
+    fn row(&self, line: &Line, row: &Row, known: &Known) -> String {
         let c = &self.c;
         let text = match row {
             Row::Performance(p) => {
-                let performers = without_pills(p.performers(), known);
+                let shown = known.credits(p);
                 let mut parts = vec![];
-                // Under its work, the performers say which performance it is.
-                if !line.within_kind("work") || performers.is_empty() {
-                    parts.push(c.bold(&p.title(known)));
+                if shown.title {
+                    let work = c.bold(&p.work);
+                    parts.push(if shown.composers.is_empty() { work } else { format!("{}: {work}", names(&shown.composers, ", ")) });
                 }
-                let side = without_pills(p.side_performers(), known).len();
-                match (performers.is_empty(), side) {
-                    (false, 0) => parts.push(names(&performers, " / ")),
-                    (false, n) => parts.push(format!("{} {}", names(&performers, " / "), c.dim(&format!("+{n}")))),
+                match (shown.performers.is_empty(), shown.side) {
+                    (false, 0) => parts.push(names(&shown.performers, " / ")),
+                    (false, n) => parts.push(format!("{} {}", names(&shown.performers, " / "), c.dim(&format!("+{n}")))),
                     (true, 0) => {}
                     (true, n) => parts.push(c.dim(&format!("+{n}"))),
                 }
-                parts.push(c.dim(&p.year.map_or("?".into(), |y| y.to_string())));
+                parts.extend(shown.year.map(|y| c.dim(&y.to_string())));
                 if let Some(l) = p.length_ms {
                     parts.push(c.dim(&duration(l)));
                 }
@@ -325,12 +326,13 @@ impl Session {
                 parts.join(" — ")
             }
             Row::Album(a) => {
-                let mut s =
-                    format!("{} — {} — {}", c.bold(&a.title), a.artist, c.dim(&a.year.map_or("?".into(), |y| y.to_string())));
+                let mut parts = vec![c.bold(&a.title)];
+                parts.extend(known.credit(a));
+                parts.push(c.dim(&a.year.map_or("?".into(), |y| y.to_string())));
                 if let Some(v) = &a.owned_via {
-                    s.push_str(&format!(" — {}", c.green(&format!("via {v}"))));
+                    parts.push(c.green(&format!("via {v}")));
                 }
-                s
+                parts.join(" — ")
             }
         };
         format!("{} {text}", c.magenta(row_kind(row)))
@@ -341,11 +343,13 @@ impl Session {
     }
 
     fn expand(&self, n: usize) -> Result<()> {
-        let row = match &self.line(n)?.item {
+        let line = self.line(n)?;
+        let row = match &line.item {
             Item::Result(r) => &r.row,
-            Item::Group(Group { key: Entity::Album(a), .. }) => &Row::Album(a.clone()),
+            Item::Group(h) if h.album().is_some() => &Row::Album(h.album().unwrap().clone()),
             _ => anyhow::bail!("only performances and albums can be expanded"),
         };
+        let known = line.known(&self.query().pills);
         let dur = |ms: Option<i64>| ms.map_or(String::new(), duration);
         match row {
             Row::Performance(p) => {
@@ -355,11 +359,13 @@ impl Session {
                 if !side.is_empty() {
                     println!("  {} {}", self.c.dim("with"), names(&side, ", "));
                 }
-                for r in &p.recordings {
+                for r in p.listed_recordings() {
                     println!("    {}  {}", r.title, self.c.dim(&dur(r.length_ms)));
                 }
                 for c in &p.owned_on {
-                    println!("  {} {} {}", self.c.dim("on"), self.c.green(&c.album), self.c.dim(&format!("({})", c.track_ranges())));
+                    // The enclosing album need not be named again.
+                    let on = if known.album(&c.album.id) { self.c.dim("track") } else { format!("{} {}", self.c.dim("on"), self.c.green(&c.album.title)) };
+                    println!("  {on} {}", self.c.dim(&c.track_ranges()));
                 }
             }
             Row::Album(a) => {

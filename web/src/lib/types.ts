@@ -11,6 +11,7 @@ export type GroupKey = S["GroupKey"];
 export type Node = S["Node"];
 export type OwnedCopy = S["OwnedCopy"];
 export type PerformanceDetail = S["PerformanceDetail"];
+export type PerformanceRecording = S["PerformanceRecording"];
 export type PerformanceRow = S["PerformanceRow"];
 export type Pill = S["Pill"];
 export type Query = S["Query"];

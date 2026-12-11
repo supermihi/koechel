@@ -5,7 +5,7 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import * as api from "./client.ts";
 import { entityName, entityPill, pillKey } from "./display.ts";
-import { lineEntity, outline, type Line } from "./outline.ts";
+import { contents, headerAlbum, lineEntity, lineIs, outline, type Line } from "./outline.ts";
 import { fromSearch, toQuery, toSearch, type Selection } from "./selection.ts";
 import type { AlbumDetail, GroupKey, PerformanceDetail, Pill, Results, Suggestion } from "./types.ts";
 
@@ -216,7 +216,7 @@ export class AppState {
     this.#reselect = null;
     if (entity === null) return;
     const all = outline(this.results, this.resultsGrouping, () => true);
-    const line = all.find((l) => lineEntity(l) === entity);
+    const line = all.find((l) => lineIs(l, entity));
     if (!line) return;
     for (let p = line.parent; p !== null; p = all.find((l) => l.path === p)?.parent ?? null) {
       this.opened.set(p, true);
@@ -224,21 +224,23 @@ export class AppState {
     this.selectedPath = line.path;
   }
 
-  /** Groups start closed, except a single one at the top. */
+  /** Headers start closed, except a single one at the top. */
   isOpen(path: string): boolean {
     const set = this.opened.get(path);
     if (set !== undefined) return set;
-    return this.results.nodes.length === 1 && this.results.nodes[0]!.type === "group" && !path.includes("/");
+    if (path.includes("/")) return false;
+    const top = outline(this.results, this.resultsGrouping, () => false);
+    return top.filter((l) => l.item.type === "group").length === 1;
   }
 
   /** Whether a line's group can be opened: it has members. */
   static hasMembers(l: Line): boolean {
-    return l.item.type === "group" && l.item.group.nodes.length > 0;
+    return l.item.type === "group" && contents(l.item.header).nodes.length > 0;
   }
 
   /** Whether a line can show details: rows and album headers. */
   static hasDetails(l: Line): boolean {
-    return l.item.type === "result" || (l.item.type === "group" && l.item.group.key.type === "album");
+    return l.item.type === "result" || (l.item.type === "group" && headerAlbum(l.item.header) !== null);
   }
 
   select(path: string) {
@@ -262,7 +264,7 @@ export class AppState {
         } else if (it.type === "result") {
           this.details.set(key, { type: "album", detail: await api.album(it.result.row.id) });
         } else if (it.type === "group") {
-          this.details.set(key, { type: "album", detail: await api.album(it.group.key.id) });
+          this.details.set(key, { type: "album", detail: await api.album(headerAlbum(it.header)!.id) });
         }
       } catch (e) {
         return this.error("details", e);

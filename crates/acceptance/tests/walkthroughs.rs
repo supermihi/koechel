@@ -168,7 +168,7 @@ fn wp_all_expanding_argerich_shows_three_movements_on_two_albums() {
     assert_eq!(x.recordings.len(), 3, "each movement recording once, however many copies: {x:#?}");
     assert_eq!(x.owned_on.len(), 2, "the two albums: {x:#?}");
     for c in &x.owned_on {
-        assert_eq!(c.tracks.len(), 3, "track positions on {}: {x:#?}", c.album);
+        assert_eq!(c.tracks.len(), 3, "track positions on {}: {x:#?}", c.album.title);
     }
     for t in &x.recordings {
         assert!(

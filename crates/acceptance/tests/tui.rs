@@ -246,7 +246,7 @@ fn group_by(app: &mut App, keys: &str) {
 }
 
 fn is_album(l: &Line, title: &str) -> bool {
-    matches!(&l.item, Item::Group(g) if g.by == GroupKey::Album && g.key.name().contains(title))
+    matches!(&l.item, Item::Group(h) if h.album().is_some_and(|a| a.title.contains(title)))
 }
 
 #[test]
@@ -359,6 +359,28 @@ fn indirect_results_name_the_album_and_can_all_be_hidden() {
     group_by(&mut app, "a");
     let s = screen(&app);
     assert!(s.contains("contains 1 of 17") && s.contains("via album"), "a single group is open:\n{s}");
+}
+
+/// GROUP-LEAN: a narrow search under many keys is one header and its row,
+/// and says each name once.
+#[test]
+fn group_lean_by_keyboard() {
+    let mut app = app();
+    type_text(&mut app, "maxwell");
+    group_by(&mut app, "awc");
+    assert_eq!(app.grouping, [GroupKey::Album, GroupKey::Work, GroupKey::Composer]);
+    let s = screen(&app);
+    assert_eq!(app.lines.len(), 2, "one header, open, and one row:\n{s}");
+    for name in ["Abbey Road", "The Beatles", "Silver Hammer", "John Lennon", "1969"] {
+        assert_eq!(s.matches(name).count(), 1, "{name} once:\n{s}");
+    }
+    key(&mut app, KeyCode::Tab);
+    select_row(&mut app, |_| true);
+    key(&mut app, KeyCode::Enter);
+    let s = screen(&app);
+    assert!(s.contains("track 1-"), "the track on the album above:\n{s}");
+    assert_eq!(s.matches("Abbey Road").count(), 1, "{s}");
+    assert_eq!(s.matches("Silver Hammer").count(), 1, "{s}");
 }
 
 /// The cursor passes every line in both directions, but stops on no divider.

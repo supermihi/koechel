@@ -7,6 +7,9 @@
   import Toolbar from "./components/Toolbar.svelte";
   import Wordmark from "./components/Wordmark.svelte";
   import { AppState } from "./lib/state.svelte.ts";
+  // Imported rather than linked in index.html, which the dev server serves
+  // without resolving paths outside web/.
+  import icon from "../../assets/logo/koechel-icon-24.svg";
 
   const app = new AppState();
   let input: HTMLInputElement | undefined = $state();
@@ -30,6 +33,10 @@
   );
 </script>
 
+<svelte:head>
+  <link rel="icon" type="image/svg+xml" href={icon} />
+</svelte:head>
+
 <svelte:window onkeydowncapture={() => (app.message = null)} />
 
 <div class="flex h-full flex-col bg-paper text-ink">
@@ -39,7 +46,7 @@
          baseline is 6% of its height above the image's bottom edge. -->
     <div class="flex items-baseline gap-3">
       <h1><Wordmark class="inline h-7 w-auto align-baseline translate-y-[6%]" /></h1>
-      <span class="text-sm tracking-wide text-muted">a <span class="font-display text-[1.12em] font-semibold tracking-normal text-accent">Verzeichnis</span> for the music you own</span>
+      <span class="text-sm tracking-wide text-muted">a <span class="font-display text-[1.12em] font-semibold tracking-normal text-accent">Verzeichnis</span> for <span class="font-display text-[1.12em] font-semibold tracking-normal text-brass">your</span> music</span>
     </div>
     <SearchField {app} bind:input toResults={() => tree?.focus()} />
     <Toolbar {app} />

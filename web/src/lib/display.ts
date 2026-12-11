@@ -1,7 +1,7 @@
 // Display rules: which credits a row shows, and how values are written. A
 // port of the helpers in crates/api (lib.rs, outline.rs) and the TUI's
 // ui.rs; which credits to show is a client concern (D30).
-import type { ArtistRef, Entity, GroupKey, OwnedCopy, PerformanceRow, Pill, Role } from "./types.ts";
+import type { ArtistRef, Entity, GroupKey, OwnedCopy, PerformanceDetail, PerformanceRecording, PerformanceRow, Pill, Role } from "./types.ts";
 
 export function pillKey(p: Pill): string {
   return `${p.kind}:${p.id}`;
@@ -97,6 +97,13 @@ export function withoutPills(list: ArtistRef[], pills: Pill[]): ArtistRef[] {
 
 export function names(list: ArtistRef[], sep: string): string {
   return list.map((a) => a.name).join(sep);
+}
+
+/** The recordings worth listing: none if it is a single one named like the
+ * work, which its row already says. */
+export function listedRecordings(p: PerformanceDetail): PerformanceRecording[] {
+  const [only, ...more] = p.recordings;
+  return only && more.length === 0 && only.title === p.summary.work ? [] : p.recordings;
 }
 
 /** Track positions as consecutive ranges per disc: "5-2–4, 6-1". */

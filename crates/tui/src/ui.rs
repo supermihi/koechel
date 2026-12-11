@@ -1,8 +1,8 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
-use koechel_api::outline::{self, Item, grouping_name};
-use koechel_api::{Entity, Group, GroupKey, Pill, Row, names, without_pills};
+use koechel_api::outline::{self, Header, Item, Known, grouping_name};
+use koechel_api::{GroupKey, Pill, Row, names};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -136,7 +136,8 @@ fn draw_results(app: &App, frame: &mut Frame, area: Rect) {
         }
         let start = lines.len();
         lines.push(head);
-        for mut l in expansion.map(expansion_lines).unwrap_or_default() {
+        let known = line.known(&pills);
+        for mut l in expansion.map(|e| expansion_lines(e, &known)).unwrap_or_default() {
             l.spans.insert(0, Span::raw(INDENT.repeat(line.depth)));
             lines.push(l);
         }
@@ -179,8 +180,8 @@ fn outline_line(line: &outline::Line, open: bool, details: bool, pills: &[Pill],
             let rule = "─".repeat(width.saturating_sub(label.chars().count()));
             return Line::from(dim(label + &rule));
         }
-        Item::Group(g) => (details || (open && !g.nodes.is_empty()), group_spans(g, &known)),
-        Item::Result(r) => (details, row_spans(line, &r.row, &known)),
+        Item::Group(h) => (details || (open && !h.contents().nodes.is_empty()), group_spans(h, &known)),
+        Item::Result(r) => (details, row_spans(&r.row, &known)),
     };
     let marker = match (line.indirect(), is_open) {
         (false, false) => "▸ ",
@@ -203,54 +204,59 @@ fn kind_span(kind: &'static str) -> Span<'static> {
     Span::styled(format!("{kind} "), Style::new().magenta())
 }
 
-fn group_spans(g: &Group, known: &[Pill]) -> Vec<Span<'static>> {
+fn group_spans(h: &Header, known: &Known) -> Vec<Span<'static>> {
     let mut s = vec![];
-    if matches!(g.key, Entity::Album(_)) {
+    if h.album().is_some() {
         s.push(kind_span("album"));
     }
-    s.push(Span::styled(g.key.name().to_string(), Style::new().bold()));
-    let by = g.key.by(known);
-    if !by.is_empty() {
-        s.extend([sep(), Span::raw(by)]);
-    }
-    if let Entity::Album(a) = &g.key {
-        s.extend([sep(), dim(year(a.year))]);
-        if let Some(v) = &a.owned_via {
-            s.extend([sep(), Span::styled(format!("via {v}"), Style::new().green())]);
+    for (i, step) in h.shown(known).into_iter().enumerate() {
+        if i > 0 {
+            s.push(dim(" › "));
+        }
+        s.push(Span::styled(step.name, Style::new().bold()));
+        if !step.by.is_empty() {
+            s.extend([sep(), Span::raw(step.by)]);
+        }
+        if let Some(y) = step.year {
+            s.extend([sep(), dim(y.to_string())]);
         }
     }
-    let note = g.note();
+    if let Some(v) = h.album().and_then(|a| a.owned_via.clone()) {
+        s.extend([sep(), Span::styled(format!("via {v}"), Style::new().green())]);
+    }
+    let note = h.note();
     if !note.is_empty() {
         s.extend([sep(), Span::styled(note, Style::new().green())]);
     }
     s
 }
 
-fn row_spans(line: &outline::Line, row: &Row, known: &[Pill]) -> Vec<Span<'static>> {
+fn row_spans(row: &Row, known: &Known) -> Vec<Span<'static>> {
     match row {
         Row::Performance(p) => {
-            let performers = without_pills(p.performers(), known);
+            let shown = known.credits(p);
             let mut parts: Vec<Vec<Span>> = vec![];
-            // Under its work, the performers say which performance it is.
-            if !line.within_kind("work") || performers.is_empty() {
+            if shown.title {
                 let mut title = vec![];
-                let composers = without_pills(p.composers(), known);
-                if !composers.is_empty() {
-                    title.push(Span::raw(format!("{}: ", names(&composers, ", "))));
+                if !shown.composers.is_empty() {
+                    title.push(Span::raw(format!("{}: ", names(&shown.composers, ", "))));
                 }
                 title.push(Span::styled(p.work.clone(), Style::new().bold()));
                 parts.push(title);
             }
-            if !performers.is_empty() {
-                parts.push(vec![Span::raw(names(&performers, " / "))]);
+            if !shown.performers.is_empty() {
+                parts.push(vec![Span::raw(names(&shown.performers, " / "))]);
             }
-            let side = without_pills(p.side_performers(), known).len();
-            if side > 0
-                && let Some(last) = parts.last_mut()
-            {
-                last.push(dim(format!(" +{side}")));
+            if shown.side > 0 {
+                let side = dim(format!(" +{}", shown.side));
+                match parts.last_mut() {
+                    Some(last) => last.push(side),
+                    None => parts.push(vec![side]),
+                }
             }
-            parts.push(vec![dim(year(p.year))]);
+            if let Some(y) = shown.year {
+                parts.push(vec![dim(y.to_string())]);
+            }
             if let Some(l) = p.length_ms {
                 parts.push(vec![dim(duration(l))]);
             }
@@ -264,7 +270,10 @@ fn row_spans(line: &outline::Line, row: &Row, known: &[Pill]) -> Vec<Span<'stati
             s
         }
         Row::Album(a) => {
-            let mut s = vec![kind_span("album"), Span::styled(a.title.clone(), Style::new().bold()), sep(), Span::raw(a.artist.clone())];
+            let mut s = vec![kind_span("album"), Span::styled(a.title.clone(), Style::new().bold())];
+            if let Some(credit) = known.credit(a) {
+                s.extend([sep(), Span::raw(credit)]);
+            }
             s.extend([sep(), dim(year(a.year))]);
             if let Some(v) = &a.owned_via {
                 s.extend([sep(), Span::styled(format!("via {v}"), Style::new().green())]);
@@ -292,7 +301,7 @@ fn draw_picker(app: &App, frame: &mut Frame, results: Rect) {
     frame.render_widget(Paragraph::new(lines).block(block), area);
 }
 
-fn expansion_lines(e: &Expansion) -> Vec<Line<'static>> {
+fn expansion_lines(e: &Expansion, known: &Known) -> Vec<Line<'static>> {
     let mut out = vec![];
     let len = |ms: Option<i64>| ms.map_or(String::new(), duration);
     match e {
@@ -301,16 +310,17 @@ fn expansion_lines(e: &Expansion) -> Vec<Line<'static>> {
             if !side.is_empty() {
                 out.push(Line::from(vec![Span::raw("      "), dim("with "), Span::raw(names(&side, ", "))]));
             }
-            for r in &p.recordings {
+            for r in p.listed_recordings() {
                 out.push(Line::from(vec![Span::raw("        "), Span::raw(r.title.clone()), Span::raw("  "), dim(len(r.length_ms))]));
             }
             for c in &p.owned_on {
-                out.push(Line::from(vec![
-                    Span::raw("      "),
-                    dim("on "),
-                    Span::styled(c.album.clone(), Style::new().green()),
-                    dim(format!(" ({})", c.track_ranges())),
-                ]));
+                // The enclosing album need not be named again.
+                let on = if known.album(&c.album.id) {
+                    vec![dim(format!("track {}", c.track_ranges()))]
+                } else {
+                    vec![dim("on "), Span::styled(c.album.title.clone(), Style::new().green()), dim(format!(" ({})", c.track_ranges()))]
+                };
+                out.push(Line::from([vec![Span::raw("      ")], on].concat()));
             }
         }
         Expansion::Album(a) => {

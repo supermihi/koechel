@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 use koechel_api::client::Client;
 use koechel_api::outline::{Item, Line};
 use koechel_api::{
-    AlbumDetail, Entity, Group, GroupKey, Node, PerformanceDetail, Pill, Query, Results, Row, Suggestion, names,
+    AlbumDetail, GroupKey, PerformanceDetail, Pill, Query, Results, Row, Suggestion, names,
 };
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
@@ -176,7 +176,8 @@ impl App {
     /// Groups start closed, except a single one at the top.
     pub fn is_open(&self, path: &str) -> bool {
         self.opened.get(path).copied().unwrap_or_else(|| {
-            matches!(&self.results.nodes[..], [Node::Group(_)]) && !path.contains('/')
+            // A single header at the top starts open.
+            !path.contains('/') && self.results.outline(&self.grouping, |_| false).iter().filter(|l| matches!(l.item, Item::Group(_))).count() == 1
         })
     }
 
@@ -248,7 +249,7 @@ impl App {
         self.refresh_results();
         let Some(entity) = selected else { return self.row_index = self.next(0).unwrap_or(0) };
         let all = self.results.outline(&self.grouping, |_| true);
-        let Some(line) = all.iter().find(|l| l.entity().as_ref() == Some(&entity)) else { return };
+        let Some(line) = all.iter().find(|l| l.is(&entity)) else { return };
         let mut parent = line.parent.as_ref();
         while let Some(path) = parent {
             self.opened.insert(path.clone(), true);
@@ -444,7 +445,7 @@ impl App {
     fn open(&mut self) {
         let Some(line) = self.selected() else { return };
         match &line.item {
-            Item::Group(g) if !g.nodes.is_empty() => {
+            Item::Group(h) if !h.contents().nodes.is_empty() => {
                 let path = line.path.clone();
                 self.opened.insert(path, true);
                 self.relist();
@@ -456,7 +457,7 @@ impl App {
     /// Enter: shows or hides details; opens a group that has none.
     fn enter(&mut self) {
         let Some(line) = self.selected() else { return };
-        if matches!(&line.item, Item::Group(Group { key: Entity::Artist(_) | Entity::Work(_), .. })) {
+        if matches!(&line.item, Item::Group(h) if h.album().is_none()) {
             return self.open();
         }
         let path = line.path.clone();
@@ -471,7 +472,7 @@ impl App {
         if self.expanded.remove(&line.path) {
             return;
         }
-        if matches!(&line.item, Item::Group(g) if !g.nodes.is_empty()) && self.is_open(&line.path) {
+        if matches!(&line.item, Item::Group(h) if !h.contents().nodes.is_empty()) && self.is_open(&line.path) {
             self.opened.insert(line.path, false);
             self.relist();
         } else if let Some(parent) = line.parent {
@@ -488,7 +489,7 @@ impl App {
                     Row::Performance(p) => self.client.performance(&p.id).map(Expansion::Performance),
                     Row::Album(a) => self.client.album(&a.id).map(Expansion::Album),
                 },
-                Item::Group(Group { key: Entity::Album(a), .. }) => self.client.album(&a.id).map(Expansion::Album),
+                Item::Group(h) if h.album().is_some() => self.client.album(&h.album().unwrap().id).map(Expansion::Album),
                 _ => return,
             };
             match fetched {
