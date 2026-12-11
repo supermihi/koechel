@@ -1,7 +1,8 @@
 <!-- One line of the result tree: a divider, a group header or a result row
      (ui.md). A line says only what the pills and enclosing headers do not
      (D48); a header may stand for several steps, "Abbey Road › Maxwell's
-     Silver Hammer", and for several artists in one step. The marker opens
+     Silver Hammer", and for several artists in one step; each step has the
+     icon of its kind, the first in the icon column. The marker opens
      a group, or shows a row's details; an album header has a separate
      tracklist action (D46). The marker is a chevron that turns down when
      open. Indirect lines are dimmed and italic. A performance row has two lines, composer and work over
@@ -79,9 +80,7 @@
     >
     <span class="flex h-6 shrink-0 items-center not-italic {indirect ? 'opacity-60' : ''}">
       <KindTag
-        kind={line.item.type === "group"
-          ? (headerAlbum(line.item.header) ? "album" : line.item.header.steps[0]!.groups[0]!.key.type)
-          : line.item.result.row.type}
+        kind={line.item.type === "group" ? shown(line.item.header, knows)[0]!.step.groups[0]!.key.type : line.item.result.row.type}
       />
     </span>
 
@@ -95,7 +94,7 @@
         {@const credit = steps.length === 1 && album ? steps[0]!.by : ""}
         <div class="flex flex-wrap items-center gap-x-2">
           {#each steps as s, i}
-            {#if i > 0}<span class="text-faint">›</span>{/if}
+            {#if i > 0}<span class="text-faint">›</span><KindTag kind={s.step.groups[0]!.key.type} />{/if}
             <span class="font-semibold">{s.name}</span>
             {#if s.by && !credit}<span class="text-muted">{s.by}</span>{/if}
             {#if s.year !== null}<span class="font-mono text-[13px] text-faint tabular-nums">{year(s.year)}</span>{/if}

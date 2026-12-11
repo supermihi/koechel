@@ -2,7 +2,7 @@
 //! the suggestion list pops up below the search field.
 
 use koechel_api::outline::{self, Header, Item, Known, grouping_name};
-use koechel_api::{GroupKey, Pill, Row, names};
+use koechel_api::{Entity, GroupKey, Pill, Row, names};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -206,12 +206,13 @@ fn kind_span(kind: &'static str) -> Span<'static> {
 
 fn group_spans(h: &Header, known: &Known) -> Vec<Span<'static>> {
     let mut s = vec![];
-    if h.album().is_some() {
-        s.push(kind_span("album"));
-    }
     for (i, step) in h.shown(known).into_iter().enumerate() {
         if i > 0 {
             s.push(dim(" › "));
+        }
+        // Each step says what it is; only albums are tagged, as in rows.
+        if matches!(step.step.groups[0].key, Entity::Album(_)) {
+            s.push(kind_span("album"));
         }
         s.push(Span::styled(step.name, Style::new().bold()));
         if !step.by.is_empty() {
