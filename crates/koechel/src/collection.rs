@@ -14,7 +14,8 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, 
 use crate::tags;
 
 /// Applied in order; `user_version` counts those that were. Append only.
-const MIGRATIONS: [&str; 2] = [include_str!("collection.sql"), include_str!("collection-2.sql")];
+const MIGRATIONS: [&str; 3] =
+    [include_str!("collection.sql"), include_str!("collection-2.sql"), include_str!("collection-3.sql")];
 
 /// Files per transaction: what an interrupted scan loses at most.
 const BATCH: usize = 200;
@@ -156,7 +157,7 @@ pub(crate) fn within(path: &str, dir: &str) -> bool {
     Path::new(path).starts_with(dir)
 }
 
-fn in_scope(s: &InventorySettings, path: &str) -> bool {
+pub(crate) fn in_scope(s: &InventorySettings, path: &str) -> bool {
     s.roots.iter().any(|r| within(path, r))
 }
 
@@ -190,7 +191,7 @@ pub fn canonical(s: &InventorySettings) -> std::result::Result<InventorySettings
 // Identification ------------------------------------------------------------
 
 #[derive(Clone, Copy)]
-enum IdKind {
+pub(crate) enum IdKind {
     Release,
     Track,
     Recording,
@@ -225,7 +226,7 @@ const ID_KEYS: [(&str, IdKind); 20] = {
 };
 
 /// What a tag identifies, if its value has the form of such an ID.
-fn identification(key: &str, value: &str) -> Option<IdKind> {
+pub(crate) fn identification(key: &str, value: &str) -> Option<IdKind> {
     let kind = ID_KEYS.iter().find(|(k, _)| *k == key)?.1;
     let value = value.trim_matches(|c: char| c.is_whitespace() || c == '\0');
     let valid = match kind {

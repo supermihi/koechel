@@ -17,8 +17,8 @@ use koechel_api::client::Client;
 use crate::display::{by, names, title, track_ranges};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
 use koechel_api::{
-    CoverageCounts, GroupKey, InventorySettings, ParkChange, ParkMark, ParkRequest, Pill, Query, Row, ScanRequest,
-    UnparkRequest,
+    CandidateDetail, CandidateList, CoverageCounts, Evidence, GroupKey, InventorySettings, ParkChange, ParkMark,
+    ParkRequest, Pill, Query, Row, ScanRequest, Tier, UnparkRequest,
 };
 
 /// The options of every `kv` command.
@@ -76,6 +76,11 @@ pub enum Command {
         #[command(subcommand)]
         command: InventoryCommand,
     },
+    /// The releases your audio files could belong to.
+    Match {
+        #[command(subcommand)]
+        command: MatchCommand,
+    },
 }
 
 #[derive(Subcommand)]
@@ -116,6 +121,31 @@ pub enum InventoryCommand {
     },
     /// What is parked.
     Parked,
+}
+
+#[derive(Subcommand)]
+pub enum MatchCommand {
+    /// Match the files of the inventory, and wait for the end.
+    Run,
+    /// The candidates found, best evidence first.
+    List {
+        /// Only those with a file in this directory.
+        path: Option<PathBuf>,
+        /// Only these tiers, e.g. `--tier A,B`.
+        #[arg(long = "tier", value_delimiter = ',', value_parser = parse_tier)]
+        tiers: Vec<Tier>,
+    },
+    /// A candidate: the releases that fit, and its files.
+    Show {
+        id: i64,
+        /// List the tracks of all editions, not only those of the first.
+        #[arg(long)]
+        all: bool,
+    },
+}
+
+fn parse_tier(s: &str) -> Result<Tier, String> {
+    Tier::ALL.into_iter().find(|t| format!("{t:?}").eq_ignore_ascii_case(s)).ok_or_else(|| "A, B, C or D".into())
 }
 
 #[derive(Args)]
@@ -227,6 +257,7 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
         Command::Repl { query } => crate::repl::run(connect()?, query.into()),
         Command::Tui { start } => crate::tui::run(connect()?, start.into()),
         Command::Inventory { command } => inventory(&connect()?, command, json),
+        Command::Match { command } => matching(&connect()?, command, json),
     }
 }
 
@@ -318,6 +349,79 @@ fn inventory(client: &Client, command: InventoryCommand, json: bool) -> Result<(
             })
         }
     }
+}
+
+fn matching(client: &Client, command: MatchCommand, json: bool) -> Result<()> {
+    match command {
+        MatchCommand::Run => {
+            let mut status = client.start_match()?;
+            while status.running {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                status = client.match_status()?;
+            }
+            if let Some(f) = status.failure {
+                anyhow::bail!("{f}");
+            }
+            emit(json, &status, |s| {
+                vec![format!(
+                    "{} candidates, with {} of {} files; {} IDs are unknown to MusicBrainz",
+                    s.candidates, s.matched_files, s.files, s.unknown_ids
+                )]
+            })
+        }
+        MatchCommand::List { path, tiers } => {
+            let path = path.map(absolute).transpose()?;
+            emit(json, &client.candidates(&tiers, path.as_deref())?, candidate_lines)
+        }
+        MatchCommand::Show { id, all } => emit(json, &client.candidate(id)?, |c| candidate_detail_lines(c, all)),
+    }
+}
+
+fn candidate_lines(list: &CandidateList) -> Vec<String> {
+    let mut lines: Vec<String> = list
+        .candidates
+        .iter()
+        .map(|c| {
+            let mut notes = vec![format!("{} files", c.files)];
+            notes.extend((c.directories > 1).then(|| format!("{} directories", c.directories)));
+            notes.extend((c.editions > 1).then(|| format!("{} editions", c.editions)));
+            notes.extend((c.albums > 1).then(|| format!("{} albums", c.albums)));
+            notes.extend((c.conflicts > 0).then(|| format!("{} conflicts", c.conflicts)));
+            format!("{:?} {:>5}  {} — {} ({})", c.tier, c.id, c.title, c.artist, notes.join(", "))
+        })
+        .collect();
+    if list.hidden > 0 {
+        lines.push(format!("({} hidden: files parked or gone)", list.hidden));
+    }
+    if list.outdated {
+        lines.push("(outdated: repeat `match run`)".into());
+    }
+    lines
+}
+
+fn candidate_detail_lines(c: &CandidateDetail, all: bool) -> Vec<String> {
+    let time = |ms: Option<i64>| ms.map_or("?".into(), |ms| format!("{}:{:02}", ms / 60000, ms / 1000 % 60));
+    let mut lines = vec![];
+    for (i, e) in c.editions.iter().enumerate() {
+        let about = [&e.date, &e.country, &e.format, &e.catalog_number].into_iter().flatten().cloned();
+        lines.push(format!("{:?}  {} — {} [{}]", e.tier, e.title, e.artist, about.collect::<Vec<_>>().join(", ")));
+        lines.push(format!("   https://musicbrainz.org/release/{}", e.release_id));
+        if i > 0 && !all {
+            continue;
+        }
+        for t in &e.tracks {
+            let evidence = match t.evidence {
+                Evidence::Track => "track ID",
+                Evidence::Recording => "recording ID",
+                Evidence::Duration => "duration",
+            };
+            let conflict = if t.conflict { ", other recording ID" } else { "" };
+            let times = format!("{}, file {}", time(t.length_ms), time(t.file_duration_ms));
+            lines.push(format!("   {}-{} {} ({times}; {evidence}{conflict})", t.disc, t.position, t.title));
+            lines.push(format!("       {}", t.file));
+        }
+    }
+    lines
 }
 
 fn emit<T: Serialize>(json: bool, value: &T, text: impl Fn(&T) -> Vec<String>) -> Result<()> {

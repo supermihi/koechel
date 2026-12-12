@@ -691,3 +691,130 @@ pub struct Coverage {
     /// inventory.
     pub children: Vec<DirectoryCoverage>,
 }
+
+/// The kind of evidence for a candidate, the best first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub enum Tier {
+    /// Release or track IDs.
+    A,
+    /// Disc IDs, confirmed by recording IDs or durations.
+    B,
+    /// Recording IDs.
+    C,
+    /// Several releases fit equally well.
+    D,
+}
+
+impl Tier {
+    pub const ALL: [Tier; 4] = [Tier::A, Tier::B, Tier::C, Tier::D];
+}
+
+/// Why a file is taken for a track.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum Evidence {
+    /// It has its track ID.
+    Track,
+    /// It has its recording ID.
+    Recording,
+    /// It is at its position on a disc with the disc ID, and as long.
+    Duration,
+}
+
+/// The running match or, if none is, the last one since the server started.
+/// The counts are known at its end.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct MatchStatus {
+    pub running: bool,
+    /// Why the match failed. The candidates are those of the match before.
+    pub failure: Option<String>,
+    /// Files that were matched against MusicBrainz.
+    pub files: u64,
+    /// Those that are in a candidate.
+    pub matched_files: u64,
+    pub candidates: u64,
+    /// Different IDs in tags that MusicBrainz does not know.
+    pub unknown_ids: u64,
+}
+
+/// A set of files that make up a release. All its audio tracks have a file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct CandidateSummary {
+    /// Valid until the next match.
+    pub id: i64,
+    pub tier: Tier,
+    /// Of the release with the best evidence.
+    pub title: String,
+    pub artist: String,
+    /// Number of releases that fit the files.
+    pub editions: u64,
+    /// Number of different albums among them.
+    pub albums: u64,
+    pub files: u64,
+    /// Number of directories with these files.
+    pub directories: u64,
+    /// Files with a recording ID other than the track's.
+    pub conflicts: u64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct CandidateList {
+    /// There are files that the last match has not seen as they are now, or
+    /// that were parked then.
+    pub outdated: bool,
+    /// Candidates of these tiers with files that are parked or gone.
+    pub hidden: u64,
+    /// By tier, then by the number of directories.
+    pub candidates: Vec<CandidateSummary>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct CandidateDetail {
+    pub summary: CandidateSummary,
+    /// The releases that fit the files, the best evidence first.
+    pub editions: Vec<CandidateEdition>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct CandidateEdition {
+    /// The evidence for this release, never D.
+    pub tier: Tier,
+    /// Release MBID.
+    pub release_id: String,
+    /// Release group MBID.
+    pub album_id: String,
+    pub title: String,
+    pub artist: String,
+    pub date: Option<String>,
+    pub country: Option<String>,
+    pub format: Option<String>,
+    pub catalog_number: Option<String>,
+    /// All audio tracks, in order.
+    pub tracks: Vec<CandidateTrack>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct CandidateTrack {
+    pub disc: i32,
+    pub position: i32,
+    /// Track MBID.
+    pub track_id: String,
+    /// Recording MBID.
+    pub recording_id: String,
+    pub title: String,
+    pub length_ms: Option<i64>,
+    /// Path of the file.
+    pub file: String,
+    pub file_duration_ms: Option<i64>,
+    pub evidence: Evidence,
+    /// The file has a recording ID, but not the track's.
+    pub conflict: bool,
+}

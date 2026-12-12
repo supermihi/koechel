@@ -10,7 +10,7 @@ use testdata::Instance;
 pub fn serve_mvp(db_name: &str) -> String {
     let db = workspace_root().join("target/instances").join(db_name).join("kv.sqlite");
     Instance::new("mvp").rebuild(&db).expect("rebuilding the mvp instance");
-    let dbs = koechel::serve::Databases { db: Some(db), collection: None };
+    let dbs = koechel::serve::Databases { db: Some(db), ..Default::default() };
     let addr = koechel::serve::spawn(&dbs, "127.0.0.1:0".parse().unwrap()).expect("starting the server");
     format!("http://{addr}")
 }

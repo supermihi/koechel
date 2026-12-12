@@ -1,0 +1,845 @@
+{
+  "data": {
+    "release_ids": {
+      "01019eaf-8fcd-4379-909d-e680b7f06ec8": 1228514,
+      "0c11614e-97bd-4bec-8710-2d8e6debffaa": 5016533,
+      "0c55004c-213b-4583-b90e-993081519393": 2016323,
+      "139294f9-cf58-48d3-b4a1-dfe36fcc6dc4": 1228519,
+      "2fa3eb84-31c2-4253-86ad-902c78c09501": 245529,
+      "358523a3-8165-4988-a0d3-86a57cbcfd9a": 3876,
+      "f74c6da7-9238-464a-8ba8-26077026c31f": 3659
+    },
+    "track_ids": {
+      "01241cca-331e-3d76-805d-0eeadabd3116": 13744808,
+      "0f541e42-7738-4bb9-a872-af4041ed378a": 16579958,
+      "1f13b0ea-3d42-3a99-90e1-e08c37ecde06": 5546089,
+      "20eaa6c0-b1e8-3932-9c00-81f43d0901bb": 13745031,
+      "22120e94-860b-3be5-9afb-14b01a5abd04": 11721337,
+      "2b5e07e7-cbb0-316e-ac29-aa04d6f7ef64": 13744810,
+      "3464bd87-67ba-3337-a82b-a14da9249b1e": 5546091,
+      "4cabd3e2-0bdf-3b4a-a449-a18c2c0b08f7": 13745034,
+      "4ebe7042-cde0-34b9-b43e-bbbcfa121547": 13744806,
+      "571f446a-f0f9-3506-9768-f21acf19a00a": 11721340,
+      "59b2c278-dc6f-3e24-93cb-0418c1b15bf5": 11721341,
+      "6565ca6e-5d14-3939-a313-44a7681e4001": 5546090,
+      "6a9c3014-fc18-4bce-ad05-34d757c0dd68": 52193531,
+      "6fc0dd56-2d7d-4d47-b9c5-b47fa7496e60": 16579959,
+      "70685936-2527-3a11-933b-e96ecb45b12c": 1174252,
+      "83c5f9c6-7385-3797-8dbb-f7b894193a48": 11721339,
+      "8d0e30eb-8c91-4c31-93bc-d9fcc1aba3b8": 23595558,
+      "92ef043e-dd52-373f-95b5-3f91fa2aafec": 1174253,
+      "a28381e1-593f-31d2-852f-aaafd6dee256": 13745029,
+      "a5283c9c-de7a-32a4-bcd6-a3cd37ee332e": 13745030,
+      "a5806c4b-1781-4d97-8e4e-6a6530cd3d4c": 16579960,
+      "a93f554a-9f42-31f3-8019-85c5ca527ec3": 11721342,
+      "b0aeafc1-5133-39f4-87f1-87865f300491": 5546087,
+      "b3a4921c-10de-32f5-9f31-815f16542567": 5546086,
+      "c65d9624-c82e-389d-a198-3e248c989377": 5546085,
+      "c7796a3d-a6ec-42fa-8bbd-5f84ca8196b0": 52193530,
+      "ce65bc8a-5a45-34f4-8734-5081ef5459c7": 5546088,
+      "ce6f0088-a0a3-337d-9664-946fef1aaac2": 13744809,
+      "d5156432-8975-3dd0-8771-1cff892cd857": 13745033,
+      "dd142342-7c1c-39a1-ba54-b66eb1854ae0": 13745032,
+      "e374f4f3-e010-3b20-a73a-b140f4245e76": 11721338,
+      "e8d42880-c9c6-34f1-a45f-c96fd8245a14": 5546092,
+      "eac0a76c-71b2-4ed2-952b-7342a7324731": 23595559,
+      "efc817a7-16a7-39b0-896a-fc6a7ed36123": 11721336,
+      "f2602012-3b33-38e1-b297-6003bfa5974e": 13744811,
+      "fb5bd299-c22f-3030-98c6-48a82714fa96": 13744807,
+      "fbf25e05-9eb5-35e2-a9eb-7a775bea8939": 228758,
+      "fcb825b6-89e9-4cb8-95d2-108c07bd1254": 16579961
+    },
+    "recording_ids": {
+      "0136d8e4-0353-4adc-9afe-76c22404a1c4": 11199790,
+      "01477ac6-3581-4d4a-8708-9cb75f1e4e83": 1451108,
+      "01fbb473-2b5d-4df7-bfcb-b46e430254d4": 6736186,
+      "07433ead-d004-4c0f-88b0-27e01562e465": 1451108,
+      "081580b1-dc64-457e-a84c-52b1eded756a": 1422373,
+      "098eb020-b84a-434e-9e9e-3f961867b8ef": 6736186,
+      "0c12aea1-f91b-4486-a691-24a5e9450dd5": 11273465,
+      "0c69ea6e-2db0-4add-a0a2-f9bd89a43a5c": 11199789,
+      "0ca92777-0302-4038-97ee-a799b406d3f8": 11273465,
+      "0ce4fe8c-f85a-406e-9088-8fbc1c4f3453": 1451106,
+      "0eb0bd20-bdc3-4d63-a1cf-07af89b733a6": 11273465,
+      "12c9338f-6e96-4af6-82dd-e991341df861": 6736186,
+      "135f39b7-a10d-45a9-b36c-9624d4a0431e": 6736193,
+      "17721f18-c6bf-4ce4-a87e-6bd1711a0cea": 6736186,
+      "198d42e0-c3d5-4d33-97e0-346a063b54e1": 6736186,
+      "1f2a5560-7e34-4ff2-b4a2-95f8a14477c2": 1451108,
+      "1f9c25ce-bda7-471a-b3cd-08deb48c4371": 1001799,
+      "205d4b5a-5095-4855-9a02-df9a7cc7c45a": 6736186,
+      "20d6c100-7a9f-4536-805a-a7e0381dfe04": 11273454,
+      "236c7fa7-880e-4c80-ba04-272cedc2862c": 1451108,
+      "26b5b41e-b124-4329-9a44-0af7a8e15295": 323927,
+      "26fa39ec-a67a-419d-ba0a-1a71a37716c1": 1451108,
+      "2786baa8-daa4-49be-8f6c-9890201e6177": 1451106,
+      "287f0e35-8d64-468f-84ff-81f6cad5e396": 6736186,
+      "2a0b43bf-6e5b-446e-a379-36fd5d28fedf": 1001793,
+      "2a29ab5c-f112-4cba-969e-b1fe7b444809": 1001799,
+      "2a2a9d7b-18ee-4ad1-808c-65ba1fb9f014": 1451108,
+      "2efefb6c-a4a0-4e47-bf0f-60f564166bd6": 1375083,
+      "3134fd8d-a90a-48e8-a35c-25aa9a0a0776": 1001799,
+      "3389fda9-b86b-4247-8cf0-9f1f47e9132f": 1001799,
+      "3a75c598-6a18-42c9-a7eb-13d3938ee033": 11273454,
+      "3ad88734-fb17-401c-86aa-9b1db3cb0770": 1451108,
+      "41d9888d-c2cb-404e-855f-0b745dc3b9ff": 6736186,
+      "42d0c76d-aeec-4e29-8fa9-7449ce7ba666": 323928,
+      "43a0bf89-2ba3-49d0-bfae-6c91d954f865": 11273465,
+      "4a7921e6-c4e4-459e-b499-eb067437ee28": 1451108,
+      "4be3d37c-c77a-4ce6-a09c-312e7c2454b6": 1422373,
+      "4d7b52f6-455f-484a-bb91-479cec24b5aa": 387918,
+      "51f22f53-b5a8-44fe-af29-714842aa9167": 1451106,
+      "5423c16f-a624-4158-a98a-24495b46a689": 1375082,
+      "583ad82b-c234-405f-bb78-cab97b04cf67": 11273454,
+      "5ab2b4ee-1178-4313-bb77-d10b4716af36": 16200707,
+      "5df8b9f0-95d5-4f9d-8004-f334e16d0f9c": 1451106,
+      "5e0280a7-f002-44c9-878d-69b56237fc5b": 6736186,
+      "616eb603-7a32-42ea-b52c-59c7452445ca": 11273465,
+      "6283b498-8f00-43e1-a50f-a03957011243": 1422373,
+      "62d56835-be2a-41cb-8140-c4815a44e0f9": 6736186,
+      "69b4903b-2c5e-416c-ac00-efa311dea6f6": 11273454,
+      "6cd92a10-77ce-4c66-b67c-58f115dbcd1c": 323928,
+      "6d04a1fd-6d22-42f9-8c33-de8d2ddae568": 1451108,
+      "6d1b5b8d-fd56-4c4a-ae7c-36068a28b990": 11273454,
+      "6d547714-1816-4b5a-a152-989b7217a3cf": 1001799,
+      "6f309a18-93b3-4eaa-9dd7-b42cec367650": 1001793,
+      "7138dbae-f073-47bd-866d-48bdf214ec2b": 323927,
+      "718cbfd8-b439-4557-a651-6f57a310a6a6": 1451108,
+      "7240047d-33cb-4fd9-a49c-614ea11a6a93": 1375080,
+      "7346c98a-5952-44be-816e-1febb44c0092": 11199789,
+      "75ed3448-0e0c-43aa-ba0a-b58710f50f06": 1001793,
+      "77ce11f1-5fa6-40b4-ad7d-a4b4b3044f45": 1375079,
+      "79cff4c7-47e0-467b-a539-a239a9b73932": 11199790,
+      "7a74afcc-f0f3-454e-817f-2c7dd02c1ba2": 1375081,
+      "7b95dd9e-5291-47c3-afc8-6739d6272749": 11273454,
+      "84572a49-c940-422e-b5fb-9ab83ef989f3": 1451108,
+      "8895ca30-dac8-40f2-a40b-91edc28c4ea8": 16200705,
+      "89bec720-721e-4c09-9181-2e5c5b78ed07": 323928,
+      "8bad531e-1bc9-469b-9516-e74f847427ac": 1001799,
+      "8c5018d3-d8bc-4e82-a207-67faa9dce437": 1451108,
+      "9307581b-3334-47d7-951a-d609e99e25b2": 1375078,
+      "9ac65e7a-d292-4563-ac4a-41a66aff6b66": 1001799,
+      "9e48a9a7-ba07-4bf5-bfec-09d07d1f1415": 11273454,
+      "a279af89-80c0-4edb-9064-a5dc222881b5": 387918,
+      "a2a33a30-a437-4335-afb5-0f0ef571d780": 1451106,
+      "a2f1c1b2-7e1f-4262-8519-067eb87d8d50": 16200705,
+      "a453f10e-0d6f-4597-ac4e-9946408c28cd": 272153,
+      "aa0faa1b-6910-43c1-89b4-4706bd3a908d": 1451108,
+      "aa63326e-c2ab-476a-96ff-65ac5e1452ef": 11273454,
+      "ad50fec1-1de9-49f3-a23d-f5beb1c94b6e": 1451106,
+      "b1fb5964-b3ef-4110-8059-3efc3a75b725": 387918,
+      "b407736f-70f1-4ba2-8d47-1f3ffe547df7": 6736186,
+      "b68e1bfd-a9db-4aba-8e4c-c277a5618114": 1451106,
+      "bad5044e-51a9-4cc3-a5fc-e9a7d635851c": 6736186,
+      "bba653d6-a6cf-4844-b7e3-5c846ea14fcf": 11199788,
+      "bd96571a-cc8c-40a8-a053-d8e6425f6ea0": 1001793,
+      "c11445d4-19ac-40ff-850e-14d1074764bb": 16200704,
+      "c1b77664-a2c6-43e5-8316-9381d0b8ca36": 1451108,
+      "c2f6529a-bb42-41e6-b98a-a0431c19f24a": 1001793,
+      "c567917e-c7cf-437a-ad62-e72359fee52c": 6736186,
+      "c6249d08-1726-42b2-9f03-e0e51264709a": 11273465,
+      "c87bc27f-e99a-4732-9a60-b54b83b60a46": 1451108,
+      "cc1d643b-94bb-491f-9b38-1060d3d61d30": 1451108,
+      "cca60137-3748-4f9c-bb28-b769fadb3f20": 1375084,
+      "cd20400b-cb97-4d3e-bc9e-1b19563a0ee5": 11199788,
+      "d2d55af9-b292-4812-bf9d-20f6c1376acb": 323927,
+      "d6777e31-b716-44e6-8465-03b72f1ec878": 1451108,
+      "d69fb9b2-4fc2-49cf-b7d8-813b37e05020": 1001793,
+      "d866eb60-643c-4985-acda-166493852647": 11273454,
+      "d88485a5-ce5d-4f7e-ba05-fddbb2a37211": 14280933,
+      "db261c60-cbb0-4938-9d26-97659f78377f": 1001799,
+      "dfefbce4-009c-481a-9aa9-9003caf0472e": 387918,
+      "e59e438d-d6f6-4eb0-b5b1-e3c1bc9537dc": 6736186,
+      "e5acbe58-f1da-4d88-8d4d-933d63c63f15": 1001793,
+      "e75c85b1-e549-402c-a8e1-8b018263d232": 1001793,
+      "ea3ef997-2b26-427f-8ae5-553f9fd0d44a": 1390962,
+      "f2af2ca9-9e18-44f1-916e-9c9cd2c588a9": 1422373,
+      "f2e0aad8-38f4-4fc0-9104-5ad3b2aa7bca": 1001799,
+      "f610d1dc-af54-45c1-b846-bd20dbecf7fd": 11273454,
+      "f62b9d9e-e89f-472e-a6cf-a0d3b0eaa1b6": 6736186,
+      "f67b89c6-ffb6-407e-af31-6975d2dbd55d": 1001799,
+      "f6a5d48e-5507-43af-8f03-b908b833ec60": 387918,
+      "f6c2aa26-0eea-4a4d-bddc-34a037f62d90": 6736186,
+      "f73a545f-c15d-433b-9f8c-14aaa4389479": 11273454,
+      "f8cf782d-10d1-40b1-baf0-2342b0e47e5e": 11273454,
+      "f9cb4d47-28ac-44df-b925-569f196ede82": 16200706,
+      "fbc3f6f2-5a43-4c14-9229-7f326db42ddb": 6736186,
+      "fbd48fd1-f8d3-4ce5-b0ac-ec4637529455": 387918,
+      "fe731b31-e0b6-43d2-bc04-f2b66a37e77f": 387918
+    },
+    "discs": {
+      "020a5001": [
+        [
+          3843,
+          1
+        ]
+      ],
+      "0a017202": [
+        [
+          3659,
+          2
+        ]
+      ],
+      "0f08e802": [
+        [
+          5454950,
+          2
+        ]
+      ],
+      "1408f002": [
+        [
+          2162217,
+          2
+        ]
+      ],
+      "1408f102": [
+        [
+          2162217,
+          2
+        ]
+      ],
+      "1ds1wuMO.JdXd_JPq0nPZdyXz6M-": [
+        [
+          3659,
+          2
+        ]
+      ],
+      "4e0b0f07": [
+        [
+          3876,
+          7
+        ]
+      ],
+      "4gBJfHcT3LPrLf5fIc3I7H3tbS4-": [
+        [
+          2162217,
+          2
+        ]
+      ],
+      "560b0e07": [
+        [
+          3876,
+          7
+        ]
+      ],
+      "5N7NsVDceQex_rtdQvO6A_PEvBI-": [
+        [
+          3876,
+          7
+        ]
+      ],
+      "7d118e08": [
+        [
+          245529,
+          8
+        ]
+      ],
+      "BRMSSDTGSprRy8mpWPM4gWcT6tM-": [
+        [
+          2162217,
+          2
+        ]
+      ],
+      "bQVHlscJBi.7j7cajq44qJBgwuM-": [
+        [
+          3843,
+          1
+        ]
+      ],
+      "ch8xzyug2_vvnZVphbT96lQPi8M-": [
+        [
+          3843,
+          1
+        ]
+      ],
+      "o4LxD8a4NcfWYTlg.yUyplGpFcU-": [
+        [
+          3876,
+          7
+        ]
+      ],
+      "o8hm8ETXM6jERUYWZocVXLA0xpE-": [
+        [
+          5454950,
+          2
+        ]
+      ],
+      "r6Do6gidB3_JVKhIXVNlT.lgrE0-": [
+        [
+          245529,
+          8
+        ]
+      ],
+      "wcf7oXgS2AVAhrHC8K7VGBTf3w4-": [
+        [
+          3843,
+          1
+        ]
+      ]
+    },
+    "releases": {
+      "3659": [
+        {
+          "id": 1174252,
+          "medium": 3659,
+          "disc": 1,
+          "position": 1,
+          "recording": 1390962,
+          "length_ms": 222293
+        },
+        {
+          "id": 1174253,
+          "medium": 3659,
+          "disc": 1,
+          "position": 2,
+          "recording": 1422373,
+          "length_ms": 148440
+        }
+      ],
+      "3876": [
+        {
+          "id": 11721336,
+          "medium": 3876,
+          "disc": 1,
+          "position": 1,
+          "recording": 1375078,
+          "length_ms": 618173
+        },
+        {
+          "id": 11721337,
+          "medium": 3876,
+          "disc": 1,
+          "position": 2,
+          "recording": 1375079,
+          "length_ms": 495333
+        },
+        {
+          "id": 11721338,
+          "medium": 3876,
+          "disc": 1,
+          "position": 3,
+          "recording": 1375080,
+          "length_ms": 254426
+        },
+        {
+          "id": 11721339,
+          "medium": 3876,
+          "disc": 1,
+          "position": 4,
+          "recording": 1375081,
+          "length_ms": 303106
+        },
+        {
+          "id": 11721340,
+          "medium": 3876,
+          "disc": 1,
+          "position": 5,
+          "recording": 1375082,
+          "length_ms": 271226
+        },
+        {
+          "id": 11721341,
+          "medium": 3876,
+          "disc": 1,
+          "position": 6,
+          "recording": 1375083,
+          "length_ms": 563200
+        },
+        {
+          "id": 11721342,
+          "medium": 3876,
+          "disc": 1,
+          "position": 7,
+          "recording": 1375084,
+          "length_ms": 325107
+        },
+        {
+          "id": 228758,
+          "medium": 3843,
+          "disc": 2,
+          "position": 1,
+          "recording": 272153,
+          "length_ms": 2640120
+        }
+      ],
+      "245529": [
+        {
+          "id": 5546085,
+          "medium": 245529,
+          "disc": 1,
+          "position": 1,
+          "recording": 6736186,
+          "length_ms": 396000
+        },
+        {
+          "id": 5546086,
+          "medium": 245529,
+          "disc": 1,
+          "position": 2,
+          "recording": 1001793,
+          "length_ms": 935000
+        },
+        {
+          "id": 5546087,
+          "medium": 245529,
+          "disc": 1,
+          "position": 3,
+          "recording": 387918,
+          "length_ms": 660000
+        },
+        {
+          "id": 5546088,
+          "medium": 245529,
+          "disc": 1,
+          "position": 4,
+          "recording": 1001799,
+          "length_ms": 843000
+        },
+        {
+          "id": 5546089,
+          "medium": 245529,
+          "disc": 1,
+          "position": 5,
+          "recording": 11199788,
+          "length_ms": 425000
+        },
+        {
+          "id": 5546090,
+          "medium": 245529,
+          "disc": 1,
+          "position": 6,
+          "recording": 11199789,
+          "length_ms": 319000
+        },
+        {
+          "id": 5546091,
+          "medium": 245529,
+          "disc": 1,
+          "position": 7,
+          "recording": 11199790,
+          "length_ms": 220000
+        },
+        {
+          "id": 5546092,
+          "medium": 245529,
+          "disc": 1,
+          "position": 8,
+          "recording": 6736193,
+          "length_ms": 692000
+        }
+      ],
+      "1228514": [
+        {
+          "id": 13744806,
+          "medium": 1256828,
+          "disc": 1,
+          "position": 1,
+          "recording": 6736186,
+          "length_ms": 391506
+        },
+        {
+          "id": 13744807,
+          "medium": 1256828,
+          "disc": 1,
+          "position": 2,
+          "recording": 14280933,
+          "length_ms": 900000
+        },
+        {
+          "id": 13744808,
+          "medium": 1256828,
+          "disc": 1,
+          "position": 3,
+          "recording": 1451106,
+          "length_ms": 249000
+        },
+        {
+          "id": 13744809,
+          "medium": 1256828,
+          "disc": 1,
+          "position": 4,
+          "recording": 11273465,
+          "length_ms": 327000
+        },
+        {
+          "id": 13744810,
+          "medium": 1256828,
+          "disc": 1,
+          "position": 5,
+          "recording": 1451108,
+          "length_ms": 486493
+        },
+        {
+          "id": 13744811,
+          "medium": 1256828,
+          "disc": 1,
+          "position": 6,
+          "recording": 11273454,
+          "length_ms": 383000
+        }
+      ],
+      "1228519": [
+        {
+          "id": 13745029,
+          "medium": 1256834,
+          "disc": 1,
+          "position": 1,
+          "recording": 6736186,
+          "length_ms": 391506
+        },
+        {
+          "id": 13745030,
+          "medium": 1256834,
+          "disc": 1,
+          "position": 2,
+          "recording": 14280933,
+          "length_ms": 900000
+        },
+        {
+          "id": 13745031,
+          "medium": 1256834,
+          "disc": 1,
+          "position": 3,
+          "recording": 1451106,
+          "length_ms": 249000
+        },
+        {
+          "id": 13745032,
+          "medium": 1256834,
+          "disc": 1,
+          "position": 4,
+          "recording": 11273465,
+          "length_ms": 327000
+        },
+        {
+          "id": 13745033,
+          "medium": 1256834,
+          "disc": 1,
+          "position": 5,
+          "recording": 1451108,
+          "length_ms": 486493
+        },
+        {
+          "id": 13745034,
+          "medium": 1256834,
+          "disc": 1,
+          "position": 6,
+          "recording": 11273454,
+          "length_ms": 383000
+        }
+      ],
+      "2016323": [
+        {
+          "id": 23595558,
+          "medium": 2162217,
+          "disc": 1,
+          "position": 1,
+          "recording": 323927,
+          "length_ms": 1096000
+        },
+        {
+          "id": 23595559,
+          "medium": 2162217,
+          "disc": 1,
+          "position": 2,
+          "recording": 323928,
+          "length_ms": 1192000
+        }
+      ],
+      "5016533": [
+        {
+          "id": 52193530,
+          "medium": 5454950,
+          "disc": 1,
+          "position": 1,
+          "recording": 323927,
+          "length_ms": 1082600
+        },
+        {
+          "id": 52193531,
+          "medium": 5454950,
+          "disc": 1,
+          "position": 2,
+          "recording": 323928,
+          "length_ms": 1198226
+        }
+      ]
+    }
+  },
+  "details": {
+    "3659": {
+      "mbid": "f74c6da7-9238-464a-8ba8-26077026c31f",
+      "group_mbid": "b62b1260-9727-3964-bd39-7af292da7b19",
+      "title": "Tear It Up",
+      "artist": "Andrew W.K.",
+      "date": "2003-07-15",
+      "country": "United States",
+      "format": "CD + DVD-Video",
+      "catalog_number": "B0000938-00",
+      "tracks": {
+        "1174252": [
+          "70685936-2527-3a11-933b-e96ecb45b12c",
+          "ea3ef997-2b26-427f-8ae5-553f9fd0d44a",
+          "Tear It Up"
+        ],
+        "1174253": [
+          "92ef043e-dd52-373f-95b5-3f91fa2aafec",
+          "081580b1-dc64-457e-a84c-52b1eded756a",
+          "Your Rules"
+        ],
+        "16579958": [
+          "0f541e42-7738-4bb9-a872-af4041ed378a",
+          "c11445d4-19ac-40ff-850e-14d1074764bb",
+          "Party Hard"
+        ],
+        "16579959": [
+          "6fc0dd56-2d7d-4d47-b9c5-b47fa7496e60",
+          "8895ca30-dac8-40f2-a40b-91edc28c4ea8",
+          "She Is Beautiful"
+        ],
+        "16579960": [
+          "a5806c4b-1781-4d97-8e4e-6a6530cd3d4c",
+          "f9cb4d47-28ac-44df-b925-569f196ede82",
+          "We Want Fun"
+        ],
+        "16579961": [
+          "fcb825b6-89e9-4cb8-95d2-108c07bd1254",
+          "5ab2b4ee-1178-4313-bb77-d10b4716af36",
+          "Live Footage"
+        ]
+      }
+    },
+    "3876": {
+      "mbid": "358523a3-8165-4988-a0d3-86a57cbcfd9a",
+      "group_mbid": "7e690046-bb1f-3b80-ae50-b7c438432b83",
+      "title": "Live at Ludlow Garage 1970",
+      "artist": "The Allman Brothers Band",
+      "date": "1991",
+      "country": "United States",
+      "format": "2×CD",
+      "catalog_number": "843 260-2",
+      "tracks": {
+        "228758": [
+          "fbf25e05-9eb5-35e2-a9eb-7a775bea8939",
+          "a453f10e-0d6f-4597-ac4e-9946408c28cd",
+          "Mountain Jam"
+        ],
+        "11721336": [
+          "efc817a7-16a7-39b0-896a-fc6a7ed36123",
+          "9307581b-3334-47d7-951a-d609e99e25b2",
+          "Dreams"
+        ],
+        "11721337": [
+          "22120e94-860b-3be5-9afb-14b01a5abd04",
+          "77ce11f1-5fa6-40b4-ad7d-a4b4b3044f45",
+          "Statesboro Blues"
+        ],
+        "11721338": [
+          "e374f4f3-e010-3b20-a73a-b140f4245e76",
+          "7240047d-33cb-4fd9-a49c-614ea11a6a93",
+          "Trouble No More"
+        ],
+        "11721339": [
+          "83c5f9c6-7385-3797-8dbb-f7b894193a48",
+          "7a74afcc-f0f3-454e-817f-2c7dd02c1ba2",
+          "Dimples"
+        ],
+        "11721340": [
+          "571f446a-f0f9-3506-9768-f21acf19a00a",
+          "5423c16f-a624-4158-a98a-24495b46a689",
+          "Every Hungry Woman"
+        ],
+        "11721341": [
+          "59b2c278-dc6f-3e24-93cb-0418c1b15bf5",
+          "2efefb6c-a4a0-4e47-bf0f-60f564166bd6",
+          "I’m Gonna Move to the Outskirts of Town"
+        ],
+        "11721342": [
+          "a93f554a-9f42-31f3-8019-85c5ca527ec3",
+          "cca60137-3748-4f9c-bb28-b769fadb3f20",
+          "Hoochie Coochie Man"
+        ]
+      }
+    },
+    "245529": {
+      "mbid": "2fa3eb84-31c2-4253-86ad-902c78c09501",
+      "group_mbid": "def5d65f-5601-3bf0-8f0a-cb274f147350",
+      "title": "Klavier Kaiser: 14 große Pianisten (set 03: Martha Argerich)",
+      "artist": "Martha Argerich",
+      "date": "2004-10-15",
+      "country": "Germany",
+      "format": "CD",
+      "catalog_number": null,
+      "tracks": {
+        "5546085": [
+          "c65d9624-c82e-389d-a198-3e248c989377",
+          "17721f18-c6bf-4ce4-a87e-6bd1711a0cea",
+          "Scherzo Nr. 3 in cis-moll, Op. 39"
+        ],
+        "5546086": [
+          "b3a4921c-10de-32f5-9f31-815f16542567",
+          "c2f6529a-bb42-41e6-b98a-a0431c19f24a",
+          "Klavierkonzert Nr. 3 in d-moll, Op. 30: I. Allegro ma non tanto"
+        ],
+        "5546087": [
+          "b0aeafc1-5133-39f4-87f1-87865f300491",
+          "dfefbce4-009c-481a-9aa9-9003caf0472e",
+          "Klavierkonzert Nr. 3 in d-moll, Op. 30: II. Intermezzo: Adagio"
+        ],
+        "5546088": [
+          "ce65bc8a-5a45-34f4-8734-5081ef5459c7",
+          "3389fda9-b86b-4247-8cf0-9f1f47e9132f",
+          "Klavierkonzert Nr. 3 in d-moll, Op. 30: III. Finale: Alla breve"
+        ],
+        "5546089": [
+          "1f13b0ea-3d42-3a99-90e1-e08c37ecde06",
+          "bba653d6-a6cf-4844-b7e3-5c846ea14fcf",
+          "Klaviersonata Nr. 7 in B-dur, Op. 83: I. Allegro inquieto - Andantino"
+        ],
+        "5546090": [
+          "6565ca6e-5d14-3939-a313-44a7681e4001",
+          "0c69ea6e-2db0-4add-a0a2-f9bd89a43a5c",
+          "Klaviersonata Nr. 7 in B-dur, Op. 83: II. Andante caloroso"
+        ],
+        "5546091": [
+          "3464bd87-67ba-3337-a82b-a14da9249b1e",
+          "0136d8e4-0353-4adc-9afe-76c22404a1c4",
+          "Klaviersonata Nr. 7 in B-dur, Op. 83: III. Precipitato"
+        ],
+        "5546092": [
+          "e8d42880-c9c6-34f1-a45f-c96fd8245a14",
+          "135f39b7-a10d-45a9-b36c-9624d4a0431e",
+          "Erläuterungen von Joachim Kaiser mit Musikbeispielen (zu Martha Argerich)"
+        ]
+      }
+    },
+    "1228514": {
+      "mbid": "01019eaf-8fcd-4379-909d-e680b7f06ec8",
+      "group_mbid": "99260aed-9497-3d80-9ca7-2a6d7f51d827",
+      "title": "Martha Argerich: Piano Recital",
+      "artist": "Martha Argerich",
+      "date": "1961",
+      "country": "Germany",
+      "format": "Vinyl",
+      "catalog_number": "138 672",
+      "tracks": {
+        "13744806": [
+          "4ebe7042-cde0-34b9-b43e-bbbcfa121547",
+          "17721f18-c6bf-4ce4-a87e-6bd1711a0cea",
+          "Scherzo cis-Moll, op. 39"
+        ],
+        "13744807": [
+          "fb5bd299-c22f-3030-98c6-48a82714fa96",
+          "d88485a5-ce5d-4f7e-ba05-fddbb2a37211",
+          "Zwei Rhapsodien, op. 79"
+        ],
+        "13744808": [
+          "01241cca-331e-3d76-805d-0eeadabd3116",
+          "51f22f53-b5a8-44fe-af29-714842aa9167",
+          "Toccata, op. 11"
+        ],
+        "13744809": [
+          "ce6f0088-a0a3-337d-9664-946fef1aaac2",
+          "0eb0bd20-bdc3-4d63-a1cf-07af89b733a6",
+          "Jeux d'eau"
+        ],
+        "13744810": [
+          "2b5e07e7-cbb0-316e-ac29-aa04d6f7ef64",
+          "cc1d643b-94bb-491f-9b38-1060d3d61d30",
+          "Barcarole Fis-Dur, op. 60"
+        ],
+        "13744811": [
+          "f2602012-3b33-38e1-b297-6003bfa5974e",
+          "3a75c598-6a18-42c9-a7eb-13d3938ee033",
+          "Ungarische Rhapsodie Nr. 6"
+        ]
+      }
+    },
+    "1228519": {
+      "mbid": "139294f9-cf58-48d3-b4a1-dfe36fcc6dc4",
+      "group_mbid": "99260aed-9497-3d80-9ca7-2a6d7f51d827",
+      "title": "Martha Argerich: Piano",
+      "artist": "Martha Argerich",
+      "date": "1961",
+      "country": "Germany",
+      "format": "Vinyl",
+      "catalog_number": "138 672",
+      "tracks": {
+        "13745029": [
+          "a28381e1-593f-31d2-852f-aaafd6dee256",
+          "17721f18-c6bf-4ce4-a87e-6bd1711a0cea",
+          "Scherzo Nr. 3 cis-Moll, op. 39"
+        ],
+        "13745030": [
+          "a5283c9c-de7a-32a4-bcd6-a3cd37ee332e",
+          "d88485a5-ce5d-4f7e-ba05-fddbb2a37211",
+          "Zwei Rhapsodien, op. 79"
+        ],
+        "13745031": [
+          "20eaa6c0-b1e8-3932-9c00-81f43d0901bb",
+          "51f22f53-b5a8-44fe-af29-714842aa9167",
+          "Toccata, op. 11"
+        ],
+        "13745032": [
+          "dd142342-7c1c-39a1-ba54-b66eb1854ae0",
+          "0eb0bd20-bdc3-4d63-a1cf-07af89b733a6",
+          "Jeux d'eau"
+        ],
+        "13745033": [
+          "d5156432-8975-3dd0-8771-1cff892cd857",
+          "cc1d643b-94bb-491f-9b38-1060d3d61d30",
+          "Barcarole Fis-Dur, op. 60"
+        ],
+        "13745034": [
+          "4cabd3e2-0bdf-3b4a-a449-a18c2c0b08f7",
+          "3a75c598-6a18-42c9-a7eb-13d3938ee033",
+          "Ungarische Rhapsodie Nr. 6 Des-Dur"
+        ]
+      }
+    },
+    "2016323": {
+      "mbid": "0c55004c-213b-4583-b90e-993081519393",
+      "group_mbid": "7d0a9612-7636-34fe-84d9-445c8df9c0f3",
+      "title": "In a Silent Way",
+      "artist": "Miles Davis",
+      "date": "2002-08-20",
+      "country": "United States",
+      "format": "CD",
+      "catalog_number": "CK 86556",
+      "tracks": {
+        "23595558": [
+          "8d0e30eb-8c91-4c31-93bc-d9fcc1aba3b8",
+          "7138dbae-f073-47bd-866d-48bdf214ec2b",
+          "Shhh / Peaceful"
+        ],
+        "23595559": [
+          "eac0a76c-71b2-4ed2-952b-7342a7324731",
+          "6cd92a10-77ce-4c66-b67c-58f115dbcd1c",
+          "In a Silent Way / It's About That Time / In a Silent Way"
+        ]
+      }
+    },
+    "5016533": {
+      "mbid": "0c11614e-97bd-4bec-8710-2d8e6debffaa",
+      "group_mbid": "7d0a9612-7636-34fe-84d9-445c8df9c0f3",
+      "title": "In a Silent Way",
+      "artist": "Miles Davis",
+      "date": "1987",
+      "country": "Europe",
+      "format": "CD",
+      "catalog_number": "CBS 450982 2",
+      "tracks": {
+        "52193530": [
+          "c7796a3d-a6ec-42fa-8bbd-5f84ca8196b0",
+          "7138dbae-f073-47bd-866d-48bdf214ec2b",
+          "Shhh / Peaceful"
+        ],
+        "52193531": [
+          "6a9c3014-fc18-4bce-ad05-34d757c0dd68",
+          "6cd92a10-77ce-4c66-b67c-58f115dbcd1c",
+          "In a Silent Way / It’s About That Time"
+        ]
+      }
+    }
+  }
+}

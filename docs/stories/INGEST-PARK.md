@@ -1,9 +1,9 @@
 ---
 title: Park files until I want to deal with them
 tags: "#files"
-status: partial
+status: complete
 summary: Files and directories are left alone until I explicitly unpark them.
-missing: candidates do not exist yet, so there is nothing to hide (D50)
+missing:
 ---
 
 I park files or whole directories, e.g. children's records or a bad rip, before or after scanning them. Köchel leaves them alone until I unpark them, or only some of them.

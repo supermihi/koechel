@@ -107,6 +107,133 @@
         }
       }
     },
+    "/api/candidates": {
+      "get": {
+        "summary": "The candidates found by the last match.",
+        "description": "Candidates with files that are parked or gone are hidden. A file can be in\nseveral candidates.",
+        "operationId": "candidates",
+        "parameters": [
+          {
+            "name": "tiers",
+            "in": "query",
+            "description": "Only these tiers, e.g. `AB`",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "description": "Only those with a file in this directory, or with this file",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown tier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/candidates/{id}": {
+      "get": {
+        "summary": "A candidate with the releases that fit, and their files.",
+        "operationId": "candidate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Candidate id, as listed",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such candidate, or it is hidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/inventory/coverage": {
       "get": {
         "summary": "How much of the inventory is identified.",
@@ -521,6 +648,90 @@
         }
       }
     },
+    "/api/match": {
+      "get": {
+        "summary": "The progress or outcome of the match.",
+        "operationId": "match_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchStatus"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database or no MusicBrainz database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start matching the files of the inventory to releases.",
+        "description": "It runs in the background and replaces all candidates at its end. Parked\nfiles are left out.",
+        "operationId": "start_match",
+        "responses": {
+          "202": {
+            "description": "Started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchStatus"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A match is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database or no MusicBrainz database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/performances/{id}": {
       "get": {
         "summary": "A performance by id.",
@@ -841,6 +1052,234 @@
           }
         }
       },
+      "CandidateDetail": {
+        "type": "object",
+        "required": [
+          "summary",
+          "editions"
+        ],
+        "properties": {
+          "editions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateEdition"
+            },
+            "description": "The releases that fit the files, the best evidence first."
+          },
+          "summary": {
+            "$ref": "#/components/schemas/CandidateSummary"
+          }
+        }
+      },
+      "CandidateEdition": {
+        "type": "object",
+        "required": [
+          "tier",
+          "release_id",
+          "album_id",
+          "title",
+          "artist",
+          "tracks"
+        ],
+        "properties": {
+          "album_id": {
+            "type": "string",
+            "description": "Release group MBID."
+          },
+          "artist": {
+            "type": "string"
+          },
+          "catalog_number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "format": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "release_id": {
+            "type": "string",
+            "description": "Release MBID."
+          },
+          "tier": {
+            "$ref": "#/components/schemas/Tier",
+            "description": "The evidence for this release, never D."
+          },
+          "title": {
+            "type": "string"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateTrack"
+            },
+            "description": "All audio tracks, in order."
+          }
+        }
+      },
+      "CandidateList": {
+        "type": "object",
+        "required": [
+          "outdated",
+          "hidden",
+          "candidates"
+        ],
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateSummary"
+            },
+            "description": "By tier, then by the number of directories."
+          },
+          "hidden": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Candidates of these tiers with files that are parked or gone.",
+            "minimum": 0
+          },
+          "outdated": {
+            "type": "boolean",
+            "description": "There are files that the last match has not seen as they are now, or\nthat were parked then."
+          }
+        }
+      },
+      "CandidateSummary": {
+        "type": "object",
+        "description": "A set of files that make up a release. All its audio tracks have a file.",
+        "required": [
+          "id",
+          "tier",
+          "title",
+          "artist",
+          "editions",
+          "albums",
+          "files",
+          "directories",
+          "conflicts"
+        ],
+        "properties": {
+          "albums": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of different albums among them.",
+            "minimum": 0
+          },
+          "artist": {
+            "type": "string"
+          },
+          "conflicts": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files with a recording ID other than the track's.",
+            "minimum": 0
+          },
+          "directories": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of directories with these files.",
+            "minimum": 0
+          },
+          "editions": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of releases that fit the files.",
+            "minimum": 0
+          },
+          "files": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Valid until the next match."
+          },
+          "tier": {
+            "$ref": "#/components/schemas/Tier"
+          },
+          "title": {
+            "type": "string",
+            "description": "Of the release with the best evidence."
+          }
+        }
+      },
+      "CandidateTrack": {
+        "type": "object",
+        "required": [
+          "disc",
+          "position",
+          "track_id",
+          "recording_id",
+          "title",
+          "file",
+          "evidence",
+          "conflict"
+        ],
+        "properties": {
+          "conflict": {
+            "type": "boolean",
+            "description": "The file has a recording ID, but not the track's."
+          },
+          "disc": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "file": {
+            "type": "string",
+            "description": "Path of the file."
+          },
+          "file_duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recording_id": {
+            "type": "string",
+            "description": "Recording MBID."
+          },
+          "title": {
+            "type": "string"
+          },
+          "track_id": {
+            "type": "string",
+            "description": "Track MBID."
+          }
+        }
+      },
       "Counts": {
         "type": "object",
         "description": "What results hold, each counted once however often it is listed.",
@@ -1079,6 +1518,15 @@
           }
         }
       },
+      "Evidence": {
+        "type": "string",
+        "description": "Why a file is taken for a track.",
+        "enum": [
+          "track",
+          "recording",
+          "duration"
+        ]
+      },
       "Group": {
         "type": "object",
         "description": "The results with a common key. Groups may overlap: a result is in every\ngroup it belongs to.",
@@ -1146,6 +1594,52 @@
           }
         },
         "additionalProperties": false
+      },
+      "MatchStatus": {
+        "type": "object",
+        "description": "The running match or, if none is, the last one since the server started.\nThe counts are known at its end.",
+        "required": [
+          "running",
+          "files",
+          "matched_files",
+          "candidates",
+          "unknown_ids"
+        ],
+        "properties": {
+          "candidates": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "failure": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the match failed. The candidates are those of the match before."
+          },
+          "files": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files that were matched against MusicBrainz.",
+            "minimum": 0
+          },
+          "matched_files": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Those that are in a candidate.",
+            "minimum": 0
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "unknown_ids": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Different IDs in tags that MusicBrainz does not know.",
+            "minimum": 0
+          }
+        }
       },
       "Node": {
         "oneOf": [
@@ -1679,6 +2173,16 @@
             "description": "The query text once the pill is picked: the text without the trailing\nwords this suggestion matched (and separators before them). The other\nwords stay free text."
           }
         }
+      },
+      "Tier": {
+        "type": "string",
+        "description": "The kind of evidence for a candidate, the best first.",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ]
       },
       "Track": {
         "type": "object",

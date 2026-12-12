@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
+use koechel::mbdata::Source;
 use koechel::serve::{self, Databases};
 use koechel_term::cli;
 
@@ -13,10 +14,13 @@ use koechel_term::cli;
 struct Cli {
     #[command(flatten)]
     global: cli::Global,
-    /// Collection database, for `inventory` and `serve`; default:
+    /// Collection database, for `inventory`, `match` and `serve`; default:
     /// `koechel/collection.sqlite` in the user's data directory.
     #[arg(long, env = "KOECHEL_COLLECTION", global = true)]
     collection: Option<PathBuf>,
+    /// MusicBrainz database, for `match run` and `serve`.
+    #[arg(long, env = "MUSICBRAINZ_DATABASE_URL", global = true, hide_env_values = true)]
+    mb: Option<String>,
     #[command(subcommand)]
     command: Command,
 }
@@ -40,20 +44,22 @@ enum Command {
 }
 
 fn main() -> Result<()> {
-    let Cli { global, collection, command } = Cli::parse();
+    let Cli { global, collection, mb, command } = Cli::parse();
     let collection = collection.or_else(default_collection);
+    let mb = mb.filter(|u| !u.is_empty()).map(Source::Mirror);
     match command {
         Command::Client(command) => {
             // A command gets only the databases it uses: an in-process server
             // checks all it is given.
             let dbs = match command {
                 cli::Command::Inventory { .. } => Databases { collection, ..Default::default() },
+                cli::Command::Match { .. } => Databases { collection, mb, ..Default::default() },
                 _ => Databases { db: global.db, ..Default::default() },
             };
             cli::run(command, global.json, || serve::connect(global.server, &dbs))
         }
         Command::Serve { addr, web } => {
-            let dbs = Databases { db: global.db, collection };
+            let dbs = Databases { db: global.db, collection, mb };
             serve::serve(&dbs, addr, web.as_deref())
         }
         Command::Openapi => {

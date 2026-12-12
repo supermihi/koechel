@@ -21,6 +21,14 @@ enum Command {
         #[arg(long, env = "MUSICBRAINZ_DATABASE_URL")]
         database_url: String,
     },
+    /// Re-record the MusicBrainz extract of the matching tests
+    /// (testdata/matching/extract.json), for the releases it has or those given.
+    Extract {
+        #[arg(long, env = "MUSICBRAINZ_DATABASE_URL")]
+        database_url: String,
+        /// Release MBIDs.
+        releases: Vec<String>,
+    },
     /// Rebuild the instance's database from its snapshot, from scratch.
     Rebuild {
         /// Database path (default: target/instances/<instance>/kv.sqlite).
@@ -42,6 +50,15 @@ fn main() -> Result<()> {
                 m.counts,
                 m.mb_replication_sequence
             );
+        }
+        Command::Extract { database_url, releases } => {
+            let path = testdata::workspace_root().join("testdata/matching/extract.json");
+            let mbids = match releases.is_empty() {
+                true => koechel::mbdata::recorded_releases(&path)?,
+                false => releases.into_iter().collect(),
+            };
+            koechel::mbdata::record(&database_url, &mbids, &path)?;
+            eprintln!("recorded {} releases into {}", mbids.len(), path.display());
         }
         Command::Rebuild { db } => {
             let db = db.unwrap_or_else(|| instance.default_db());

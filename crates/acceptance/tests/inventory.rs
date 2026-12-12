@@ -94,7 +94,7 @@ impl Setup {
 }
 
 fn serve(dir: &Path) -> Client {
-    let dbs = Databases { db: None, collection: Some(dir.join("collection.sqlite")) };
+    let dbs = Databases { collection: Some(dir.join("collection.sqlite")), ..Default::default() };
     Client::new(format!("http://{}", spawn(&dbs, "127.0.0.1:0".parse().unwrap()).unwrap()))
 }
 

@@ -80,9 +80,17 @@ cargo kv inventory park ~/Music/Audiobooks     # leave alone until `unpark`; --n
 cargo kv inventory coverage ~/Music            # which IDs the files carry, per subdirectory
 ```
 
+**Matching** files to MusicBrainz releases, read-only (needs `MUSICBRAINZ_DATABASE_URL`, about half a minute):
+
+```sh
+cargo kv match run                             # replaces all candidates
+cargo kv match list ~/Music --tier A,B         # best evidence first; D: several editions fit
+cargo kv match show 17                         # releases that fit, and which file is which track
+```
+
 The collection database is given by `--collection` or `KOECHEL_COLLECTION`. `mise.toml` sets it to a file in `target/`, so that development does not touch your real one, `~/.local/share/koechel/collection.sqlite`.
 
-To try something on a real collection, use a throwaway database: `KOECHEL_COLLECTION=<temporary path> cargo kv inventory …`. `kv serve` and the search commands fail if `KOECHEL_DB` names a missing file; `kv inventory` ignores it.
+To try something on a real collection, use a throwaway database: `KOECHEL_COLLECTION=<temporary path> cargo kv inventory …` (likewise `kv match`). `kv serve` and the search commands fail if `KOECHEL_DB` names a missing file; `kv inventory` ignores it.
 
 `kv` and its `repl` and `tui` are [clients of the HTTP API](docs/reference/architecture.md#clients). `--server <url>` uses a running server, e.g. `cargo kv --server http://127.0.0.1:7878 results`.
 

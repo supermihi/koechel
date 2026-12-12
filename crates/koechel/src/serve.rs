@@ -5,8 +5,8 @@
 //! `routes!` calls, so they cannot diverge.
 //!
 //! Each request opens its own `Engine` (read-only) or `Collection` on a
-//! blocking thread: opening SQLite is cheap. Only the inventory endpoints
-//! write, and only to the collection database (D38).
+//! blocking thread: opening SQLite is cheap. Only the inventory and match
+//! endpoints write, and only to the collection database (D38).
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -21,8 +21,8 @@ use axum::routing::get;
 use axum::Router;
 use koechel_api::client::Client;
 use koechel_api::{
-    AlbumDetail, ArtistDetail, Coverage, ErrorBody, InventorySettings, ParkChange, ParkMark, ParkRequest, PerformanceDetail, Query, Results, ScanRequest,
-    ScanStatus, Suggestion, UnparkRequest, WorkDetail,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, PerformanceDetail, Query, Results, ScanRequest,
+    ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
 };
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
@@ -30,7 +30,9 @@ use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+use crate::candidates::MatchRunner;
 use crate::collection::{self, Collection, Scanner};
+use crate::mbdata;
 use crate::query::Engine;
 
 /// The databases to serve. Endpoints whose database is missing answer 503.
@@ -40,6 +42,8 @@ pub struct Databases {
     pub db: Option<PathBuf>,
     /// `collection.sqlite`; created when first used.
     pub collection: Option<PathBuf>,
+    /// MusicBrainz, for matching.
+    pub mb: Option<mbdata::Source>,
 }
 
 #[derive(Clone)]
@@ -47,6 +51,7 @@ struct App {
     db: Option<Arc<PathBuf>>,
     collection: Option<Arc<PathBuf>>,
     scanner: Option<Scanner>,
+    matcher: Option<MatchRunner>,
 }
 
 impl App {
@@ -55,7 +60,16 @@ impl App {
             db: dbs.db.clone().map(Arc::new),
             collection: dbs.collection.clone().map(Arc::new),
             scanner: dbs.collection.as_deref().map(Scanner::new),
+            matcher: dbs.collection.as_deref().zip(dbs.mb.as_ref()).map(|(c, mb)| MatchRunner::new(c, mb)),
         }
+    }
+
+    fn matcher(&self) -> std::result::Result<MatchRunner, ApiError> {
+        let missing = match self.collection {
+            Some(_) => ApiError(StatusCode::SERVICE_UNAVAILABLE, "the server has no MusicBrainz database".into()),
+            None => no_collection(),
+        };
+        self.matcher.clone().ok_or(missing)
     }
 
     fn scanner(&self) -> std::result::Result<Scanner, ApiError> {
@@ -455,6 +469,89 @@ async fn parked(State(app): State<App>) -> ApiResult<Vec<ParkMark>> {
     Ok(Json(with_collection(app, |c| c.park_marks()).await?))
 }
 
+/// Start matching the files of the inventory to releases.
+///
+/// It runs in the background and replaces all candidates at its end. Parked
+/// files are left out.
+#[utoipa::path(
+    post,
+    path = "/api/match",
+    responses(
+        (status = 202, description = "Started", body = MatchStatus),
+        (status = 409, description = "A match is running", body = ErrorBody),
+        (status = 503, description = "The server has no collection database or no MusicBrainz database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn start_match(State(app): State<App>) -> std::result::Result<(StatusCode, Json<MatchStatus>), ApiError> {
+    let runner = app.matcher()?;
+    if !runner.start() {
+        return Err(ApiError(StatusCode::CONFLICT, "a match is running".into()));
+    }
+    Ok((StatusCode::ACCEPTED, Json(runner.status())))
+}
+
+/// The progress or outcome of the match.
+#[utoipa::path(
+    get,
+    path = "/api/match",
+    responses(
+        (status = 200, body = MatchStatus),
+        (status = 503, description = "The server has no collection database or no MusicBrainz database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn match_status(State(app): State<App>) -> ApiResult<MatchStatus> {
+    Ok(Json(app.matcher()?.status()))
+}
+
+#[derive(serde::Deserialize)]
+struct CandidateParams {
+    tiers: Option<String>,
+    path: Option<String>,
+}
+
+/// The candidates found by the last match.
+///
+/// Candidates with files that are parked or gone are hidden. A file can be in
+/// several candidates.
+#[utoipa::path(
+    get,
+    path = "/api/candidates",
+    params(
+        ("tiers" = Option<String>, Query, description = "Only these tiers, e.g. `AB`"),
+        ("path" = Option<String>, Query, description = "Only those with a file in this directory, or with this file"),
+    ),
+    responses(
+        (status = 200, body = CandidateList),
+        (status = 400, description = "Unknown tier", body = ErrorBody),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn candidates(State(app): State<App>, UrlQuery(params): UrlQuery<CandidateParams>) -> ApiResult<CandidateList> {
+    let tier = |c: char| Tier::ALL.into_iter().find(|t| format!("{t:?}").starts_with(c));
+    let tiers: Option<Vec<Tier>> = params.tiers.unwrap_or_default().chars().map(tier).collect();
+    let tiers = tiers.ok_or_else(|| ApiError(StatusCode::BAD_REQUEST, "unknown tier".into()))?;
+    Ok(Json(with_collection(app, move |c| c.candidates(&tiers, params.path.as_deref())).await?))
+}
+
+/// A candidate with the releases that fit, and their files.
+#[utoipa::path(
+    get,
+    path = "/api/candidates/{id}",
+    params(("id" = i64, Path, description = "Candidate id, as listed")),
+    responses(
+        (status = 200, body = CandidateDetail),
+        (status = 404, description = "No such candidate, or it is hidden", body = ErrorBody),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn candidate(State(app): State<App>, UrlPath(id): UrlPath<i64>) -> ApiResult<CandidateDetail> {
+    found("candidate", &id.to_string(), with_collection(app, move |c| c.candidate(id)).await?)
+}
+
 /// The API's router and spec, from the same route list.
 fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
@@ -470,6 +567,9 @@ fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
         .routes(routes!(park))
         .routes(routes!(unpark))
         .routes(routes!(parked))
+        .routes(routes!(start_match, match_status))
+        .routes(routes!(candidates))
+        .routes(routes!(candidate))
         .split_for_parts()
 }
 

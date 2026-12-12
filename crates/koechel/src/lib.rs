@@ -1,9 +1,12 @@
 //! Köchel core: ingestion (fetch → snapshot → project) and the query engine.
 
+pub mod candidates;
 pub mod collection;
 pub mod fetch;
 pub mod grouping;
+pub mod matching;
 pub mod mb;
+pub mod mbdata;
 pub mod project;
 pub mod query;
 pub mod parking;

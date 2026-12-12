@@ -6,8 +6,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::{
-    AlbumDetail, ArtistDetail, Coverage, ErrorBody, InventorySettings, ParkChange, ParkMark, ParkRequest, PerformanceDetail, Pill, Query, Results,
-    ScanRequest, ScanStatus, Suggestion, UnparkRequest, WorkDetail,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, PerformanceDetail, Pill, Query, Results,
+    ScanRequest, ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
 };
 
 #[derive(Debug)]
@@ -112,6 +112,31 @@ impl Client {
     /// All marks of parking and unparking.
     pub fn parked(&self) -> Result<Vec<ParkMark>> {
         self.get("inventory/parked")
+    }
+
+    /// Start a match; status 409 if one is running.
+    pub fn start_match(&self) -> Result<MatchStatus> {
+        read(self.agent.post(self.url("match")).send_empty()?)
+    }
+
+    pub fn match_status(&self) -> Result<MatchStatus> {
+        self.get("match")
+    }
+
+    /// The candidates of these tiers (all if empty), of a directory or of all.
+    pub fn candidates(&self, tiers: &[Tier], path: Option<&str>) -> Result<CandidateList> {
+        let mut req = self.agent.get(self.url("candidates"));
+        if !tiers.is_empty() {
+            req = req.query("tiers", tiers.iter().map(|t| format!("{t:?}")).collect::<String>());
+        }
+        if let Some(path) = path {
+            req = req.query("path", path);
+        }
+        read(req.call()?)
+    }
+
+    pub fn candidate(&self, id: i64) -> Result<CandidateDetail> {
+        self.get(&format!("candidates/{id}"))
     }
 
     /// Display name of a pill's entity; `None` if there is no such entity.

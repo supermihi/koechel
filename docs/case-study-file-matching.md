@@ -39,3 +39,20 @@ Tags of one personal collection (25,018 audio files in 2,754 directories), check
 - The disc signal finds a medium, not yet a whole multi-disc release.
 - Not used: release and track IDs, durations, titles, AcoustID. So these are lower bounds.
 - 400 pop directories (4,575 files) have recordings on every file but match no release exactly. Cause not examined; near-complete matches are the obvious next signal.
+
+## What the rules of D50 recover
+
+Without children's records and audiobooks, 22,031 readable files; 750 candidates contain 10,846 of them (49%).
+
+| Tier | candidates | files (a file can be in several) |
+|---|---|---|
+| A | 61 of 80 named releases | 994 |
+| B | 151 | 3,583 |
+| C | 173 | 2,722 |
+| D | 365 | 4,331 |
+
+- Where disc and recording agree, durations differ by 0 s in the median, less than 1.4 s in 95% and 4.1 s in 98%. The tolerance hardly matters between 1 and 10 s. Of unrelated media with the same number of tracks, 0.2% fit at least 80% of a disc by ±3 s.
+- Discs confirmed (of one prototype, several editions included): 382 by recording IDs only, 453 with durations where these are missing, 569 also where they differ.
+- Release and track IDs never contradict each other. 143 files have several recordings after merging, 515 several disc IDs, 2 a recording that is not on their release.
+- Joining across directories but within a top-level one finds 208 more release groups with at least 5 tracks, joining across top-level ones 5 more.
+- Dropping what is part of a larger candidate concerns 151 sets of files, 37 of them a directory: mostly works within their CD, but also discs of the Bach edition within its volumes.
