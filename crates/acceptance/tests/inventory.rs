@@ -1,4 +1,4 @@
-//! INGEST-SCAN over HTTP: each test has its own collection database and a
+//! INGEST-SCAN and INGEST-PARK over HTTP: each test has its own collection database and a
 //! directory filled with the files of `testdata/audio`, whose tags are
 //! - `plain.flac`: none
 //! - `tagged.flac`: recording ID, CDDB disc ID
@@ -14,7 +14,9 @@ use std::time::Duration;
 use acceptance::workspace_root;
 use koechel::serve::{Databases, spawn};
 use koechel_api::client::{Client, Error};
-use koechel_api::{CoverageCounts, InventorySettings, ScanRequest, ScanStatus};
+use koechel_api::{
+    CoverageCounts, InventorySettings, ParkMark, ParkRequest, ScanRequest, ScanStatus, UnparkRequest,
+};
 
 struct Setup {
     dir: PathBuf,
@@ -28,7 +30,7 @@ impl Setup {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("music")).unwrap();
         let s = Self { client: serve(&dir), dir };
-        s.set(&["music"], &[]);
+        s.set(&["music"]);
         s
     }
 
@@ -36,9 +38,29 @@ impl Setup {
         self.dir.join(p).to_str().unwrap().to_string()
     }
 
-    fn set(&self, roots: &[&str], exclusions: &[&str]) {
-        let all = |ps: &[&str]| ps.iter().map(|p| self.path(p)).collect();
-        self.client.set_inventory_settings(&InventorySettings { roots: all(roots), exclusions: all(exclusions) }).unwrap();
+    fn set(&self, roots: &[&str]) {
+        let roots = roots.iter().map(|p| self.path(p)).collect();
+        self.client.set_inventory_settings(&InventorySettings { roots }).unwrap();
+    }
+
+    fn in_music(&self, paths: &[&str]) -> Vec<String> {
+        paths.iter().map(|p| self.path(&format!("music/{p}"))).collect()
+    }
+
+    /// Returns the number of marks below.
+    fn park(&self, paths: &[&str], clear_below: bool) -> u64 {
+        let r = ParkRequest { paths: self.in_music(paths), note: None, clear_below };
+        self.client.park(&r).unwrap().marks_below
+    }
+
+    fn unpark(&self, paths: &[&str], clear_below: bool) -> u64 {
+        self.client.unpark(&UnparkRequest { paths: self.in_music(paths), clear_below }).unwrap().marks_below
+    }
+
+    /// (parked, all)
+    fn parked_files(&self) -> (u64, u64) {
+        let t = self.total(None);
+        (t.parked, t.files)
     }
 
     /// Put a test file at `to`, relative to the root.
@@ -178,22 +200,80 @@ fn ingest_scan_reports_unreadable_files_and_goes_on() {
 }
 
 #[test]
-fn ingest_scan_leaves_out_excluded_directories() {
-    let s = Setup::new("excluded");
-    for to in ["a/1.flac", "b/2.flac", "bb/3.flac"] {
-        s.put("tagged.flac", to);
-    }
-    s.set(&["music"], &["music/b"]);
-    assert_eq!(s.scan().files, 2);
-    assert_eq!(s.total(None).files, 2);
-    // Known files are hidden, not forgotten.
-    s.set(&["music"], &[]);
+fn ingest_park_survives_scans_and_covers_later_files() {
+    let mut s = Setup::new("park");
+    s.put("tagged.flac", "a/1.flac");
+    s.put("tagged.flac", "ab/2.flac");
+    s.park(&["a"], false); // before the first scan
     s.scan();
-    s.set(&["music"], &["music/b"]);
-    assert_eq!(counts(&s.scan()), (0, 0, 0, 2));
-    assert_eq!(s.total(None).files, 2);
-    s.set(&["music"], &[]);
-    assert_eq!(s.total(None).files, 3);
+    s.put("plain.flac", "a/new/3.flac");
+    s.scan();
+    assert_eq!(s.parked_files(), (2, 3));
+    // The other counts are about what is not parked.
+    let t = s.total(None);
+    assert_eq!((t.recording_id, t.unidentified), (1, 0));
+    s.client = serve(&s.dir);
+    assert_eq!(s.parked_files(), (2, 3));
+    // Scanned all along, so no scan is needed now.
+    s.unpark(&["a"], false);
+    let t = s.total(None);
+    assert_eq!((t.files, t.parked, t.recording_id, t.unidentified), (3, 0, 2, 1));
+    assert_eq!(s.client.parked().unwrap(), []);
+}
+
+#[test]
+fn ingest_park_nearest_mark_counts() {
+    let s = Setup::new("park-nested");
+    for f in ["a/x/1.flac", "a/x/2.flac", "a/y/3.flac"] {
+        s.put("plain.flac", f);
+    }
+    s.scan();
+    s.park(&["a"], false);
+    s.unpark(&["a/x"], false);
+    assert_eq!(s.parked_files(), (1, 3));
+    s.park(&["a/x/1.flac"], false);
+    assert_eq!(s.parked_files(), (2, 3));
+    // The marks below stay, and are counted.
+    assert_eq!(s.park(&["a"], false), 2);
+    assert_eq!(s.parked_files(), (2, 3));
+    assert_eq!(s.park(&["a"], true), 0);
+    assert_eq!(s.parked_files(), (3, 3));
+    s.unpark(&["a/x"], false);
+    assert_eq!(s.unpark(&["a"], true), 0);
+    assert_eq!(s.parked_files(), (0, 3));
+    assert_eq!(s.client.parked().unwrap(), []);
+}
+
+#[test]
+fn ingest_park_outlives_the_file() {
+    let s = Setup::new("park-vanished");
+    s.put("plain.flac", "1.flac");
+    s.put("plain.flac", "other.flac"); // an empty root would look unmounted
+    s.scan();
+    let note = Some("bad rip".to_string());
+    let paths = vec![s.path("music/1.flac")];
+    s.client.park(&ParkRequest { paths: paths.clone(), note: note.clone(), clear_below: false }).unwrap();
+    fs::remove_file(s.dir.join("music/1.flac")).unwrap();
+    s.scan();
+    assert_eq!(s.client.parked().unwrap(), [ParkMark { path: paths[0].clone(), parked: true, note }]);
+    s.put("plain.flac", "1.flac");
+    s.scan();
+    assert_eq!(s.parked_files(), (1, 2));
+    fs::remove_file(s.dir.join("music/1.flac")).unwrap();
+    s.unpark(&["1.flac"], false);
+    assert_eq!(s.client.parked().unwrap(), []);
+}
+
+#[test]
+fn unfit_paths_are_not_parked() {
+    let s = Setup::new("park-unfit");
+    s.put("plain.flac", "a/1.flac");
+    let good = s.path("music/a");
+    for bad in [s.path("music/nowhere"), s.path("."), s.path("music/../music"), "music".to_string()] {
+        let r = s.client.park(&ParkRequest { paths: vec![good.clone(), bad.clone()], ..Default::default() });
+        assert!(matches!(r, Err(Error::Api { status: 400, .. })), "{bad}: {r:?}");
+    }
+    assert_eq!(s.client.parked().unwrap(), []);
 }
 
 #[test]
@@ -230,18 +310,12 @@ fn unfit_settings_are_rejected() {
     let s = Setup::new("settings");
     s.put("plain.flac", "a/1.flac");
     let before = s.client.inventory_settings().unwrap();
-    for (roots, exclusions) in [
-        (vec!["music", "music/a"], vec![]),
-        (vec!["music/a"], vec!["music"]),
-        (vec!["nowhere"], vec![]),
-        (vec!["music/a/1.flac"], vec![]),
-    ] {
-        let all = |ps: &[&str]| ps.iter().map(|p| s.path(p)).collect::<Vec<_>>();
-        let settings = InventorySettings { roots: all(&roots), exclusions: all(&exclusions) };
+    for roots in [vec!["music", "music/a"], vec!["nowhere"], vec!["music/a/1.flac"]] {
+        let settings = InventorySettings { roots: roots.iter().map(|p| s.path(p)).collect() };
         let r = s.client.set_inventory_settings(&settings);
         assert!(matches!(r, Err(Error::Api { status: 400, .. })), "{settings:?}: {r:?}");
     }
-    let relative = InventorySettings { roots: vec!["music".into()], exclusions: vec![] };
+    let relative = InventorySettings { roots: vec!["music".into()] };
     assert!(matches!(s.client.set_inventory_settings(&relative), Err(Error::Api { status: 400, .. })));
     assert_eq!(s.client.inventory_settings().unwrap(), before);
 }

@@ -16,7 +16,10 @@ use serde::Serialize;
 use koechel_api::client::Client;
 use crate::display::{by, names, title, track_ranges};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
-use koechel_api::{CoverageCounts, GroupKey, InventorySettings, Pill, Query, Row, ScanRequest};
+use koechel_api::{
+    CoverageCounts, GroupKey, InventorySettings, ParkChange, ParkMark, ParkRequest, Pill, Query, Row, ScanRequest,
+    UnparkRequest,
+};
 
 /// The options of every `kv` command.
 #[derive(Args)]
@@ -80,9 +83,6 @@ pub enum InventoryCommand {
     /// Show the directories to scan or, given any, replace them.
     Roots {
         roots: Vec<PathBuf>,
-        /// Directory to leave out; repeatable.
-        #[arg(long, requires = "roots")]
-        exclude: Vec<PathBuf>,
     },
     /// Scan the directories and wait for the end.
     Scan {
@@ -95,6 +95,27 @@ pub enum InventoryCommand {
     },
     /// How many files are identified, per subdirectory.
     Coverage { path: Option<PathBuf> },
+    /// Leave files or directories alone until they are unparked.
+    Park {
+        #[arg(required = true)]
+        paths: Vec<PathBuf>,
+        /// Why.
+        #[arg(long)]
+        note: Option<String>,
+        /// Also forget what was parked or unparked below the paths.
+        #[arg(long)]
+        all: bool,
+    },
+    /// Unpark files or directories, also inside a parked directory.
+    Unpark {
+        #[arg(required = true)]
+        paths: Vec<PathBuf>,
+        /// Also forget what was parked or unparked below the paths.
+        #[arg(long)]
+        all: bool,
+    },
+    /// What is parked.
+    Parked,
 }
 
 #[derive(Args)]
@@ -216,20 +237,42 @@ fn absolute(p: PathBuf) -> Result<String> {
     p.into_os_string().into_string().map_err(|p| anyhow::anyhow!("{}: not UTF-8", p.display()))
 }
 
+fn all(paths: Vec<PathBuf>) -> Result<Vec<String>> {
+    paths.into_iter().map(absolute).collect()
+}
+
+fn park_lines(done: &str, c: &ParkChange) -> Vec<String> {
+    let mut lines: Vec<String> = c.paths.iter().map(|p| format!("{done} {p}")).collect();
+    if c.marks_below > 0 {
+        lines.push(format!("{} marks below still apply (see `parked`, or repeat with --all)", c.marks_below));
+    }
+    lines
+}
+
 fn inventory(client: &Client, command: InventoryCommand, json: bool) -> Result<()> {
     match command {
-        InventoryCommand::Roots { roots, exclude } => {
-            let all = |ps: Vec<PathBuf>| ps.into_iter().map(absolute).collect::<Result<Vec<_>>>();
+        InventoryCommand::Roots { roots } => {
             let settings = match roots.is_empty() {
                 true => client.inventory_settings()?,
-                false => {
-                    client.set_inventory_settings(&InventorySettings { roots: all(roots)?, exclusions: all(exclude)? })?
-                }
+                false => client.set_inventory_settings(&InventorySettings { roots: all(roots)? })?,
             };
-            emit(json, &settings, |s| {
-                s.roots.iter().cloned().chain(s.exclusions.iter().map(|e| format!("except {e}"))).collect()
-            })
+            emit(json, &settings, |s| s.roots.clone())
         }
+        InventoryCommand::Park { paths, note, all: clear_below } => {
+            let change = client.park(&ParkRequest { paths: all(paths)?, note, clear_below })?;
+            emit(json, &change, |c| park_lines("parked", c))
+        }
+        InventoryCommand::Unpark { paths, all: clear_below } => {
+            let change = client.unpark(&UnparkRequest { paths: all(paths)?, clear_below })?;
+            emit(json, &change, |c| park_lines("unparked", c))
+        }
+        InventoryCommand::Parked => emit(json, &client.parked()?, |marks| {
+            let line = |m: &ParkMark| {
+                let note = m.note.as_ref().map_or(String::new(), |n| format!(" ({n})"));
+                format!("{} {}{note}", if m.parked { "  parked" } else { "unparked" }, m.path)
+            };
+            marks.iter().map(line).collect()
+        }),
         InventoryCommand::Scan { full, errors } => {
             let mut status = client.start_scan(&ScanRequest { full })?;
             while status.running {
@@ -261,13 +304,13 @@ fn inventory(client: &Client, command: InventoryCommand, json: bool) -> Result<(
                 let line = |counts: &CoverageCounts, name: &str| {
                     let c = counts;
                     format!(
-                        "{:>7} {:>8} {:>7} {:>10} {:>7} {:>6} {:>11} {:>9}  {name}",
-                        c.files, c.release_id, c.track_id, c.recording_id, c.disc_id, c.unidentified, c.unreadable, c.resolved
+                        "{:>7} {:>7} {:>8} {:>7} {:>10} {:>7} {:>6} {:>11} {:>9}  {name}",
+                        c.files, c.parked, c.release_id, c.track_id, c.recording_id, c.disc_id, c.unidentified, c.unreadable, c.resolved
                     )
                 };
                 let header = format!(
-                    "{:>7} {:>8} {:>7} {:>10} {:>7} {:>6} {:>11} {:>9}",
-                    "files", "release", "track", "recording", "disc", "none", "unreadable", "resolved"
+                    "{:>7} {:>7} {:>8} {:>7} {:>10} {:>7} {:>6} {:>11} {:>9}",
+                    "files", "parked", "release", "track", "recording", "disc", "none", "unreadable", "resolved"
                 );
                 let children = c.children.iter().map(|d| line(&d.counts, &d.path));
                 let total = line(&c.total, c.path.as_deref().unwrap_or("total"));

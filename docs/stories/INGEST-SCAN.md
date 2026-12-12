@@ -14,5 +14,4 @@ Decisions: [D38](../decisions/D38-ingestion-of-real-collections.md), [D49](../de
 
 - Scanning again finds added, changed and removed files. A file that was moved or retagged is still the same file and keeps its review decisions.
 - Audio files and their tags are never written to.
-- Directories can be excluded.
 - A file that cannot be read is reported and does not stop the scan.

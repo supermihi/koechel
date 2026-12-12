@@ -166,6 +166,105 @@
         }
       }
     },
+    "/api/inventory/park": {
+      "post": {
+        "summary": "Park files and directories.",
+        "description": "Nothing is proposed for parked files until they are unparked. The mark on a\ndirectory also applies to files that appear in it later. The mark nearest\nto a file counts: below a parked directory, something can be unparked, and\nvice versa. Parked files are still scanned.",
+        "operationId": "park",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParkChange"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Malformed request, or a path that does not fit; nothing is changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventory/parked": {
+      "get": {
+        "summary": "What is parked.",
+        "description": "All marks, including those that unpark a path in a parked directory.",
+        "operationId": "parked",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ParkMark"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/inventory/scan": {
       "get": {
         "summary": "The progress or outcome of the scan.",
@@ -333,6 +432,64 @@
           },
           "4XX": {
             "description": "Malformed request, or a path that does not fit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventory/unpark": {
+      "post": {
+        "summary": "Unpark files and directories.",
+        "description": "Takes effect at once, without a scan. Marks on what lies below stay unless\n`clear_below` is set.",
+        "operationId": "unpark",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnparkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParkChange"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Malformed request, or a path that does not fit; nothing is changed",
             "content": {
               "application/json": {
                 "schema": {
@@ -751,6 +908,7 @@
         "description": "How many files of a directory, including its subdirectories, carry which\nidentification. A file can carry several. IDs are checked for their form\nonly.",
         "required": [
           "files",
+          "parked",
           "release_id",
           "track_id",
           "recording_id",
@@ -768,6 +926,12 @@
           "files": {
             "type": "integer",
             "format": "int64",
+            "minimum": 0
+          },
+          "parked": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Parked files. The other counts leave them out.",
             "minimum": 0
           },
           "recording_id": {
@@ -973,13 +1137,6 @@
           "roots"
         ],
         "properties": {
-          "exclusions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Directories in the roots that are left out of scans and reports."
-          },
           "roots": {
             "type": "array",
             "items": {
@@ -1054,6 +1211,78 @@
             }
           }
         }
+      },
+      "ParkChange": {
+        "type": "object",
+        "required": [
+          "paths",
+          "marks_below"
+        ],
+        "properties": {
+          "marks_below": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of marks below them, which still apply there.",
+            "minimum": 0
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The paths, with symbolic links resolved."
+          }
+        }
+      },
+      "ParkMark": {
+        "type": "object",
+        "description": "A path that was parked, or unparked although it lies in a parked directory.",
+        "required": [
+          "path",
+          "parked"
+        ],
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parked": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      },
+      "ParkRequest": {
+        "type": "object",
+        "description": "Files and directories to park.",
+        "required": [
+          "paths"
+        ],
+        "properties": {
+          "clear_below": {
+            "type": "boolean",
+            "description": "Remove the marks on what lies below the paths."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why; replaces an earlier note."
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Absolute paths on the server, in the inventory's roots."
+          }
+        },
+        "additionalProperties": false
       },
       "PerformanceDetail": {
         "type": "object",
@@ -1491,6 +1720,27 @@
             "format": "int32"
           }
         }
+      },
+      "UnparkRequest": {
+        "type": "object",
+        "description": "Files and directories to unpark.",
+        "required": [
+          "paths"
+        ],
+        "properties": {
+          "clear_below": {
+            "type": "boolean",
+            "description": "Remove the marks on what lies below the paths."
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Absolute paths on the server, in the inventory's roots. They need not\nexist any more."
+          }
+        },
+        "additionalProperties": false
       },
       "WorkDetail": {
         "type": "object",

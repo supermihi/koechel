@@ -6,7 +6,7 @@ summary: Name a file or directory and review the releases it could belong to.
 missing:
 ---
 
-I name a file or a directory, e.g. a CD I just ripped. Köchel shows the releases it could belong to, with the evidence for each. I pick one (including the edition) and accept it, reject it, or set the files aside.
+I name a file or a directory, e.g. a CD I just ripped. Köchel shows the releases it could belong to, with the evidence for each. I pick one (including the edition) and accept it, reject it, or park the files ([INGEST-PARK](INGEST-PARK.md)).
 
 Decisions: [D38](../decisions/D38-ingestion-of-real-collections.md), [D43](../decisions/D43-matching-files-to-releases.md)
 

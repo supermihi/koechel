@@ -21,8 +21,8 @@ use axum::routing::get;
 use axum::Router;
 use koechel_api::client::Client;
 use koechel_api::{
-    AlbumDetail, ArtistDetail, Coverage, ErrorBody, InventorySettings, PerformanceDetail, Query, Results, ScanRequest,
-    ScanStatus, Suggestion, WorkDetail,
+    AlbumDetail, ArtistDetail, Coverage, ErrorBody, InventorySettings, ParkChange, ParkMark, ParkRequest, PerformanceDetail, Query, Results, ScanRequest,
+    ScanStatus, Suggestion, UnparkRequest, WorkDetail,
 };
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
@@ -389,6 +389,72 @@ async fn coverage(State(app): State<App>, UrlQuery(params): UrlQuery<CoveragePar
     })
 }
 
+/// Park files and directories.
+///
+/// Nothing is proposed for parked files until they are unparked. The mark on a
+/// directory also applies to files that appear in it later. The mark nearest
+/// to a file counts: below a parked directory, something can be unparked, and
+/// vice versa. Parked files are still scanned.
+#[utoipa::path(
+    post,
+    path = "/api/inventory/park",
+    request_body = ParkRequest,
+    responses(
+        (status = 200, body = ParkChange),
+        (status = "4XX", description = "Malformed request, or a path that does not fit; nothing is changed", body = ErrorBody),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn park(
+    State(app): State<App>,
+    body: std::result::Result<Json<ParkRequest>, JsonRejection>,
+) -> ApiResult<ParkChange> {
+    let Json(request) = body?;
+    let change = with_collection(app, move |c| c.park(&request)).await?;
+    change.map(Json).map_err(|e| ApiError(StatusCode::BAD_REQUEST, e))
+}
+
+/// Unpark files and directories.
+///
+/// Takes effect at once, without a scan. Marks on what lies below stay unless
+/// `clear_below` is set.
+#[utoipa::path(
+    post,
+    path = "/api/inventory/unpark",
+    request_body = UnparkRequest,
+    responses(
+        (status = 200, body = ParkChange),
+        (status = "4XX", description = "Malformed request, or a path that does not fit; nothing is changed", body = ErrorBody),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn unpark(
+    State(app): State<App>,
+    body: std::result::Result<Json<UnparkRequest>, JsonRejection>,
+) -> ApiResult<ParkChange> {
+    let Json(request) = body?;
+    let change = with_collection(app, move |c| c.unpark(&request)).await?;
+    change.map(Json).map_err(|e| ApiError(StatusCode::BAD_REQUEST, e))
+}
+
+/// What is parked.
+///
+/// All marks, including those that unpark a path in a parked directory.
+#[utoipa::path(
+    get,
+    path = "/api/inventory/parked",
+    responses(
+        (status = 200, body = Vec<ParkMark>),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn parked(State(app): State<App>) -> ApiResult<Vec<ParkMark>> {
+    Ok(Json(with_collection(app, |c| c.park_marks()).await?))
+}
+
 /// The API's router and spec, from the same route list.
 fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
@@ -401,6 +467,9 @@ fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
         .routes(routes!(inventory_settings, set_inventory_settings))
         .routes(routes!(start_scan, scan_status))
         .routes(routes!(coverage))
+        .routes(routes!(park))
+        .routes(routes!(unpark))
+        .routes(routes!(parked))
         .split_for_parts()
 }
 

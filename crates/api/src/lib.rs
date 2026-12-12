@@ -566,9 +566,52 @@ impl PerformanceRow {
 pub struct InventorySettings {
     /// The directories to scan. They must not contain each other.
     pub roots: Vec<String>,
-    /// Directories in the roots that are left out of scans and reports.
+}
+
+/// Files and directories to park.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ParkRequest {
+    /// Absolute paths on the server, in the inventory's roots.
+    pub paths: Vec<String>,
+    /// Why; replaces an earlier note.
     #[serde(default)]
-    pub exclusions: Vec<String>,
+    pub note: Option<String>,
+    /// Remove the marks on what lies below the paths.
+    #[serde(default)]
+    pub clear_below: bool,
+}
+
+/// Files and directories to unpark.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct UnparkRequest {
+    /// Absolute paths on the server, in the inventory's roots. They need not
+    /// exist any more.
+    pub paths: Vec<String>,
+    /// Remove the marks on what lies below the paths.
+    #[serde(default)]
+    pub clear_below: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ParkChange {
+    /// The paths, with symbolic links resolved.
+    pub paths: Vec<String>,
+    /// Number of marks below them, which still apply there.
+    pub marks_below: u64,
+}
+
+/// A path that was parked, or unparked although it lies in a parked directory.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ParkMark {
+    pub path: String,
+    pub parked: bool,
+    pub note: Option<String>,
 }
 
 /// What to scan.
@@ -617,6 +660,8 @@ pub struct ScanError {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CoverageCounts {
     pub files: u64,
+    /// Parked files. The other counts leave them out.
+    pub parked: u64,
     pub release_id: u64,
     pub track_id: u64,
     pub recording_id: u64,

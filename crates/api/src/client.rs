@@ -6,8 +6,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::{
-    AlbumDetail, ArtistDetail, Coverage, ErrorBody, InventorySettings, PerformanceDetail, Pill, Query, Results,
-    ScanRequest, ScanStatus, Suggestion, WorkDetail,
+    AlbumDetail, ArtistDetail, Coverage, ErrorBody, InventorySettings, ParkChange, ParkMark, ParkRequest, PerformanceDetail, Pill, Query, Results,
+    ScanRequest, ScanStatus, Suggestion, UnparkRequest, WorkDetail,
 };
 
 #[derive(Debug)]
@@ -99,6 +99,19 @@ impl Client {
             req = req.query("path", path);
         }
         read(req.call()?)
+    }
+
+    pub fn park(&self, request: &ParkRequest) -> Result<ParkChange> {
+        self.post("inventory/park", request)
+    }
+
+    pub fn unpark(&self, request: &UnparkRequest) -> Result<ParkChange> {
+        self.post("inventory/unpark", request)
+    }
+
+    /// All marks of parking and unparking.
+    pub fn parked(&self) -> Result<Vec<ParkMark>> {
+        self.get("inventory/parked")
     }
 
     /// Display name of a pill's entity; `None` if there is no such entity.

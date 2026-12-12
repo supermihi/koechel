@@ -14,19 +14,19 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, 
 use crate::tags;
 
 /// Applied in order; `user_version` counts those that were. Append only.
-const MIGRATIONS: [&str; 1] = [include_str!("collection.sql")];
+const MIGRATIONS: [&str; 2] = [include_str!("collection.sql"), include_str!("collection-2.sql")];
 
 /// Files per transaction: what an interrupted scan loses at most.
 const BATCH: usize = 200;
 
 /// A transaction that will write. It takes the lock at once, waiting for it if
 /// necessary: upgrading from a read fails if another connection has written.
-fn write(conn: &mut Connection) -> rusqlite::Result<Transaction<'_>> {
+pub(crate) fn write(conn: &mut Connection) -> rusqlite::Result<Transaction<'_>> {
     conn.transaction_with_behavior(TransactionBehavior::Immediate)
 }
 
 pub struct Collection {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
 impl Collection {
@@ -54,23 +54,17 @@ impl Collection {
         Ok(Self { conn })
     }
 
-    fn paths(&self, table: &str) -> Result<Vec<String>> {
-        let mut stmt = self.conn.prepare(&format!("SELECT path FROM {table} ORDER BY path"))?;
-        Ok(stmt.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
-    }
-
     pub fn settings(&self) -> Result<InventorySettings> {
-        Ok(InventorySettings { roots: self.paths("root")?, exclusions: self.paths("exclusion")? })
+        let mut stmt = self.conn.prepare("SELECT path FROM root ORDER BY path")?;
+        Ok(InventorySettings { roots: stmt.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()? })
     }
 
     /// Replace the settings by those [`canonical`] made of the user's.
     pub fn set_settings(&mut self, s: &InventorySettings) -> Result<()> {
         let tx = write(&mut self.conn)?;
-        for (table, paths) in [("root", &s.roots), ("exclusion", &s.exclusions)] {
-            tx.execute(&format!("DELETE FROM {table}"), [])?;
-            for p in paths {
-                tx.execute(&format!("INSERT INTO {table} (path) VALUES (?1)"), [p])?;
-            }
+        tx.execute("DELETE FROM root", [])?;
+        for p in &s.roots {
+            tx.execute("INSERT INTO root (path) VALUES (?1)", [p])?;
         }
         Ok(tx.commit()?)
     }
@@ -91,6 +85,7 @@ impl Collection {
     /// not a directory of the inventory.
     pub fn coverage(&self, path: Option<&str>) -> Result<Option<Coverage>> {
         let s = self.settings()?;
+        let marks = self.marks()?;
         // Without `.` and superfluous slashes, as in the database.
         let path: Option<String> = path.map(|p| Path::new(p).components().collect::<PathBuf>().to_string_lossy().into_owned());
         let path = path.as_deref();
@@ -129,9 +124,14 @@ impl Collection {
                 }
             };
             let [release, track, recording, disc] = ids.get(&id).copied().unwrap_or_default();
+            let parked = marks.parked(&file);
             let child = child.map(|c| children.entry(c).or_default());
             for c in [Some(&mut total), child].into_iter().flatten() {
                 c.files += 1;
+                if parked {
+                    c.parked += 1;
+                    continue;
+                }
                 c.release_id += u64::from(release);
                 c.track_id += u64::from(track);
                 c.recording_id += u64::from(recording);
@@ -152,12 +152,12 @@ impl Collection {
 }
 
 /// Whether `path` is `dir` or lies in it.
-fn within(path: &str, dir: &str) -> bool {
+pub(crate) fn within(path: &str, dir: &str) -> bool {
     Path::new(path).starts_with(dir)
 }
 
 fn in_scope(s: &InventorySettings, path: &str) -> bool {
-    s.roots.iter().any(|r| within(path, r)) && !s.exclusions.iter().any(|e| within(path, e))
+    s.roots.iter().any(|r| within(path, r))
 }
 
 /// The settings with canonical paths, or what is wrong with them.
@@ -178,14 +178,11 @@ pub fn canonical(s: &InventorySettings) -> std::result::Result<InventorySettings
         v.dedup();
         Ok(v)
     };
-    let s = InventorySettings { roots: all(&s.roots)?, exclusions: all(&s.exclusions)? };
+    let s = InventorySettings { roots: all(&s.roots)? };
     for a in &s.roots {
         if let Some(b) = s.roots.iter().find(|b| a != *b && within(a, b)) {
             return Err(format!("{a} lies in another root, {b}"));
         }
-    }
-    if let Some(e) = s.exclusions.iter().find(|e| !s.roots.iter().any(|r| within(e, r))) {
-        return Err(format!("{e} does not lie in a root"));
     }
     Ok(s)
 }
@@ -331,7 +328,7 @@ impl Scanner {
         ensure!(!empty || known.values().all(|k| k.missing), "empty although it has known files; is it mounted?");
 
         let mut walk = Walk::default();
-        walk.dir(Path::new(root), settings);
+        walk.dir(Path::new(root));
         self.update(|s| {
             s.files += walk.files.len() as u64;
             s.errors.append(&mut walk.errors.clone());
@@ -389,22 +386,19 @@ struct Walk {
 }
 
 impl Walk {
-    fn dir(&mut self, dir: &Path, s: &InventorySettings) {
-        if s.exclusions.iter().any(|e| Path::new(e) == dir) {
-            return;
-        }
-        if let Err(e) = self.entries(dir, s) {
+    fn dir(&mut self, dir: &Path) {
+        if let Err(e) = self.entries(dir) {
             self.errors.push(ScanError { path: dir.to_string_lossy().into_owned(), message: e.to_string() });
         }
     }
 
-    fn entries(&mut self, dir: &Path, s: &InventorySettings) -> std::io::Result<()> {
+    fn entries(&mut self, dir: &Path) -> std::io::Result<()> {
         let mut entries = std::fs::read_dir(dir)?.collect::<std::io::Result<Vec<_>>>()?;
         entries.sort_by_key(|e| e.file_name());
         for e in entries {
             let (ty, path) = (e.file_type()?, e.path());
             if ty.is_dir() {
-                self.dir(&path, s);
+                self.dir(&path);
             } else if ty.is_file() && tags::is_audio(&path) {
                 self.files.push(path);
             }
@@ -495,7 +489,7 @@ impl Read {
     }
 }
 
-fn unix_ns(t: SystemTime) -> i64 {
+pub(crate) fn unix_ns(t: SystemTime) -> i64 {
     t.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos() as i64)
 }
 

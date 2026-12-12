@@ -13,7 +13,7 @@ Owned releases + MB mirror → **fetch** → snapshot (raw JSON, one file per en
 
 Only fetch needs the mirror (D3). It includes owned releases, their recordings, linked works with all `parts` ancestors, and all referenced artists with aliases and band memberships; other relationships stay references (D5). All model logic is in project.
 
-Independent of that, **scan** records the user's audio files and their tags in the durable `collection.sqlite` (D38, D49): table definitions in `collection.sql`, scan and coverage report in `collection.rs`, tag reading in `tags.rs`. It needs neither MB nor `kv.sqlite`.
+Independent of that, **scan** records the user's audio files and their tags in the durable `collection.sqlite` (D38, D49): table definitions in `collection.sql`, scan and coverage report in `collection.rs`, tag reading in `tags.rs`. Parked paths (D51, `parking.rs`) are scanned like all others. Scanning needs neither MB nor `kv.sqlite`.
 
 ## Crates
 
