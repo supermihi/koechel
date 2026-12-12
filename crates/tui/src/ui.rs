@@ -181,7 +181,21 @@ fn outline_line(line: &outline::Line, open: bool, details: bool, pills: &[Pill],
             return Line::from(dim(label + &rule));
         }
         Item::Group(h) => (details || (open && !h.contents().nodes.is_empty()), group_spans(h, &known)),
-        Item::Result(r) => (details, row_spans(&r.row, &known)),
+        Item::Result(r) => {
+            let row = row_spans(&r.row, &known);
+            match &line.heading {
+                // The heading in place of the kind tag and what is known.
+                Some(h) => {
+                    let mut s = group_spans(h, &line.known_outside(pills));
+                    if row.len() > 1 {
+                        s.push(sep());
+                        s.extend(row.into_iter().skip(1));
+                    }
+                    (details, s)
+                }
+                None => (details, row),
+            }
+        }
     };
     let marker = match (line.indirect(), is_open) {
         (false, false) => "▸ ",
@@ -249,10 +263,9 @@ fn row_spans(row: &Row, known: &Known) -> Vec<Span<'static>> {
                 parts.push(vec![Span::raw(names(&shown.performers, " / "))]);
             }
             if shown.side > 0 {
-                let side = dim(format!(" +{}", shown.side));
                 match parts.last_mut() {
-                    Some(last) => last.push(side),
-                    None => parts.push(vec![side]),
+                    Some(last) => last.push(dim(format!(" +{}", shown.side))),
+                    None => parts.push(vec![dim(format!("+{}", shown.side))]),
                 }
             }
             if let Some(y) = shown.year {

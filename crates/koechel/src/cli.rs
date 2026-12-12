@@ -15,7 +15,7 @@ use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 
 use koechel_api::client::Client;
-use koechel_api::outline::{Item, Known, Line};
+use koechel_api::outline::{Header, Item, Known, Line};
 use koechel_api::{GroupKey, Pill, Query, Row, names};
 
 #[derive(Parser)]
@@ -129,7 +129,7 @@ pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Resul
             let results = connect()?.results(&query)?;
             emit(cli.json, &results, |results| {
                 let mut n = 0;
-                let lines = results.outline(&query.grouping, |_| true);
+                let lines = results.outline(&query.grouping, &query.pills, |_| true);
                 let mut out: Vec<String> = lines
                     .iter()
                     .map(|l| {
@@ -196,22 +196,25 @@ fn outline_line(l: &Line) -> String {
         Item::Divider(_) => String::new(),
         Item::Result(r) => {
             let via = l.via().map_or(String::new(), |v| format!(" — {v}"));
-            format!("{}{via}", row_line(&r.row))
+            let heading = l.heading.as_ref().map_or(String::new(), |h| format!("{} ⇒ ", header_line(h)));
+            format!("{heading}{}{via}", row_line(&r.row))
         }
-        Item::Group(h) => {
-            let steps = h.shown(&Known::default()).into_iter().map(|s| {
-                let parts = [s.name, s.by, s.year.map(|y| y.to_string()).unwrap_or_default()];
-                parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" — ")
-            });
-            let mut parts = vec![steps.collect::<Vec<_>>().join(" › "), h.note()];
-            if h.indirect() {
-                parts.push("indirect".into());
-            }
-            parts.retain(|p| !p.is_empty());
-            let pills = h.entities().map(|e| e.pill().to_string()).collect::<Vec<_>>().join(" ");
-            format!("{}  [{pills}]", parts.join(" — "))
-        }
+        Item::Group(h) => header_line(h),
     }
+}
+
+fn header_line(h: &Header) -> String {
+    let steps = h.shown(&Known::default()).into_iter().map(|s| {
+        let parts = [s.name, s.by, s.year.map(|y| y.to_string()).unwrap_or_default()];
+        parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" — ")
+    });
+    let mut parts = vec![steps.collect::<Vec<_>>().join(" › "), h.note()];
+    if h.indirect() {
+        parts.push("indirect".into());
+    }
+    parts.retain(|p| !p.is_empty());
+    let pills = h.entities().map(|e| e.pill().to_string()).collect::<Vec<_>>().join(" ");
+    format!("{}  [{pills}]", parts.join(" — "))
 }
 
 fn row_line(r: &Row) -> String {

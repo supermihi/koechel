@@ -361,8 +361,8 @@ fn indirect_results_name_the_album_and_can_all_be_hidden() {
     assert!(s.contains("contains 1 of 17") && s.contains("via album"), "a single group is open:\n{s}");
 }
 
-/// GROUP-LEAN: a narrow search under many keys is one header and its row,
-/// and says each name once.
+/// GROUP-LEAN: a narrow search under many keys is one line, the header with
+/// its only performance, and says each name once.
 #[test]
 fn group_lean_by_keyboard() {
     let mut app = app();
@@ -370,7 +370,7 @@ fn group_lean_by_keyboard() {
     group_by(&mut app, "awc");
     assert_eq!(app.grouping, [GroupKey::Album, GroupKey::Work, GroupKey::Composer]);
     let s = screen(&app);
-    assert_eq!(app.lines.len(), 2, "one header, open, and one row:\n{s}");
+    assert_eq!(app.lines.len(), 1, "one header with its row:\n{s}");
     for name in ["Abbey Road", "The Beatles", "Silver Hammer", "John Lennon", "1969"] {
         assert_eq!(s.matches(name).count(), 1, "{name} once:\n{s}");
     }

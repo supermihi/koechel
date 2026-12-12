@@ -113,7 +113,7 @@ impl Session {
 
     fn refresh(&mut self) -> Result<()> {
         self.results = self.client.results(&self.query())?;
-        let lines = self.results.outline(&self.grouping, |_| true);
+        let lines = self.results.outline(&self.grouping, &self.query().pills, |_| true);
         self.lines = lines.into_iter().filter(|l| l.entity().is_some()).collect();
         Ok(())
     }
@@ -251,7 +251,7 @@ impl Session {
             println!("{}", c.dim("  (no results)"));
         }
         let mut n = 0;
-        for line in self.results.outline(&self.grouping, |_| true) {
+        for line in self.results.outline(&self.grouping, &pills, |_| true) {
             if n == max {
                 break;
             }
@@ -262,7 +262,13 @@ impl Session {
                     continue;
                 }
                 Item::Group(h) => self.header(h, &line.known(&pills)),
-                Item::Result(r) => self.row(&line, &r.row, &line.known(&pills)),
+                Item::Result(r) => {
+                    let row = self.row(&line, &r.row, &line.known(&pills));
+                    match &line.heading {
+                        Some(h) => format!("{} — {row}", self.header(h, &line.known_outside(&pills))),
+                        None => row,
+                    }
+                }
             };
             n += 1;
             let via = line.via().map_or(String::new(), |v| format!(" — {}", c.yellow(&v)));

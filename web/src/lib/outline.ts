@@ -2,7 +2,8 @@
 // without a key. A port of crates/api/src/outline.rs: a line says only what
 // the pills and its enclosing headers do not (D48); sibling groups with the
 // same contents share a header, and so does a chain of groups each with a
-// single group inside.
+// single group inside. A single result that would say nothing beyond its
+// length shares the header too: the line is the result's, headed by the groups.
 import { composers, count, entityPill, names, performers, pillKey, sidePerformers } from "./display.ts";
 import type { AlbumRow, ArtistRef, Entity, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row } from "./types.ts";
 
@@ -32,8 +33,11 @@ export interface Line {
   parent: string | null;
   /** The number of enclosing headers. */
   depth: number;
-  /** The keys of the enclosing groups. */
+  /** The keys of the enclosing groups, the heading's included. */
   within: Entity[];
+  /** For a result, the groups whose only content it is, shown in its place
+   * when it would say nothing else. */
+  heading: Header | null;
 }
 
 /** The innermost group: its nodes are the header's members. */
@@ -67,8 +71,9 @@ export function lineEntity(l: Line): string | null {
 }
 
 /** Whether the line stands for the entity `kind:id`; a header stands for
- * all its keys. */
+ * all its keys, and so does a result for its heading's. */
 export function lineIs(l: Line, entity: string): boolean {
+  if (l.heading && entities(l.heading).some((e) => pillKey(entityPill(e)) === entity)) return true;
   switch (l.item.type) {
     case "divider":
       return false;
@@ -197,9 +202,20 @@ export interface Credits {
   year: number | null;
 }
 
+/** Whether a row would show only its length and side performers. */
+export function saysNothing(c: Credits): boolean {
+  return !c.title && c.composers.length === 0 && c.performers.length === 0 && c.year === null;
+}
+
 /** What the line need not repeat: `pills` and the enclosing groups. */
 export function known(l: Line, pills: Pill[]): Known {
   return new Known(pills, l.within);
+}
+
+/** What its heading need not repeat: `known` without the heading. */
+export function knownOutside(l: Line, pills: Pill[]): Known {
+  const n = l.heading ? entities(l.heading).length : 0;
+  return new Known(pills, l.within.slice(0, l.within.length - n));
 }
 
 /** A step of a header as shown: its keys' names, what tells them apart (a
@@ -293,16 +309,17 @@ export function headerCount(h: Header): Count | null {
 }
 
 /** The lines of the tree, as grouped by `keys` (those of the query), with the
- * contents of the headers whose path is `open`. */
-export function outline(results: Results, keys: GroupKey[], open: (path: string) => boolean): Line[] {
+ * contents of the headers whose path is `open`; `pills` are known. */
+export function outline(results: Results, keys: GroupKey[], pills: Pill[], open: (path: string) => boolean): Line[] {
   const out: Line[] = [];
-  level(results.nodes, keys, [], null, open, out);
+  level(results.nodes, keys, pills, [], null, open, out);
   return out;
 }
 
 function level(
   nodes: Node[],
   keys: GroupKey[],
+  pills: Pill[],
   within: Entity[],
   parent: { path: string; depth: number } | null,
   open: (path: string) => boolean,
@@ -314,6 +331,7 @@ function level(
     parent: parent?.path ?? null,
     depth: parent === null ? 0 : parent.depth + 1,
     within,
+    heading: null,
   });
   let rest = keys;
   for (const entry of merged(nodes)) {
@@ -336,13 +354,30 @@ function level(
         steps.push(only.step);
       }
       const header: Header = { steps };
-      const l = line({ type: "group", header }, steps.map(stepId).join(" › "));
+      const id = steps.map(stepId).join(" › ");
+      const members = contents(header).nodes;
+      const inside = [...within, ...entities(header)];
+      const result = lone(members, pills, inside);
+      if (result) {
+        out.push({ ...line({ type: "result", result }, id), within: inside, heading: header });
+        continue;
+      }
+      const l = line({ type: "group", header }, id);
       out.push(l);
-      if (open(l.path)) level(contents(header).nodes, inner, [...within, ...entities(header)], l, open, out);
+      if (open(l.path)) level(members, inner, pills, inside, l, open, out);
     } else {
       out.push(line({ type: "result", result: entry.result }, rowKey(entry.result.row)));
     }
   }
+}
+
+/** The only result among `nodes` if, under `within`, its row would say
+ * nothing but its length and side performers. Only direct ones: "via album"
+ * is something to say. */
+function lone(nodes: Node[], pills: Pill[], within: Entity[]): ResultNode | null {
+  const only = nodes.length === 1 ? nodes[0]! : null;
+  if (only?.type !== "result" || only.row.type !== "performance" || only.via.length > 0) return null;
+  return saysNothing(new Known(pills, within).credits(only.row)) ? only : null;
 }
 
 /** `keys` after `key`, the key of a group among them. */
@@ -421,6 +456,6 @@ export function summary(results: Results, keys: GroupKey[]): Count[] {
 
 /** The number of distinct indirect albums and performances shown. */
 export function indirectCount(results: Results): number {
-  const lines = outline(results, [], () => true);
+  const lines = outline(results, [], [], () => true);
   return new Set(lines.filter(isIndirect).map(lineEntity)).size;
 }

@@ -2,7 +2,8 @@
 //! dividers before the results without a key. A line says only what the
 //! pills and its enclosing headers do not (D48): sibling groups with the same
 //! contents share a header, and so does a chain of groups each with a single
-//! group inside.
+//! group inside. A single result that would say nothing beyond its length
+//! shares the header too: the line is the result's, headed by the groups.
 
 use std::collections::{BTreeSet, HashSet};
 
@@ -241,6 +242,13 @@ pub struct Credits<'a> {
     pub year: Option<i32>,
 }
 
+impl Credits<'_> {
+    /// Whether the row would show only its length and side performers.
+    pub fn says_nothing(&self) -> bool {
+        !self.title && self.composers.is_empty() && self.performers.is_empty() && self.year.is_none()
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Line {
     pub item: Item,
@@ -250,8 +258,11 @@ pub struct Line {
     pub parent: Option<String>,
     /// The number of enclosing headers.
     pub depth: usize,
-    /// The keys of the enclosing groups.
+    /// The keys of the enclosing groups, the heading's included.
     pub within: Vec<Entity>,
+    /// For a result, the groups whose only content it is, shown in its
+    /// place when it would say nothing else.
+    pub heading: Option<Header>,
 }
 
 impl Line {
@@ -266,13 +277,15 @@ impl Line {
     }
 
     /// Whether the line stands for the entity `kind:id`; a header stands
-    /// for all its keys.
+    /// for all its keys, and so does a result for its heading's.
     pub fn is(&self, entity: &str) -> bool {
-        match &self.item {
-            Item::Divider(_) => false,
-            Item::Group(h) => h.entities().any(|e| e.pill().to_string() == entity),
-            Item::Result(r) => row_key(&r.row) == entity,
-        }
+        let heading = self.heading.as_ref().is_some_and(|h| h.entities().any(|e| e.pill().to_string() == entity));
+        heading
+            || match &self.item {
+                Item::Divider(_) => false,
+                Item::Group(h) => h.entities().any(|e| e.pill().to_string() == entity),
+                Item::Result(r) => row_key(&r.row) == entity,
+            }
     }
 
     pub fn indirect(&self) -> bool {
@@ -286,6 +299,12 @@ impl Line {
     /// What the line need not repeat: `pills` and the enclosing groups.
     pub fn known(&self, pills: &[Pill]) -> Known {
         Known::new(pills, &self.within)
+    }
+
+    /// What its heading need not repeat: `known` without the heading.
+    pub fn known_outside(&self, pills: &[Pill]) -> Known {
+        let n = self.heading.as_ref().map_or(0, |h| h.entities().count());
+        Known::new(pills, &self.within[..self.within.len() - n])
     }
 
     /// Whether an enclosing group is an album, or the album `id`.
@@ -357,10 +376,10 @@ pub fn count(n: usize, noun: &str) -> String {
 
 impl Results {
     /// The lines of the tree, as grouped by `keys` (those of the query), with
-    /// the contents of the groups whose path is `open`.
-    pub fn outline(&self, keys: &[GroupKey], open: impl Fn(&str) -> bool) -> Vec<Line> {
+    /// the contents of the groups whose path is `open`; `pills` are known.
+    pub fn outline(&self, keys: &[GroupKey], pills: &[Pill], open: impl Fn(&str) -> bool) -> Vec<Line> {
         let mut out = vec![];
-        level(&self.nodes, keys, &[], None, &open, &mut out);
+        level(&self.nodes, keys, pills, &[], None, &open, &mut out);
         out
     }
 
@@ -388,7 +407,7 @@ impl Results {
 
     /// The number of distinct indirect albums and performances shown.
     pub fn indirect(&self) -> usize {
-        let lines = self.outline(&[], |_| true);
+        let lines = self.outline(&[], &[], |_| true);
         lines.iter().filter(|l| l.indirect()).filter_map(Line::entity).collect::<HashSet<_>>().len()
     }
 }
@@ -396,6 +415,7 @@ impl Results {
 fn level(
     nodes: &[Node],
     keys: &[GroupKey],
+    pills: &[Pill],
     within: &[Entity],
     parent: Option<(&str, usize)>,
     open: &impl Fn(&str) -> bool,
@@ -407,6 +427,7 @@ fn level(
         parent: parent.map(|(p, _)| p.to_string()),
         depth: parent.map_or(0, |(_, d)| d + 1),
         within: within.to_vec(),
+        heading: None,
     };
     let mut keys = keys;
     for entry in merged(nodes) {
@@ -437,16 +458,32 @@ fn level(
                 let id = header.steps.iter().map(step_id).collect::<Vec<_>>().join(" › ");
                 let contents: Vec<Node> = header.contents().nodes.clone();
                 let within = [within, &header.entities().cloned().collect::<Vec<_>>()].concat();
+                if let Some(r) = lone(&contents, pills, &within) {
+                    let mut l = line(Item::Result(r), id);
+                    l.within = within;
+                    l.heading = Some(header);
+                    out.push(l);
+                    continue;
+                }
                 let l = line(Item::Group(header), id);
                 let (path, depth) = (l.path.clone(), l.depth);
                 out.push(l);
                 if open(&path) {
-                    level(&contents, inner, &within, Some((&path, depth)), open, out);
+                    level(&contents, inner, pills, &within, Some((&path, depth)), open, out);
                 }
             }
             Entry::Result(r) => out.push(line(Item::Result(r.clone()), row_key(&r.row))),
         }
     }
+}
+
+/// The only result among `nodes` if, under `within`, its row would say
+/// nothing but its length and side performers. Only direct ones: "via
+/// album" is something to say.
+fn lone(nodes: &[Node], pills: &[Pill], within: &[Entity]) -> Option<ResultNode> {
+    let [Node::Result(r)] = nodes else { return None };
+    let Row::Performance(p) = &r.row else { return None };
+    (r.via.is_empty() && Known::new(pills, within).credits(p).says_nothing()).then(|| r.clone())
 }
 
 /// `keys` after `key`, the key of a group among them.
@@ -544,16 +581,16 @@ mod tests {
     const MAXWELL: &[(&str, Role)] = &[("Beatles", Role::Credited), ("Lennon", Role::Composer), ("McCartney", Role::Composer)];
 
     fn lines(nodes: Vec<Node>, keys: &[GroupKey]) -> Vec<Line> {
-        Results { nodes, hidden: 0 }.outline(keys, |_| true)
+        Results { nodes, hidden: 0 }.outline(keys, &[], |_| true)
     }
 
     #[test]
     fn identical_artist_siblings_share_a_step_and_a_single_child_shares_the_header() {
         use GroupKey::*;
-        let composer = |n| by(Composer, n, vec![perf("p", MAXWELL)]);
+        let composer = |n| by(Composer, n, vec![perf("p", MAXWELL), perf("q", MAXWELL)]);
         let tree = vec![album(vec![work(vec![composer("Lennon"), composer("McCartney")])])];
         let lines = lines(tree, &[Album, Work, Composer]);
-        assert_eq!(lines.len(), 2, "one header, one row: {lines:#?}");
+        assert_eq!(lines.len(), 3, "one header, two rows: {lines:#?}");
         let Item::Group(h) = &lines[0].item else { panic!() };
         assert_eq!(h.steps.iter().map(|s| s.groups.len()).collect::<Vec<_>>(), [1, 1, 2]);
         assert_eq!(lines[1].depth, 1);
@@ -609,13 +646,26 @@ mod tests {
     }
 
     #[test]
-    fn under_its_work_and_album_a_row_names_nothing() {
+    fn a_lone_row_that_would_say_nothing_shares_the_header() {
         use GroupKey::*;
-        let lines = lines(vec![album(vec![work(vec![perf("a", MAXWELL)])])], &[Album, Work]);
-        assert_eq!(lines.len(), 2);
-        let Item::Result(r) = &lines[1].item else { panic!() };
+        let side = [MAXWELL, &[("Martin", Role::Side)]].concat();
+        let lines = lines(vec![work(vec![album(vec![by(Composer, "Lennon", vec![perf("a", &side)]), by(Composer, "McCartney", vec![perf("a", &side)])])])], &[Work, Album, Composer]);
+        assert_eq!(lines.len(), 1, "{lines:#?}");
+        let Item::Result(r) = &lines[0].item else { panic!() };
         let Row::Performance(p) = &r.row else { panic!() };
-        let c = lines[1].known(&[]).credits(p);
-        assert!(!c.title && c.performers.is_empty() && c.composers.is_empty() && c.year.is_none(), "{c:?}");
+        let h = lines[0].heading.as_ref().expect("a heading");
+        assert_eq!(h.steps.len(), 3);
+        assert_eq!(lines[0].known(&[]).credits(p).side, 1);
+        assert_eq!(lines[0].entity().as_deref(), Some("performance:a"));
+        assert!(lines[0].is("album:abbey"));
+    }
+
+    #[test]
+    fn a_lone_row_that_says_something_stays() {
+        use GroupKey::*;
+        // Under its work alone, the row names the Beatles.
+        let lines = lines(vec![work(vec![perf("a", MAXWELL)])], &[Work]);
+        assert_eq!(lines.len(), 2);
+        assert!(lines[1].heading.is_none());
     }
 }

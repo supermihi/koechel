@@ -2,7 +2,9 @@
      (ui.md). A line says only what the pills and enclosing headers do not
      (D48); a header may stand for several steps, "Abbey Road › Maxwell's
      Silver Hammer", and for several artists in one step; each step has the
-     icon of its kind, the first in the icon column. The marker opens
+     icon of its kind, the first in the icon column. A row that would say
+     nothing beyond its length shows the header it is alone in instead. The
+     marker opens
      a group, or shows a row's details; an album header has a separate
      tracklist action (D46). The marker is a chevron that turns down when
      open. Indirect lines are dimmed and italic. A performance row has two lines, composer and work over
@@ -17,9 +19,12 @@
     headerCount,
     isIndirect,
     known,
+    knownOutside,
     shown,
     via,
     withinKind,
+    type Header,
+    type Known,
     type Line,
   } from "../lib/outline.ts";
   import { AppState } from "../lib/state.svelte.ts";
@@ -32,6 +37,8 @@
 
   const indirect = $derived(isIndirect(line));
   const knows = $derived(known(line, app.pills));
+  /** The header shown: a group's, or a row's heading. */
+  const header = $derived(line.item.type === "group" ? line.item.header : line.heading);
   const hasMembers = $derived(AppState.hasMembers(line));
   const details = $derived(app.detailsOf(line));
   const open = $derived(hasMembers ? app.isOpen(line.path) : details !== undefined);
@@ -80,43 +87,21 @@
     >
     <span class="flex h-6 shrink-0 items-center not-italic {indirect ? 'opacity-60' : ''}">
       <KindTag
-        kind={line.item.type === "group" ? shown(line.item.header, knows)[0]!.step.groups[0]!.key.type : line.item.result.row.type}
+        kind={header
+          ? shown(header, line.heading ? knownOutside(line, app.pills) : knows)[0]!.step.groups[0]!.key.type
+          : line.item.type === "result"
+            ? line.item.result.row.type
+            : "album"}
       />
     </span>
 
     <div class="min-w-0 flex-1 space-y-0.5 leading-6">
-      {#if line.item.type === "group"}
+      {#if line.heading && line.item.type === "result" && line.item.result.row.type === "performance"}
+        {@const side = knows.credits(line.item.result.row).side}
+        {@render steps(line.heading, knownOutside(line, app.pills), side, false)}
+      {:else if line.item.type === "group"}
         {@const h = line.item.header}
-        {@const album = headerAlbum(h)}
-        {@const steps = shown(h, knows)}
-        {@const note = headerCount(h)}
-        <!-- A lone album's artist credit is its second line, as on an album row. -->
-        {@const credit = steps.length === 1 && album ? steps[0]!.by : ""}
-        <div class="flex flex-wrap items-center gap-x-2">
-          {#each steps as s, i}
-            {#if i > 0}<span class="text-faint">›</span><KindTag kind={s.step.groups[0]!.key.type} />{/if}
-            <span class="font-semibold">{s.name}</span>
-            {#if s.by && !credit}<span class="text-muted">{s.by}</span>{/if}
-            {#if s.year !== null}<span class="font-mono text-[13px] text-faint tabular-nums">{year(s.year)}</span>{/if}
-          {/each}
-          {#if album?.owned_via}<span class="text-sm text-owned">via {album.owned_via}</span>{/if}
-          {#if note}<span class="text-sm"><CountOf count={note} /></span>{/if}
-          {#if album && hasMembers}
-            <button
-              class="rounded px-1.5 text-sm text-muted not-italic hover:bg-line hover:text-ink {details || selected
-                ? ''
-                : 'invisible group-hover/line:visible'}"
-              tabindex="-1"
-              title="Show the whole tracklist"
-              onclick={(e) => {
-                e.stopPropagation();
-                app.select(line.path);
-                void app.toggleDetails(line);
-              }}>{details ? "hide tracks" : "tracks"}</button
-            >
-          {/if}
-        </div>
-        {#if credit}<div class="text-sm text-muted">{credit}</div>{/if}
+        {@render steps(h, knows, 0, headerAlbum(h) !== null && hasMembers)}
       {:else}
         {@const row = line.item.result.row}
         {#if row.type === "performance"}
@@ -163,3 +148,39 @@
     <div style:padding-left={indent}><Details expansion={details} known={knows} /></div>
   {/if}
 {/if}
+
+<!-- A header's steps on its first line, then its counts; a lone album's
+     artist credit is its second line, as on an album row. `side` is the
+     number of side performers of a row it heads. -->
+{#snippet steps(h: Header, k: Known, side: number, tracks: boolean)}
+  {@const album = headerAlbum(h)}
+  {@const steps = shown(h, k)}
+  {@const note = headerCount(h)}
+  {@const credit = steps.length === 1 && album ? steps[0]!.by : ""}
+  <div class="flex flex-wrap items-center gap-x-2">
+    {#each steps as s, i}
+      {#if i > 0}<span class="text-faint">›</span><KindTag kind={s.step.groups[0]!.key.type} />{/if}
+      <span class="font-semibold">{s.name}</span>
+      {#if s.by && !credit}<span class="text-muted">{s.by}</span>{/if}
+      {#if s.year !== null}<span class="font-mono text-[13px] text-faint tabular-nums">{year(s.year)}</span>{/if}
+    {/each}
+    {#if album?.owned_via}<span class="text-sm text-owned">via {album.owned_via}</span>{/if}
+    {#if note}<span class="text-sm"><CountOf count={note} /></span>{/if}
+    {#if side}<span class="text-faint" title="side performers">+{side}</span>{/if}
+    {#if tracks}
+      <button
+        class="rounded px-1.5 text-sm text-muted not-italic hover:bg-line hover:text-ink {details || selected
+          ? ''
+          : 'invisible group-hover/line:visible'}"
+        tabindex="-1"
+        title="Show the whole tracklist"
+        onclick={(e) => {
+          e.stopPropagation();
+          app.select(line.path);
+          void app.toggleDetails(line);
+        }}>{details ? "hide tracks" : "tracks"}</button
+      >
+    {/if}
+  </div>
+  {#if credit}<div class="text-sm text-muted">{credit}</div>{/if}
+{/snippet}

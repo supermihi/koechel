@@ -49,7 +49,7 @@ export class AppState {
   selectedPath = $state<string | null>(null);
   message = $state<Message | null>(null);
 
-  lines: Line[] = $derived(outline(this.results, this.resultsGrouping, (p) => this.isOpen(p)));
+  lines: Line[] = $derived(outline(this.results, this.resultsGrouping, this.pills, (p) => this.isOpen(p)));
   /** The selected line's index: the line at `selectedPath`, else the first that is no divider. */
   selectedIndex: number = $derived.by(() => {
     const i = this.lines.findIndex((l) => l.path === this.selectedPath);
@@ -215,7 +215,7 @@ export class AppState {
     const entity = this.#reselect;
     this.#reselect = null;
     if (entity === null) return;
-    const all = outline(this.results, this.resultsGrouping, () => true);
+    const all = outline(this.results, this.resultsGrouping, this.pills, () => true);
     const line = all.find((l) => lineIs(l, entity));
     if (!line) return;
     for (let p = line.parent; p !== null; p = all.find((l) => l.path === p)?.parent ?? null) {
@@ -229,7 +229,7 @@ export class AppState {
     const set = this.opened.get(path);
     if (set !== undefined) return set;
     if (path.includes("/")) return false;
-    const top = outline(this.results, this.resultsGrouping, () => false);
+    const top = outline(this.results, this.resultsGrouping, this.pills, () => false);
     return top.filter((l) => l.item.type === "group").length === 1;
   }
 
