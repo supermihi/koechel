@@ -81,6 +81,8 @@ cargo kv inventory coverage ~/Music            # which IDs the files carry, per 
 
 The collection database is given by `--collection` or `KOECHEL_COLLECTION`. `mise.toml` sets it to a file in `target/`, so that development does not touch your real one, `~/.local/share/koechel/collection.sqlite`.
 
+To try something on a real collection, use a throwaway database: `KOECHEL_COLLECTION=<temporary path> cargo kv inventory …`. `kv serve` and the search commands fail if `KOECHEL_DB` names a missing file; `kv inventory` ignores it.
+
 `kv` and its `repl` and `tui` are [clients of the HTTP API](docs/reference/architecture.md#clients). `--server <url>` uses a running server, e.g. `cargo kv --server http://127.0.0.1:7878 results`.
 
 The API is specified by [crates/api/openapi.json](crates/api/openapi.json) (OpenAPI 3.1), which a running server also serves:

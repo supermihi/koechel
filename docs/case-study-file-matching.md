@@ -18,6 +18,9 @@ Tags of one personal collection (25,018 audio files in 2,754 directories), check
 - Of 747 distinct disc IDs, 300 span several directories. In pop, 4 of 836 directories have several album tags.
 - 625 of 666 CDDB-format IDs have as many files as the track count encoded in the ID.
 - 686 of 745 well-formed disc IDs (611 of 666 CDDB, 75 of 79 MB) are attached to a medium in MB.
+- 159 MP3s have 8 hex digits in an ID3 comment described "ID3v1 Comment". Whether these are CDDB IDs is unknown.
+- Of 12,767 FLACs, 540 lack the MD5 of their audio. 34 MD5s occur in two files each: the same audio exists at several paths.
+- The inventory (D49) cannot read 319 files: 317 `.wma`, 2 `.wav`.
 
 ## What two simple signals recover
 

@@ -18,4 +18,5 @@ How MB data behaves, where that matters for heuristics.
 - `musicbrainz_trackid` (ID3: `UFID:http://musicbrainz.org`, MP4/WMA: "MusicBrainz Track Id") holds a *recording* MBID, for historical reasons. The track MBID, which determines the release, is `musicbrainz_releasetrackid`.
 - Old IDs may have been merged: resolve them through `recording_gid_redirect` (and `track_gid_redirect`).
 - A recording is typically on several releases, so it does not determine one.
+- iTunes appends the offsets to the CDDB ID (`<8 hex digits>+…`).
 - Rippers write disc IDs in two formats: CDDB/FreeDB (8 hex digits, `cdtoc.freedb_id`; the last two are the track count) and MB (28 characters, `cdtoc.discid`). `medium_cdtoc` leads to the media. A CDDB ID is not unique, so it needs confirmation.
