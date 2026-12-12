@@ -413,11 +413,10 @@ impl<'a> Projection<'a> {
         self.recs = recs;
     }
 
-    /// A performance's credits in display order (D32): main performers in
-    /// artist-credit order (each followed by its relationship roles), main
-    /// performers outside the credit (the fallback of [`standings`]) by role,
-    /// then side performers, then the works' composers and lyricists. An
-    /// artist who is main on one recording is not also side on another.
+    /// A performance's credits, in the display order (D32; see *Credits* in
+    /// docs/reference/data-model.md). A credited artist's relationship roles
+    /// follow the credit; main performers outside the credit (the fallback of
+    /// [`standings`]) come by role.
     fn performance_credits<'s>(&'s self, recs: &'s [String]) -> Vec<(&'s str, Role, Option<&'s str>)> {
         let recs: Vec<&Rec> = recs.iter().map(|r| &self.recs[r]).collect();
         let main = |r: &'s Rec| r.performers.iter().filter(|p| p.standing == Standing::Main);
@@ -437,7 +436,7 @@ impl<'a> Projection<'a> {
                 }
             }
         }
-        for wanted in [Role::Soloist, Role::Conductor, Role::Ensemble, Role::Performer] {
+        for wanted in Role::PERFORMING {
             for r in &recs {
                 for p in main(r).filter(|p| role(p) == wanted && !r.credited.contains(&p.artist)) {
                     out.push((&p.artist, wanted, p.instrument.as_deref()));

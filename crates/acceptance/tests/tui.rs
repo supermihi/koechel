@@ -312,7 +312,7 @@ fn works_composer_by_keyboard() {
     group_by(&mut app, "w");
     assert!(screen(&app).contains("2 performances"), "{}", screen(&app));
     key(&mut app, KeyCode::Tab);
-    select_line(&mut app, |l| l.entity() == Some(format!("work:{RACH_PC3}")));
+    select_line(&mut app, |l| l.entity() == Some(Pill::Work(RACH_PC3.into()).key()));
     key(&mut app, KeyCode::Enter);
     let s = screen(&app);
     assert!(s.contains("Argerich") && s.contains("Gilels"), "{s}");

@@ -12,7 +12,8 @@ path = "src/bin/kv-tui.rs"
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
-# For `serve::connect` only (D24): all data goes through the API client.
+# For the binary only, which serves a database in-process with
+# `serve::connect`: the library sees the API client alone (D24).
 koechel = { path = "../koechel" }
 koechel-api = { path = "../api", features = ["clap", "client"] }
 ratatui.workspace = true

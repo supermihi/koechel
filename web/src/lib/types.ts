@@ -21,4 +21,11 @@ export type Role = S["Role"];
 export type Row = S["Row"];
 export type Suggestion = S["Suggestion"];
 
-export const GROUP_KEYS: GroupKey[] = ["album", "work", "composer", "performer"];
+// An object first, so that a key missing here does not type-check.
+const KEYS = { album: true, work: true, composer: true, performer: true } satisfies Record<GroupKey, true>;
+export const GROUP_KEYS = Object.keys(KEYS) as GroupKey[];
+
+/** Whether a key's groups' keys are artists. */
+export function isArtistKey(key: GroupKey): boolean {
+  return key === "composer" || key === "performer";
+}

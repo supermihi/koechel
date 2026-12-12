@@ -55,7 +55,7 @@ cargo tui --pill artist:44b16e44-da77-4580-b851-0d765904573e   # start with pill
 cargo tui --group composer,work            # start grouped; --hide-indirect: direct results only
 ```
 
-Type to get suggestions. ↑/↓ moves through them and Enter turns one into a pill. Tab moves into the results, →/← opens and closes a group or row, Enter shows an album's tracklist or a performance's movements, and Esc goes back to the search field. Ctrl-G sets the grouping (`a`lbum, `w`ork, `c`omposer, `p`erformer, `n`one; several letters nest), Ctrl-D hides indirect results. Ctrl-Q quits. For example: type `rachma`, Enter, `concerto`, ↓ to No. 3, Enter.
+The footer shows the keys that apply; the whole keyboard model is described at the top of [crates/tui/src/app.rs](crates/tui/src/app.rs). For example: type `rachma`, Enter, `concerto`, ↓ to No. 3, Enter.
 
 **CLI** (`kv`):
 
@@ -71,7 +71,7 @@ cargo kv openapi                               # its OpenAPI spec
 cargo kv --help
 ```
 
-Both binaries are clients of the HTTP API (`kv serve`). By default they start a server in-process; `--server <url>` uses a running one instead, e.g. `cargo kv --server http://127.0.0.1:7878 results`.
+Both binaries are [clients of the HTTP API](docs/reference/architecture.md#clients). `--server <url>` uses a running server, e.g. `cargo kv --server http://127.0.0.1:7878 results`.
 
 The API is specified by [crates/api/openapi.json](crates/api/openapi.json) (OpenAPI 3.1), which a running server also serves:
 

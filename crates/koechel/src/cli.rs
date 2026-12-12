@@ -3,9 +3,7 @@
 //! walkthroughs are a sequence of self-contained calls. `kv repl` is the
 //! session-stateful alternative for walking through by hand.
 //!
-//! Without `--server`, each call serves `--db` / `KV_DB` in-process on a
-//! random port ([`crate::serve::connect`]): still real HTTP, no running
-//! `kv serve` needed.
+//! The server is the one [`crate::serve::connect`] gives.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -15,7 +13,7 @@ use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 
 use koechel_api::client::Client;
-use koechel_api::outline::{Header, Item, Known, Line};
+use koechel_api::outline::{Header, Item, Known, Line, year};
 use koechel_api::{GroupKey, Pill, Query, Row, names};
 
 #[derive(Parser)]
@@ -119,7 +117,7 @@ pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Resul
                         let by = s.entity.by(&[]);
                         let by = if by.is_empty() { by } else { format!(" ({by})") };
                         let rest = if s.remaining_text.is_empty() { String::new() } else { format!(" + \"{}\"", s.remaining_text) };
-                        format!("{:>3}. {}{by} — {}{rest}", i + 1, s.entity.name(), s.entity.pill().parts().0)
+                        format!("{:>3}. {}{by} — {}{rest}", i + 1, s.entity.name(), s.entity.pill().kind().as_str())
                     })
                     .collect()
             })
@@ -218,7 +216,6 @@ fn header_line(h: &Header) -> String {
 }
 
 fn row_line(r: &Row) -> String {
-    let year = |y: Option<i32>| y.map_or("?".into(), |y| y.to_string());
     match r {
         Row::Performance(p) => format!(
             "{} — {}{} — {} — owned on {} album(s)  [{}]",

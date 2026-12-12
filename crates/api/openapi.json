@@ -222,7 +222,7 @@
         },
         "responses": {
           "200": {
-            "description": "Suggestions: those matching more words first, then the most frequent",
+            "description": "Suggestions: those matching more words first; among those, artists that match only as side performers last, then the most frequent, then by name",
             "content": {
               "application/json": {
                 "schema": {
@@ -697,7 +697,7 @@
             "items": {
               "$ref": "#/components/schemas/Credit"
             },
-            "description": "Everyone the performance credits, composers included, in\ndisplay order: main performers in artist-credit order, then side\nperformers, then composers and lyricists. The client chooses whom to\nshow."
+            "description": "Everyone the performance credits, composers included, in display\norder: show them as they come. The client chooses whom to show."
           },
           "id": {
             "type": "string"

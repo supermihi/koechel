@@ -4,8 +4,12 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use koechel_api::{
-    AlbumRef, AlbumRow, ArtistRef, Entity, Group, GroupKey, Node, PerformanceRow, Pill, Query, ResultNode, Results, Row, WorkRow,
+    AlbumRef, AlbumRow, ArtistRef, Entity, EntityKey, EntityKind, Group, GroupKey, Node, PerformanceRow, Pill, Query, ResultNode, Results, Row, WorkRow,
 };
+
+/// A place on an album, ordered as its tracklist: whether it is only on another
+/// release than the tracklist's, then disc and track.
+pub type Position = (bool, i32, i32);
 
 /// A matching performance.
 pub struct Performance {
@@ -14,8 +18,8 @@ pub struct Performance {
     pub work: Option<WorkRow>,
     /// The albums that contain it.
     pub albums: Vec<String>,
-    /// By album, where it starts on it (increasing in track order).
-    pub positions: HashMap<String, i64>,
+    /// By album, where it starts on it.
+    pub positions: HashMap<String, Position>,
     pub recordings: u32,
     /// The albums it borrows from.
     pub via: Vec<AlbumRef>,
@@ -49,25 +53,22 @@ pub fn build(m: &Matches, query: &Query) -> Results {
 }
 
 /// The indirect albums and performances among `nodes`.
-fn collect_indirect(nodes: &[Node], out: &mut HashSet<EntityId>) {
+fn collect_indirect(nodes: &[Node], out: &mut HashSet<EntityKey>) {
     for n in nodes {
         match n {
             Node::Group(g) => {
                 if g.indirect {
-                    out.insert(("album", g.key.pill().parts().1.to_string()));
+                    out.insert(g.key.pill().key());
                 }
                 collect_indirect(&g.nodes, out);
             }
             Node::Result(r) if !r.via.is_empty() => {
-                out.insert(("performance", r.row.id().to_string()));
+                out.insert(EntityKey { kind: EntityKind::Performance, id: r.row.id().to_string() });
             }
             Node::Result(_) => {}
         }
     }
 }
-
-/// Kind and id of a counted entity.
-type EntityId = (&'static str, String);
 
 struct Tree<'a> {
     m: &'a Matches,
@@ -88,14 +89,14 @@ struct Items {
 
 impl<'a> Tree<'a> {
     fn new(m: &'a Matches, query: &'a Query, hide: bool) -> Self {
-        let pills = |kind: &str| query.pills.iter().map(Pill::parts).filter(|(k, _)| *k == kind).map(|(_, id)| id).collect();
+        let pills = |kind: EntityKind| query.pills.iter().filter(|p| p.kind() == kind).map(Pill::id).collect();
         Self {
             m,
             query,
             hide,
             direct: m.albums.iter().map(String::as_str).collect(),
-            album_pills: pills("album"),
-            artist_pills: pills("artist"),
+            album_pills: pills(EntityKind::Album),
+            artist_pills: pills(EntityKind::Artist),
         }
     }
 
@@ -224,11 +225,14 @@ fn group_rank(g: &Group) -> u8 {
     match &g.key {
         Entity::Album(_) if !g.indirect => 0,
         Entity::Album(_) => 1 + best.min().unwrap_or(0),
-        _ => best.min().unwrap_or(0),
+        Entity::Artist(_) | Entity::Work(_) => best.min().unwrap_or(0),
     }
 }
 
 fn sort_name(e: &Entity) -> (String, Option<i32>, String, String) {
-    let year = if let Entity::Album(a) = e { a.year } else { None };
+    let year = match e {
+        Entity::Album(a) => a.year,
+        Entity::Artist(_) | Entity::Work(_) => None,
+    };
     (e.by(&[]), year, e.name().to_string(), e.pill().to_string())
 }

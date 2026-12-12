@@ -90,7 +90,7 @@ struct ApiDoc;
     path = "/api/suggest",
     request_body = Query,
     responses(
-        (status = 200, description = "Suggestions: those matching more words first, then the most frequent", body = Vec<Suggestion>),
+        (status = 200, description = "Suggestions: those matching more words first; among those, artists that match only as side performers last, then the most frequent, then by name", body = Vec<Suggestion>),
         (status = "4XX", description = "Malformed request", body = ErrorBody),
         (status = 500, description = "Internal error", body = ErrorBody),
     )

@@ -16,8 +16,8 @@ use rustyline::DefaultEditor;
 use rustyline::error::ReadlineError;
 
 use koechel_api::client::Client;
-use koechel_api::outline::{Header, Item, Known, Line, count, grouping_name};
-use koechel_api::{GroupKey, Pill, Query, Results, Row, Suggestion, names};
+use koechel_api::outline::{Header, Item, Known, Line, count, duration, grouping_name, year};
+use koechel_api::{EntityKind, GroupKey, Pill, Query, Results, Row, Suggestion, names};
 
 /// Result lines (headers and rows) listed by default.
 const MAX_ROWS: usize = 20;
@@ -165,7 +165,7 @@ impl Session {
         if !self.pills.is_empty() {
             line.push_str(&self.c.dim("pills:"));
             for (i, (p, name)) in self.pills.iter().enumerate() {
-                line.push_str(&format!(" {}", self.c.pill(&format!("{} {} ×{}", kind(p), name, i + 1))));
+                line.push_str(&format!(" {}", self.c.pill(&format!("{} {} ×{}", p.kind().as_str(), name, i + 1))));
             }
         }
         if let Some(t) = &self.text {
@@ -194,8 +194,11 @@ impl Session {
             println!("{}", self.c.dim("  (no suggestions)"));
         }
         for (i, s) in self.suggestions.iter().enumerate() {
-            let k = kind(&s.entity.pill());
-            let k = if k == "artist" { self.c.cyan(k) } else { self.c.yellow(k) };
+            let kind = s.entity.pill().kind();
+            let k = match kind {
+                EntityKind::Artist => self.c.cyan(kind.as_str()),
+                EntityKind::Work | EntityKind::Album | EntityKind::Performance => self.c.yellow(kind.as_str()),
+            };
             let by = s.entity.by(&self.query().pills);
             let by = if by.is_empty() { by } else { self.c.dim(&format!(" ({by})")) };
             let rest = if s.remaining_text.is_empty() {
@@ -326,7 +329,7 @@ impl Session {
                     parts.push(c.dim(&duration(l)));
                 }
                 // Under its only album, the badge says nothing.
-                if !(line.within_kind("album") && p.owned_on.len() == 1) {
+                if !(line.within_kind(EntityKind::Album) && p.owned_on.len() == 1) {
                     parts.push(c.green(&format!("on {}", count(p.owned_on.len(), "album"))));
                 }
                 parts.join(" — ")
@@ -334,7 +337,7 @@ impl Session {
             Row::Album(a) => {
                 let mut parts = vec![c.bold(&a.title)];
                 parts.extend(known.credit(a));
-                parts.push(c.dim(&a.year.map_or("?".into(), |y| y.to_string())));
+                parts.push(c.dim(&year(a.year)));
                 if let Some(v) = &a.owned_via {
                     parts.push(c.green(&format!("via {v}")));
                 }
@@ -394,24 +397,15 @@ fn range(n: usize) -> String {
 
 /// "a w" or "album work"; `None` if it is no list of distinct keys.
 fn parse_grouping(s: &str) -> Option<Vec<GroupKey>> {
-    const KEYS: [GroupKey; 4] = [GroupKey::Album, GroupKey::Work, GroupKey::Composer, GroupKey::Performer];
     let mut out = vec![];
     for word in s.split_whitespace() {
-        let key = KEYS.into_iter().find(|k| k.as_str() == word || k.as_str()[..1] == *word)?;
+        let key = GroupKey::ALL.into_iter().find(|k| k.as_str() == word || word.chars().eq([k.letter()]))?;
         if out.contains(&key) {
             return None;
         }
         out.push(key);
     }
     Some(out)
-}
-
-fn kind(p: &Pill) -> &'static str {
-    match p {
-        Pill::Artist(_) => "artist",
-        Pill::Work(_) => "work",
-        Pill::Album(_) => "album",
-    }
 }
 
 fn row_kind(r: &Row) -> &'static str {
@@ -425,15 +419,6 @@ fn row_title(r: &Row) -> String {
     match r {
         Row::Performance(p) => format!("{} — {}", p.title(&[]), names(&p.performers(), " / ")),
         Row::Album(a) => format!("{} — {}", a.title, a.artist),
-    }
-}
-
-fn duration(ms: i64) -> String {
-    let s = ms / 1000;
-    if s >= 3600 {
-        format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
-    } else {
-        format!("{}:{:02}", s / 60, s % 60)
     }
 }
 

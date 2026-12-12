@@ -114,9 +114,8 @@ CREATE TABLE performance_recording (
 );
 
 -- One credit table for all grains (D13); roles are a closed set. A
--- performance's credits are inserted in display order (D32): main performers
--- in artist-credit order, then side performers, then composers/lyricists;
--- readers order by rowid. UNIQUE does not deduplicate rows with a NULL
+-- performance's credits are inserted in display order (D32; see *Credits* in
+-- docs/reference/data-model.md); readers order by rowid. UNIQUE does not deduplicate rows with a NULL
 -- instrument (NULLs are distinct), so readers deduplicate.
 CREATE TABLE credit (
     subject_kind TEXT NOT NULL CHECK (subject_kind IN ('work', 'performance', 'album')),

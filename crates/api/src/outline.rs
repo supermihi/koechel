@@ -7,7 +7,9 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use crate::{AlbumRow, ArtistRef, Entity, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row, names};
+use crate::{
+    AlbumRow, ArtistRef, Entity, EntityKey, EntityKind, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row, names,
+};
 
 #[derive(Debug, Clone)]
 pub enum Item {
@@ -51,7 +53,7 @@ impl Header {
     pub fn album(&self) -> Option<&AlbumRow> {
         self.entities().find_map(|e| match e {
             Entity::Album(a) => Some(a),
-            _ => None,
+            Entity::Artist(_) | Entity::Work(_) => None,
         })
     }
 
@@ -74,13 +76,12 @@ impl Header {
         let mut known = known.clone();
         let mut out = vec![];
         for step in &self.steps {
-            let named = match step.by {
-                GroupKey::Composer | GroupKey::Performer => {
-                    let all: Vec<&ArtistRef> = step.keys().filter_map(Entity::artist).collect();
-                    let left = known.left(&all, &all);
-                    (!left.is_empty()).then(|| names(&left, ", "))
-                }
-                _ => Some(step.groups[0].key.name().to_string()),
+            let named = if step.by.is_artist() {
+                let all: Vec<&ArtistRef> = step.keys().filter_map(Entity::artist).collect();
+                let left = known.left(&all, &all);
+                (!left.is_empty()).then(|| names(&left, ", "))
+            } else {
+                Some(step.groups[0].key.name().to_string())
             };
             if let Some(name) = named {
                 let key = &step.groups[0].key;
@@ -94,7 +95,7 @@ impl Header {
                 };
                 let year = match key {
                     Entity::Album(a) => a.year.filter(|y| !known.years.contains(y)),
-                    _ => None,
+                    Entity::Artist(_) | Entity::Work(_) => None,
                 };
                 out.push(Shown { step, name, by, year });
             }
@@ -126,7 +127,7 @@ impl Entity {
     fn artist(&self) -> Option<&ArtistRef> {
         match self {
             Entity::Artist(a) => Some(a),
-            _ => None,
+            Entity::Work(_) | Entity::Album(_) => None,
         }
     }
 }
@@ -266,25 +267,25 @@ pub struct Line {
 }
 
 impl Line {
-    /// Kind and id of its entity, e.g. `performance:…`, the first of a
-    /// header's; `None` for dividers. Details are fetched by it.
-    pub fn entity(&self) -> Option<String> {
+    /// Its entity (for a header its album, else its first key); `None` for
+    /// dividers. Details are fetched by it.
+    pub fn entity(&self) -> Option<EntityKey> {
         match &self.item {
             Item::Divider(_) => None,
-            Item::Group(h) => Some(h.album().map_or(h.steps[0].groups[0].key.pill(), |a| Pill::Album(a.id.clone())).to_string()),
+            Item::Group(h) => Some(h.album().map_or(h.steps[0].groups[0].key.pill(), |a| Pill::Album(a.id.clone())).key()),
             Item::Result(r) => Some(row_key(&r.row)),
         }
     }
 
-    /// Whether the line stands for the entity `kind:id`; a header stands
+    /// Whether the line stands for the entity; a header stands
     /// for all its keys, and so does a result for its heading's.
-    pub fn is(&self, entity: &str) -> bool {
-        let heading = self.heading.as_ref().is_some_and(|h| h.entities().any(|e| e.pill().to_string() == entity));
-        heading
+    pub fn is(&self, entity: &EntityKey) -> bool {
+        let stands = |h: &Header| h.entities().any(|e| e.pill().key() == *entity);
+        self.heading.as_ref().is_some_and(stands)
             || match &self.item {
                 Item::Divider(_) => false,
-                Item::Group(h) => h.entities().any(|e| e.pill().to_string() == entity),
-                Item::Result(r) => row_key(&r.row) == entity,
+                Item::Group(h) => stands(h),
+                Item::Result(r) => row_key(&r.row) == *entity,
             }
     }
 
@@ -307,9 +308,9 @@ impl Line {
         Known::new(pills, &self.within[..self.within.len() - n])
     }
 
-    /// Whether an enclosing group is an album, or the album `id`.
-    pub fn within_kind(&self, kind: &str) -> bool {
-        self.within.iter().any(|e| e.pill().parts().0 == kind)
+    /// Whether an enclosing group is of this kind.
+    pub fn within_kind(&self, kind: EntityKind) -> bool {
+        self.within.iter().any(|e| e.pill().kind() == kind)
     }
 
     /// "via album …", for results that are indirect by an album's title.
@@ -323,13 +324,13 @@ impl Line {
     }
 }
 
-/// Identifies a row's entity: kind and id.
-pub fn row_key(row: &Row) -> String {
+/// Identifies a row's entity.
+pub fn row_key(row: &Row) -> EntityKey {
     let kind = match row {
-        Row::Performance(_) => "performance",
-        Row::Album(_) => "album",
+        Row::Performance(_) => EntityKind::Performance,
+        Row::Album(_) => EntityKind::Album,
     };
-    format!("{kind}:{}", row.id())
+    EntityKey { kind, id: row.id().to_string() }
 }
 
 impl Group {
@@ -338,21 +339,12 @@ impl Group {
         match &self.key {
             Entity::Album(a) if self.matches == 0 || self.matches >= a.performances => String::new(),
             Entity::Album(a) => format!("contains {} of {}", self.matches, a.performances),
-            _ => count(self.matches as usize, "performance"),
+            Entity::Artist(_) | Entity::Work(_) => count(self.matches as usize, "performance"),
         }
     }
 }
 
 impl GroupKey {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            GroupKey::Album => "album",
-            GroupKey::Work => "work",
-            GroupKey::Composer => "composer",
-            GroupKey::Performer => "performer",
-        }
-    }
-
     /// The text of a divider. Pills are no performer keys, hence "other".
     pub fn divider(self, pills: &[Pill]) -> String {
         // Every performance is on some album, but that may be hidden.
@@ -367,6 +359,17 @@ impl GroupKey {
 /// "composer › work"; empty for no grouping.
 pub fn grouping_name(keys: &[GroupKey]) -> String {
     keys.iter().map(|k| k.as_str()).collect::<Vec<_>>().join(" › ")
+}
+
+/// A year, "?" if unknown.
+pub fn year(y: Option<i32>) -> String {
+    y.map_or("?".into(), |y| y.to_string())
+}
+
+/// "4:05", "1:02:03".
+pub fn duration(ms: i64) -> String {
+    let s = ms / 1000;
+    if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
 }
 
 /// "1 album", "2 albums".
@@ -472,7 +475,7 @@ fn level(
                     level(&contents, inner, pills, &within, Some((&path, depth)), open, out);
                 }
             }
-            Entry::Result(r) => out.push(line(Item::Result(r.clone()), row_key(&r.row))),
+            Entry::Result(r) => out.push(line(Item::Result(r.clone()), row_key(&r.row).to_string())),
         }
     }
 }
@@ -505,10 +508,10 @@ enum Entry<'a> {
 /// The nodes of a level, with sibling artist groups of the same contents
 /// merged into one step, where the first of them is.
 fn merged(nodes: &[Node]) -> Vec<Entry<'_>> {
-    let mut out: Vec<(Entry, Option<BTreeSet<String>>)> = vec![];
+    let mut out: Vec<(Entry, Option<BTreeSet<EntityKey>>)> = vec![];
     for n in nodes {
         match n {
-            Node::Group(g) if matches!(g.by, GroupKey::Composer | GroupKey::Performer) => {
+            Node::Group(g) if g.by.is_artist() => {
                 let rows = Some(contents(&g.nodes));
                 let same = out.iter_mut().find(|(e, r)| matches!(e, Entry::Group(s) if s.by == g.by) && *r == rows);
                 match same {
@@ -524,7 +527,7 @@ fn merged(nodes: &[Node]) -> Vec<Entry<'_>> {
 }
 
 /// The results in a subtree, by `row_key`.
-fn contents(nodes: &[Node]) -> BTreeSet<String> {
+fn contents(nodes: &[Node]) -> BTreeSet<EntityKey> {
     let mut out = BTreeSet::new();
     for n in nodes {
         match n {
@@ -656,8 +659,8 @@ mod tests {
         let h = lines[0].heading.as_ref().expect("a heading");
         assert_eq!(h.steps.len(), 3);
         assert_eq!(lines[0].known(&[]).credits(p).side, 1);
-        assert_eq!(lines[0].entity().as_deref(), Some("performance:a"));
-        assert!(lines[0].is("album:abbey"));
+        assert_eq!(lines[0].entity().map(|e| e.to_string()).as_deref(), Some("performance:a"));
+        assert!(lines[0].is(&Pill::Album("abbey".into()).key()));
     }
 
     #[test]

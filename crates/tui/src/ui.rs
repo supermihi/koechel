@@ -1,8 +1,8 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
-use koechel_api::outline::{self, Header, Item, Known, grouping_name};
-use koechel_api::{Entity, GroupKey, Pill, Row, names};
+use koechel_api::outline::{self, Header, Item, Known, duration, grouping_name, year};
+use koechel_api::{Entity, EntityKind, GroupKey, Pill, Row, names};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -33,23 +33,19 @@ fn focused_border(focused: bool) -> Style {
     if focused { Style::new().fg(Color::Cyan) } else { Style::new().fg(Color::DarkGray) }
 }
 
-fn kind_style(kind: &str) -> Style {
+fn kind_style(kind: EntityKind) -> Style {
     match kind {
-        "artist" => Style::new().fg(Color::Cyan),
-        _ => Style::new().fg(Color::Yellow),
+        EntityKind::Artist => Style::new().fg(Color::Cyan),
+        EntityKind::Work | EntityKind::Album | EntityKind::Performance => Style::new().fg(Color::Yellow),
     }
-}
-
-fn pill_kind(p: &koechel_api::Pill) -> &'static str {
-    p.parts().0
 }
 
 fn draw_search(app: &App, frame: &mut Frame, area: Rect) {
     let focused = app.focus == Focus::Search;
     let mut spans = vec![];
     for (pill, name) in &app.pills {
-        let k = pill_kind(pill);
-        spans.push(Span::styled(format!(" {k} "), kind_style(k).add_modifier(Modifier::REVERSED)));
+        let kind = pill.kind();
+        spans.push(Span::styled(format!(" {} ", kind.as_str()), kind_style(kind).add_modifier(Modifier::REVERSED)));
         spans.push(Span::styled(format!(" {name} "), Style::new().add_modifier(Modifier::REVERSED)));
         spans.push(Span::raw(" "));
     }
@@ -78,14 +74,13 @@ fn draw_suggestions(app: &App, frame: &mut Frame, search: Rect) {
         .suggestions
         .iter()
         .map(|s| {
-            let pill = s.entity.pill();
-            let k = pill_kind(&pill);
+            let kind = s.entity.pill().kind();
             let mut spans = vec![Span::raw(s.entity.name())];
             let by = s.entity.by(&pills);
             if !by.is_empty() {
                 spans.push(dim(format!(" ({by})")));
             }
-            spans.extend([Span::raw("  "), Span::styled(k, kind_style(k))]);
+            spans.extend([Span::raw("  "), Span::styled(kind.as_str(), kind_style(kind))]);
             ListItem::new(Line::from(spans))
         })
         .collect();
@@ -299,11 +294,11 @@ fn row_spans(row: &Row, known: &Known) -> Vec<Span<'static>> {
 
 /// The grouping popup, at the right so that it does not cover what it changes.
 fn draw_picker(app: &App, frame: &mut Frame, results: Rect) {
-    let keys = [('a', GroupKey::Album), ('w', GroupKey::Work), ('c', GroupKey::Composer), ('p', GroupKey::Performer)];
-    let mut lines: Vec<Line> = keys
-        .iter()
-        .map(|(c, key)| {
-            let place = app.grouping.iter().position(|k| k == key).map_or(" ".into(), |i| (i + 1).to_string());
+    let mut lines: Vec<Line> = GroupKey::ALL
+        .into_iter()
+        .map(|key| {
+            let c = key.letter();
+            let place = app.grouping.iter().position(|k| *k == key).map_or(" ".into(), |i| (i + 1).to_string());
             Line::from(vec![Span::styled(format!(" {c} "), Style::new().bold()), Span::raw(format!("{:<10}", key.as_str())), dim(place)])
         })
         .collect();
@@ -380,13 +375,4 @@ fn draw_footer(app: &App, frame: &mut Frame, area: Rect) {
 
 fn plural(n: usize) -> &'static str {
     if n == 1 { "" } else { "s" }
-}
-
-fn year(y: Option<i32>) -> String {
-    y.map_or("?".into(), |y| y.to_string())
-}
-
-pub fn duration(ms: i64) -> String {
-    let s = ms / 1000;
-    if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
 }

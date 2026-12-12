@@ -27,6 +27,75 @@ pub enum GroupKey {
     Performer,
 }
 
+impl GroupKey {
+    pub const ALL: [GroupKey; 4] = [GroupKey::Album, GroupKey::Work, GroupKey::Composer, GroupKey::Performer];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            GroupKey::Album => "album",
+            GroupKey::Work => "work",
+            GroupKey::Composer => "composer",
+            GroupKey::Performer => "performer",
+        }
+    }
+
+    /// The key's one-letter abbreviation, for keyboards.
+    pub fn letter(self) -> char {
+        self.as_str().chars().next().expect("keys have names")
+    }
+
+    /// Whether its groups' keys are artists.
+    pub fn is_artist(self) -> bool {
+        match self {
+            GroupKey::Composer | GroupKey::Performer => true,
+            GroupKey::Album | GroupKey::Work => false,
+        }
+    }
+}
+
+/// The kinds of entities.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum EntityKind {
+    Artist,
+    Work,
+    Album,
+    Performance,
+}
+
+impl EntityKind {
+    pub const ALL: [EntityKind; 4] = [EntityKind::Artist, EntityKind::Work, EntityKind::Album, EntityKind::Performance];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            EntityKind::Artist => "artist",
+            EntityKind::Work => "work",
+            EntityKind::Album => "album",
+            EntityKind::Performance => "performance",
+        }
+    }
+}
+
+impl FromStr for EntityKind {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, String> {
+        EntityKind::ALL.into_iter().find(|k| k.as_str() == s).ok_or_else(|| format!("unknown entity kind `{s}`"))
+    }
+}
+
+/// Identifies an entity; written `kind:id`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct EntityKey {
+    pub kind: EntityKind,
+    pub id: String,
+}
+
+impl fmt::Display for EntityKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}:{}", self.kind.as_str(), self.id)
+    }
+}
+
 /// A constraint in the selection state: an artist, work or album, by MBID.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -38,12 +107,32 @@ pub enum Pill {
 }
 
 impl Pill {
-    /// `("artist" | "work" | "album", mbid)`.
-    pub fn parts(&self) -> (&'static str, &str) {
+    pub fn kind(&self) -> EntityKind {
         match self {
-            Pill::Artist(id) => ("artist", id),
-            Pill::Work(id) => ("work", id),
-            Pill::Album(id) => ("album", id),
+            Pill::Artist(_) => EntityKind::Artist,
+            Pill::Work(_) => EntityKind::Work,
+            Pill::Album(_) => EntityKind::Album,
+        }
+    }
+
+    /// The entity's MBID.
+    pub fn id(&self) -> &str {
+        match self {
+            Pill::Artist(id) | Pill::Work(id) | Pill::Album(id) => id,
+        }
+    }
+
+    pub fn key(&self) -> EntityKey {
+        EntityKey { kind: self.kind(), id: self.id().to_string() }
+    }
+
+    /// The pill for an entity; `None` for a performance, which is no pill.
+    pub fn new(kind: EntityKind, id: String) -> Option<Self> {
+        match kind {
+            EntityKind::Artist => Some(Pill::Artist(id)),
+            EntityKind::Work => Some(Pill::Work(id)),
+            EntityKind::Album => Some(Pill::Album(id)),
+            EntityKind::Performance => None,
         }
     }
 }
@@ -53,19 +142,15 @@ impl FromStr for Pill {
 
     /// `artist:<mbid>`, `work:<mbid>` or `album:<mbid>`.
     fn from_str(s: &str) -> Result<Self, String> {
-        match s.split_once(':') {
-            Some(("artist", id)) => Ok(Pill::Artist(id.to_string())),
-            Some(("work", id)) => Ok(Pill::Work(id.to_string())),
-            Some(("album", id)) => Ok(Pill::Album(id.to_string())),
-            _ => Err(format!("pill must be `artist:<mbid>`, `work:<mbid>` or `album:<mbid>`, got `{s}`")),
-        }
+        s.split_once(':')
+            .and_then(|(kind, id)| Pill::new(kind.parse().ok()?, id.to_string()))
+            .ok_or_else(|| format!("pill must be `artist:<mbid>`, `work:<mbid>` or `album:<mbid>`, got `{s}`"))
     }
 }
 
 impl fmt::Display for Pill {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let (kind, id) = self.parts();
-        write!(f, "{kind}:{id}")
+        self.key().fmt(f)
     }
 }
 
@@ -186,6 +271,14 @@ impl Role {
         Role::Side,
         Role::Credited,
     ];
+
+    /// The roles of those who perform, in the order in which performers
+    /// outside the artist credit are listed.
+    pub const PERFORMING: [Role; 4] = [Role::Soloist, Role::Conductor, Role::Ensemble, Role::Performer];
+
+    pub fn is_performing(self) -> bool {
+        Role::PERFORMING.contains(&self)
+    }
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -322,10 +415,8 @@ pub struct PerformanceRow {
     pub id: String,
     /// The work's display name; the first recording's name if it has no work.
     pub work: String,
-    /// Everyone the performance credits, composers included, in
-    /// display order: main performers in artist-credit order, then side
-    /// performers, then composers and lyricists. The client chooses whom to
-    /// show.
+    /// Everyone the performance credits, composers included, in display
+    /// order: show them as they come. The client chooses whom to show.
     pub credits: Vec<Credit>,
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub year: Option<i32>,
@@ -460,11 +551,7 @@ impl PerformanceRow {
     /// often name the composer).
     pub fn performers(&self) -> Vec<&ArtistRef> {
         let writers = self.artists(&[Role::Composer, Role::Lyricist]);
-        let performs = |a: &ArtistRef| {
-            self.credits.iter().any(|c| {
-                c.artist.id == a.id && matches!(c.role, Role::Conductor | Role::Ensemble | Role::Soloist | Role::Performer)
-            })
-        };
+        let performs = |a: &ArtistRef| self.credits.iter().any(|c| c.artist.id == a.id && c.role.is_performing());
         let mut out: Vec<&ArtistRef> = vec![];
         for c in &self.credits {
             let main = match c.role {

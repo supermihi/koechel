@@ -5,6 +5,7 @@
 // single group inside. A single result that would say nothing beyond its
 // length shares the header too: the line is the result's, headed by the groups.
 import { composers, count, entityPill, names, performers, pillKey, sidePerformers } from "./display.ts";
+import { isArtistKey } from "./types.ts";
 import type { AlbumRow, ArtistRef, Entity, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row } from "./types.ts";
 
 export type Item =
@@ -237,7 +238,7 @@ export function shown(h: Header, k: Known): Shown[] {
   for (const step of h.steps) {
     const key = step.groups[0]!.key;
     let name: string | null;
-    if (step.by === "composer" || step.by === "performer") {
+    if (isArtistKey(step.by)) {
       const all = artistsOf(step);
       const left = known.left(all, all);
       name = left.length ? names(left, ", ") : null;
@@ -400,7 +401,7 @@ function merged(nodes: Node[]): Entry[] {
   for (const n of nodes) {
     if (n.type === "result") {
       out.push([{ type: "result", result: n }, null]);
-    } else if (n.by === "composer" || n.by === "performer") {
+    } else if (isArtistKey(n.by)) {
       const rows = [...subtree(n.nodes)].sort().join(" ");
       const same = out.find(([e, r]) => e.type === "group" && e.step.by === n.by && r === rows);
       if (same?.[0].type === "group") same[0].step.groups.push(n);

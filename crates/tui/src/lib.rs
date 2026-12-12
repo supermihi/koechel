@@ -1,17 +1,17 @@
 //! `kv-tui`: the keyboard-driven terminal UI (decision D24). All data
-//! comes from the HTTP API (D23) through [`koechel_api::client::Client`]:
-//! from `--server <url>`, or from an in-process server on a random localhost
-//! port (`koechel::serve::connect`, as `kv` does).
+//! comes from the HTTP API (D23) through [`koechel_api::client::Client`],
+//! which the caller of [`run`] provides: this library knows no server.
 
 pub mod app;
 pub mod ui;
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use clap::Parser;
+use koechel_api::client::Client;
 use koechel_api::{GroupKey, Pill, Query};
 use ratatui::crossterm::event::{self, Event};
 
@@ -40,9 +40,13 @@ struct Cli {
 }
 
 /// Parse the command line, connect, run the UI until the user quits.
-pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Result<()> {
+/// `connect` turns `--server` and `--db` into a client.
+pub fn run(
+    args: impl IntoIterator<Item = impl Into<OsString> + Clone>,
+    connect: impl FnOnce(Option<String>, Option<&Path>) -> Result<Client>,
+) -> Result<()> {
     let cli = Cli::parse_from(args);
-    let client = koechel::serve::connect(cli.server, cli.db.as_deref())?;
+    let client = connect(cli.server, cli.db.as_deref())?;
     let query = Query { pills: cli.pills, grouping: cli.grouping, hide_indirect: cli.hide_indirect, ..Query::default() };
     // Fail before taking over the terminal if the server is unreachable.
     client.results(&query)?;

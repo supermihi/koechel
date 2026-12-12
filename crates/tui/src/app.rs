@@ -13,7 +13,8 @@
 //! an album's tracklist, a performance's recordings; on other groups it is →.
 //! Within a line whose details are taller than the result list, ↑/↓ and
 //! PgUp/PgDn scroll before they move on to the neighbouring line. Ctrl-G opens
-//! the grouping popup, Ctrl-D hides indirect results. Esc/Tab returns;
+//! the grouping popup (a key's first letter, `n` for none; several letters
+//! nest), Ctrl-D hides indirect results, Ctrl-Q or Ctrl-C quits. Esc/Tab returns;
 //! printable keys there go to the search field. Requests are synchronous
 //! (local server). Long search lines (many pills) are not
 //! scrolled, and there is no mouse support.
@@ -24,9 +25,7 @@ use std::time::{Duration, Instant};
 
 use koechel_api::client::Client;
 use koechel_api::outline::{Item, Line};
-use koechel_api::{
-    AlbumDetail, GroupKey, PerformanceDetail, Pill, Query, Results, Row, Suggestion, names,
-};
+use koechel_api::{AlbumDetail, EntityKey, GroupKey, PerformanceDetail, Pill, Query, Results, Row, Suggestion};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,8 +103,8 @@ pub struct App {
     pub opened: HashMap<String, bool>,
     /// Lines showing their details, by path; kept across result refreshes.
     pub expanded: HashSet<String>,
-    /// Fetched entities, by kind and id ([`Line::entity`]).
-    pub details: HashMap<String, Expansion>,
+    /// Fetched entities ([`Line::entity`]).
+    pub details: HashMap<EntityKey, Expansion>,
     pub message: Option<Message>,
     pub quit: bool,
 }
@@ -226,10 +225,10 @@ impl App {
             }
             KeyCode::Char(_) if ctrl => return,
             KeyCode::Char('n') => None,
-            KeyCode::Char('a') => Some(GroupKey::Album),
-            KeyCode::Char('w') => Some(GroupKey::Work),
-            KeyCode::Char('c') => Some(GroupKey::Composer),
-            KeyCode::Char('p') => Some(GroupKey::Performer),
+            KeyCode::Char(c) => match GroupKey::ALL.into_iter().find(|k| k.letter() == c) {
+                Some(key) => Some(key),
+                None => return,
+            },
             _ => return,
         };
         let fresh = std::mem::replace(&mut picker.fresh, false);
@@ -503,13 +502,5 @@ impl App {
             }
         }
         self.expanded.insert(line.path);
-    }
-}
-
-pub fn row_title(r: &Row) -> String {
-    match r {
-        Row::Performance(p) if p.performers().is_empty() => p.title(&[]),
-        Row::Performance(p) => format!("{} — {}", p.title(&[]), names(&p.performers(), " / ")),
-        Row::Album(a) => format!("{} — {}", a.title, a.artist),
     }
 }

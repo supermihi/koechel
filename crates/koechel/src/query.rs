@@ -18,9 +18,15 @@ use crate::project;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params_from_iter};
 
 pub use koechel_api::{
-    AlbumDetail, AlbumRef, AlbumRow, ArtistDetail, ArtistRef, Credit, Entity, OwnedCopy, PerformanceDetail, PerformanceRecording,
+    AlbumDetail, AlbumRef, AlbumRow, ArtistDetail, ArtistRef, Credit, Entity, EntityKind, OwnedCopy, PerformanceDetail, PerformanceRecording,
     PerformanceRow, Pill, Query, Results, Role, Suggestion, Track, TrackPosition, WorkDetail, WorkRow,
 };
+
+/// SQL for the id of the release whose tracklist is the album's (D10): its
+/// earliest owned one. `album` is the SQL expression for the album's id.
+fn tracklist_release(album: &str) -> String {
+    format!("(SELECT id FROM release WHERE album = {album} ORDER BY date IS NULL, date, id LIMIT 1)")
+}
 
 pub struct Engine {
     conn: Connection,
@@ -49,7 +55,7 @@ impl Engine {
         }
         let mut sql = String::from("SELECT r.kind, r.id FROM result r WHERE true");
         for pill in pills {
-            let (kind, id) = pill.parts();
+            let (kind, id) = (pill.kind().as_str(), pill.id());
             sql.push_str(
                 " AND EXISTS (SELECT 1 FROM path a WHERE a.result_kind = r.kind AND a.result_id = r.id
                   AND a.term_kind = ? AND a.term_id = ?)",
@@ -130,11 +136,8 @@ impl Engine {
             })?;
             for row in rows {
                 let (kind, id, name) = row?;
-                let pill = match kind.as_str() {
-                    "artist" => Pill::Artist(id.clone()),
-                    "work" => Pill::Work(id.clone()),
-                    _ => Pill::Album(id.clone()),
-                };
+                let kind: EntityKind = kind.parse().map_err(anyhow::Error::msg)?;
+                let pill = Pill::new(kind, id.clone()).with_context(|| format!("{} {id} is no pill", kind.as_str()))?;
                 if query.pills.contains(&pill) || out.iter().any(|s| s.entity.pill() == pill) {
                     continue;
                 }
@@ -161,17 +164,21 @@ impl Engine {
         let mut via = self.borrowed_via(&query.pills, &words)?;
         let mut m = Matches { performances: vec![], albums: vec![], album_rows: HashMap::new() };
         for (kind, id) in ids {
-            if kind == "album" {
-                m.album_rows.insert(id.clone(), self.album_row(&id)?);
-                m.albums.push(id);
-            } else {
-                let p = self.performance_match(&id, via.remove(&id).unwrap_or_default())?;
-                for a in &p.albums {
-                    if !m.album_rows.contains_key(a) {
-                        m.album_rows.insert(a.clone(), self.album_row(a)?);
-                    }
+            match kind.parse().map_err(anyhow::Error::msg)? {
+                EntityKind::Album => {
+                    m.album_rows.insert(id.clone(), self.album_row(&id)?);
+                    m.albums.push(id);
                 }
-                m.performances.push(p);
+                EntityKind::Performance => {
+                    let p = self.performance_match(&id, via.remove(&id).unwrap_or_default())?;
+                    for a in &p.albums {
+                        if !m.album_rows.contains_key(a) {
+                            m.album_rows.insert(a.clone(), self.album_row(a)?);
+                        }
+                    }
+                    m.performances.push(p);
+                }
+                kind @ (EntityKind::Artist | EntityKind::Work) => anyhow::bail!("{} {id} is no result", kind.as_str()),
             }
         }
         Ok(grouping::build(&m, query))
@@ -188,17 +195,20 @@ impl Engine {
             "SELECT term_id FROM path WHERE result_kind = 'performance' AND result_id = ?1 AND term_kind = 'album'",
         )?;
         let albums = stmt.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
-        // The tracklist's product comes first (see `album`).
-        let mut stmt = self.conn.prepare_cached(
-            "SELECT rl.album,
-                    min((rl.id <> (SELECT id FROM release WHERE album = rl.album ORDER BY date IS NULL, date, id LIMIT 1)) * 10000000000
-                        + t.disc * 100000 + t.position)
+        // By album, the first track: on the tracklist's release if there is one.
+        let mut stmt = self.conn.prepare_cached(&format!(
+            "SELECT rl.album, rl.id <> {} AS elsewhere, t.disc, t.position
                FROM performance_recording pr
                JOIN track t ON t.recording = pr.recording
                JOIN release rl ON rl.id = t.release
-              WHERE pr.performance = ?1 GROUP BY rl.album",
-        )?;
-        let positions = stmt.query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+              WHERE pr.performance = ?1 ORDER BY elsewhere, t.disc, t.position",
+            tracklist_release("rl.album")
+        ))?;
+        let mut positions = HashMap::new();
+        for row in stmt.query_map([id], |r| Ok((r.get::<_, String>(0)?, (r.get(1)?, r.get(2)?, r.get(3)?))))? {
+            let (album, position) = row?;
+            positions.entry(album).or_insert(position);
+        }
         Ok(grouping::Performance { row: self.performance_row(id)?, work, albums, positions, recordings, via })
     }
 
@@ -325,11 +335,12 @@ impl Engine {
         if exists.is_none() {
             return Ok(None);
         }
-        let mut stmt = self.conn.prepare(
+        let mut stmt = self.conn.prepare(&format!(
             "SELECT t.title, t.length_ms, t.disc, t.position FROM track t
-              WHERE t.release = (SELECT id FROM release WHERE album = ?1 ORDER BY date IS NULL, date, id LIMIT 1)
+              WHERE t.release = {}
               ORDER BY t.disc, t.position",
-        )?;
+            tracklist_release("?1")
+        ))?;
         let tracks = stmt
             .query_map([id], |r| {
                 Ok(Track {
