@@ -1,6 +1,6 @@
 ---
 title: Open points of the search model
-area: search
+tags: "#search"
 status: open
 summary: Album-title matches, unconfirmed grouping details, explicit paths.
 ---

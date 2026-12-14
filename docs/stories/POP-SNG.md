@@ -1,5 +1,6 @@
 ---
 title: A single pop song
+tags: "#search"
 status: partial
 summary: Find one song by free text from its title and artist.
 missing: acceptance tests (the query works on the test instance)

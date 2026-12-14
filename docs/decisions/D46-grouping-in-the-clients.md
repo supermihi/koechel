@@ -1,6 +1,6 @@
 ---
 title: "Grouping in the clients: chosen by hand, off by default"
-area: clients
+tags: "#ui #tui"
 status: accepted
 summary: The user chooses the grouping, initially none; opening a group and showing an album's contents are separate actions.
 ---

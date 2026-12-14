@@ -1,5 +1,6 @@
 ---
 title: All performances of a given performer / composer combination
+tags: "#search"
 status: partial
 summary: Composer and performer together; flat list of their performances, sortable.
 missing: acceptance tests (its releases are not in the test instance); sorting

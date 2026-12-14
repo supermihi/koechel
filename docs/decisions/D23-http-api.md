@@ -1,6 +1,6 @@
 ---
 title: "HTTP API: stateless queries POSTed, entities GET by kind; shared types crate"
-area: api
+tags: "#api"
 status: accepted
 summary: Stateless queries are POSTed, entities are GET by kind; shared wire types crate.
 ---

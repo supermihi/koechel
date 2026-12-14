@@ -1,6 +1,6 @@
 ---
 title: "Running from source: cargo aliases + `KV_DB`; `cargo testdata` is test-data tooling"
-area: process
+tags: "#dev #projection"
 status: accepted
 summary: Run from source via cargo aliases and KV_DB; cargo testdata only fetches and rebuilds test instances.
 ---

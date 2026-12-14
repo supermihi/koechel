@@ -1,6 +1,6 @@
 ---
 title: Rows carry structured credits; clients choose whom to show
-area: api
+tags: "#api #ui"
 status: accepted
 summary: Rows carry structured credits; clients choose whom to show.
 ---

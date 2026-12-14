@@ -1,6 +1,6 @@
 ---
 title: Acceptance tests assert only stable properties
-area: process
+tags: "#dev"
 status: accepted
 summary: Tests assert stable properties, no golden files.
 ---

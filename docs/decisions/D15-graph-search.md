@@ -1,6 +1,6 @@
 ---
 title: "Search as graph reachability: a fixed list of qualifying paths"
-area: search
+tags: "#search"
 status: accepted
 summary: A result has a qualifying path from every term; the paths are a fixed list per entity type.
 ---

@@ -2,7 +2,7 @@
 
 What Köchel should do for the user, and whether it does. One file per story, named by ID. New stories come from actual use, not theory.
 
-Header: exactly `title`, `status`, `summary` (one line), `missing`, so that `head -n 6` shows it; `missing` is empty unless `partial`.
+Header: exactly `title`, `tags` ([vocabulary](../../AGENTS.md#where-things-are)), `status`, `summary` (one line), `missing`, each on one line; `missing` is empty unless `partial`.
 
 | Status | Meaning |
 |---|---|

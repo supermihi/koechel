@@ -1,6 +1,6 @@
 ---
 title: "User truth is owned release MBIDs; `media:` is a test-data trim only"
-area: ingestion
+tags: "#files #projection"
 status: accepted
 summary: The collection is a list of whole owned releases; partial ownership is not represented.
 ---

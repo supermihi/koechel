@@ -1,5 +1,6 @@
 ---
 title: Performances of a series
+tags: "#model #search"
 status: planned
 summary: Performances of the works of a series, grouped by work or by performer.
 missing:

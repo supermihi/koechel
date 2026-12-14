@@ -1,5 +1,6 @@
 ---
 title: One specific performance of a work
+tags: "#search"
 status: complete
 summary: Reach one performance by typing a few words that match composer, work and soloist.
 missing:

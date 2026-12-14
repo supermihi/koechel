@@ -1,6 +1,6 @@
 ---
 title: One well-defined test instance
-area: process
+tags: "#dev"
 status: accepted
 summary: "A small fixed set of owned releases: story data plus targeted noise."
 ---

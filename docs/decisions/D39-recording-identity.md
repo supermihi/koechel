@@ -1,6 +1,6 @@
 ---
 title: Identity of duplicate recordings
-area: model
+tags: "#model"
 status: open
 summary: Should MB recordings of the same audio be treated as one, e.g. by AcoustID?
 ---

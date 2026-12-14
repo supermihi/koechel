@@ -1,6 +1,6 @@
 ---
 title: Album = release group; product = owned release
-area: model
+tags: "#model"
 status: accepted
 summary: An album is a release group, a product an owned release.
 ---

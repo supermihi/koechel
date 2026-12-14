@@ -1,6 +1,6 @@
 ---
 title: Work closure and root work
-area: model
+tags: "#model"
 status: accepted
 summary: "Root work climbs `parts`, except collection membership."
 ---

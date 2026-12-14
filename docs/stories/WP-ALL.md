@@ -1,5 +1,6 @@
 ---
 title: All performances of a work
+tags: "#search #ui"
 status: complete
 summary: Pick composer and work through suggestions; list whole performances of the work, each once however many albums it is on.
 missing:

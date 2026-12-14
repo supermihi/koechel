@@ -1,5 +1,6 @@
 ---
 title: A plain pop album
+tags: "#search #ui"
 status: complete
 summary: Albums of a pop artist, each once, as in any other music player.
 missing:

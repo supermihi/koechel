@@ -1,5 +1,6 @@
 ---
 title: All performances of a work, free text
+tags: "#search"
 status: complete
 summary: Same as WP-ALL with free-text words instead of picking the work; still no individual movements.
 missing:

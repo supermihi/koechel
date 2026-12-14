@@ -5,11 +5,27 @@
 Start every session by skimming the headers, not the files:
 
 ```sh
-head -qn 6 docs/stories/*.md      # what it should do, and whether it does
-head -qn 6 docs/decisions/*.md    # why it is as it is, and what is undecided
+# stories: what it should do, and whether it does; decisions: why it is as it is, and what is undecided
+rg -N --heading --sort path '^(title|tags|status|summary|missing):' docs/{stories,decisions}
 ```
 
-Then read what the increment concerns: its stories, the decisions in its area, and the page of `docs/reference/`:
+Stories and decisions carry tags in their header, to find those of an aspect:
+
+```sh
+rg -l '^tags:.*#ui' docs
+```
+
+Use only these, as many as apply:
+
+- `#files`: from audio files to owned releases (inventory, matching, review, parking)
+- `#projection`: from owned releases to the database (fetch, project)
+- `#model`: entities, performances, credits
+- `#search`: matching, names, grouping, ranking
+- `#api`: endpoints, wire types
+- `#ui`: any client; add `#web`, `#tui` or `#repl` if it concerns that one in particular
+- `#dev`: tests, docs, tooling, technology
+
+Then read what the increment concerns: its stories, the decisions with its tags, and the page of `docs/reference/`:
 
 - `search.md`: search model, names, matching, suggestions
 - `data-model.md`: entities, performance detection, credits, `about`

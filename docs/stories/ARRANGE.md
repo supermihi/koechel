@@ -1,5 +1,6 @@
 ---
 title: Arranged and transcribed works
+tags: "#model #search"
 status: planned
 summary: Performances of a composer's works include arrangements and transcriptions.
 missing:

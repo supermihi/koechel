@@ -1,6 +1,6 @@
 ---
 title: "Ingestion is two stages: fetch → snapshot, project → database"
-area: ingestion
+tags: "#projection"
 status: accepted
 summary: Fetch MB into a committed snapshot; project the snapshot to SQLite from scratch.
 ---

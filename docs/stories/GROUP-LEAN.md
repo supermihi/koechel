@@ -1,5 +1,6 @@
 ---
 title: Grouped results say everything once
+tags: "#ui"
 status: complete
 summary: However the results are grouped, nothing is repeated along the tree and no line stands for an identical neighbour.
 ---

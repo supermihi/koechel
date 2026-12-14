@@ -1,6 +1,6 @@
 ---
 title: "Name matching: FTS5 word prefixes, diacritic-insensitive"
-area: search
+tags: "#search"
 status: accepted
 summary: FTS5 word prefixes, case- and diacritic-insensitive; no typo tolerance.
 ---

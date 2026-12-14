@@ -1,6 +1,6 @@
 ---
 title: Performance detection
-area: model
+tags: "#model"
 status: accepted
 summary: Runs of adjacent tracks with the same root work and key performers form a performance.
 ---

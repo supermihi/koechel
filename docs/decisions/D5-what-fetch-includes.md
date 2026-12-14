@@ -1,6 +1,6 @@
 ---
 title: What fetch includes
-area: ingestion
+tags: "#projection"
 status: accepted
 summary: Fetch owned releases, their works with ancestors, and referenced artists; broad and raw.
 ---

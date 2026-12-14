@@ -1,6 +1,6 @@
 ---
 title: Coverage of partial performances
-area: model
+tags: "#model"
 status: open
 summary: How to model and show excerpts, which now look like performances of the whole work.
 ---

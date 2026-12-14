@@ -1,6 +1,6 @@
 ---
 title: Tolerance and direction of credit inheritance
-area: model
+tags: "#model #search"
 status: open
 summary: How tolerant is an album credit, and do performances inherit from albums?
 ---

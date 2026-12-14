@@ -1,5 +1,6 @@
 ---
 title: Find and mark partial performances
+tags: "#model"
 status: planned
 summary: Performances of only some parts of a work are listed and marked partial.
 missing:

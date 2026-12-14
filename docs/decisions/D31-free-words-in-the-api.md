@@ -1,6 +1,6 @@
 ---
 title: "Free words in the API: query text, own names, suggestions say what remains"
-area: api
+tags: "#api #search"
 status: accepted
 summary: Query text is one field; the server splits words and suggestions say what text remains.
 ---

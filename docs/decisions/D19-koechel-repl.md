@@ -1,6 +1,6 @@
 ---
 title: "`kv repl`: line-based in-process developer tool"
-area: clients
+tags: "#ui #repl"
 status: accepted
 summary: A line-based REPL as developer tool; bare numbers act on the last list.
 ---

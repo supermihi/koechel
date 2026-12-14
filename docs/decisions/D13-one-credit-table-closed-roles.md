@@ -1,6 +1,6 @@
 ---
 title: One credit table, closed roles
-area: model
+tags: "#model"
 status: accepted
 summary: One credit table with a closed role set.
 ---

@@ -1,5 +1,6 @@
 ---
 title: Support different spellings of a name
+tags: "#search"
 status: complete
 summary: Search works across languages, transliterations and without diacritics.
 missing:

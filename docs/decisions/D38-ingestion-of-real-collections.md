@@ -1,6 +1,6 @@
 ---
 title: Ingestion of real collections
-area: ingestion
+tags: "#files"
 status: open
 summary: Matching files to MB, relevance rules, and the default database of a personal collection.
 ---

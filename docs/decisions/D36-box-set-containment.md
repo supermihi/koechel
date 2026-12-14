@@ -1,6 +1,6 @@
 ---
 title: Albums contained in box sets
-area: model
+tags: "#model"
 status: open
 summary: Derive which albums a box set contains from Discogs plus explicit auxiliary records.
 ---

@@ -1,6 +1,6 @@
 ---
 title: "A line says only what its headers do not; identical and lone groups share a header"
-area: clients
+tags: "#ui"
 status: accepted
 summary: Lines leave out what pills and enclosing headers say; identical artist siblings and single-child chains share a header.
 ---

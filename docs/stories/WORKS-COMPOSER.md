@@ -1,5 +1,6 @@
 ---
 title: All works of a composer that I own performances of
+tags: "#search"
 status: complete
 summary: Works of a composer with owned performances, with performance counts and navigation to them.
 missing:

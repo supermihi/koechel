@@ -1,6 +1,6 @@
 ---
 title: Searchable names
-area: search
+tags: "#search"
 status: accepted
 summary: MB name, aliases in configured languages and credited-as names are searchable.
 ---

@@ -1,6 +1,6 @@
 ---
 title: "Main and side performers: the recording's artist credit decides"
-area: model
+tags: "#model"
 status: accepted
 summary: The recording artist credit decides main and side performers; band members are folded.
 ---

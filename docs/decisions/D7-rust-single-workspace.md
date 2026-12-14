@@ -1,6 +1,6 @@
 ---
 title: Rust, single workspace
-area: architecture
+tags: "#dev"
 status: accepted
 summary: Rust workspace with bundled SQLite.
 ---

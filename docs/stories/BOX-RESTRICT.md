@@ -1,5 +1,6 @@
 ---
 title: Explore a large box set as if it were its own collection
+tags: "#search"
 status: partial
 summary: Search and explore restricted to the content of one box set.
 missing: a box with several albums (D36)

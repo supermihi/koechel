@@ -1,6 +1,6 @@
 ---
 title: Every recording belongs to exactly one performance
-area: model
+tags: "#model"
 status: accepted
 summary: Every recording is in exactly one performance, work or not.
 ---

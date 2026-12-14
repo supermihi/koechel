@@ -1,6 +1,6 @@
 ---
 title: Free-text words are pills for any matching entity
-area: search
+tags: "#search"
 status: accepted
 summary: Each free word acts as a pill for any entity whose name matches.
 ---

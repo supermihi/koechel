@@ -1,5 +1,6 @@
 ---
 title: All albums featuring an artist
+tags: "#search"
 status: complete
 summary: Albums containing at least one recording with an artist in any role.
 missing:

@@ -1,6 +1,6 @@
 ---
 title: "UI: a TUI, then a web frontend, both only over HTTP"
-area: clients
+tags: "#ui #web #tui"
 status: accepted
 summary: A TUI first, then a web frontend, both only over HTTP.
 ---

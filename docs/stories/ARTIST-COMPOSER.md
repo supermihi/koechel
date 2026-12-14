@@ -1,5 +1,6 @@
 ---
 title: All composers of works that I own performance of featuring a given artist
+tags: "#search"
 status: complete
 summary: Composers of the performances that feature a given artist.
 missing:

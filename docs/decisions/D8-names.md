@@ -1,6 +1,6 @@
 ---
 title: "Names: one global display name, ranked languages, no time dependence"
-area: search
+tags: "#search"
 status: accepted
 summary: One display name per entity by ranked languages; names do not depend on time.
 ---

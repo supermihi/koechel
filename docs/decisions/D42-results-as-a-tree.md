@@ -1,6 +1,6 @@
 ---
 title: "Results are a tree built by the server"
-area: api
+tags: "#api #search"
 status: accepted
 summary: Results are a tree of groups and rows, with everything query-dependent on the nodes; pills are artists, works and albums.
 ---

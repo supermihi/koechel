@@ -1,5 +1,6 @@
 ---
 title: An album I own only through a box set
+tags: "#model #search #ui"
 status: planned
 summary: An album owned only inside a box set appears as that album, marked with the box.
 missing:

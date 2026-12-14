@@ -1,5 +1,6 @@
 ---
 title: Browse and search by catalog
+tags: "#model #search"
 status: idea
 summary: Browse a catalogue (BWV) in order; catalogue numbers are suggested.
 missing:

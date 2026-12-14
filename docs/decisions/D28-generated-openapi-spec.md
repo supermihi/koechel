@@ -1,6 +1,6 @@
 ---
 title: OpenAPI spec generated from the server, committed, single source of truth
-area: api
+tags: "#api"
 status: accepted
 summary: OpenAPI spec generated from the server, committed, the only API reference.
 ---

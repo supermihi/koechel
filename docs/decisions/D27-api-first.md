@@ -1,6 +1,6 @@
 ---
 title: "API first: every user interaction goes through the HTTP API"
-area: api
+tags: "#api"
 status: accepted
 summary: All clients and acceptance tests use only the HTTP API.
 ---

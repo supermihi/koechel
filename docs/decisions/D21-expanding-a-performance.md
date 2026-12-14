@@ -1,6 +1,6 @@
 ---
 title: "Expanding a performance: recordings once, titled relative to the work"
-area: model
+tags: "#model #ui"
 status: accepted
 summary: A performance lists each recording once, titled relative to the work.
 ---

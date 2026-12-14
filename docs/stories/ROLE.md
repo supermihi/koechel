@@ -1,5 +1,6 @@
 ---
 title: Restrict search to a specific role
+tags: "#search #ui"
 status: planned
 summary: Restrict an artist to a role, e.g. Barenboim as pianist.
 missing:

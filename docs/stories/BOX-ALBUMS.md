@@ -1,5 +1,6 @@
 ---
 title: Explore contents of multi-album box sets
+tags: "#model #ui"
 status: planned
 summary: A multi-album box set lists its original albums, not its discs.
 missing:
