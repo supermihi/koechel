@@ -22,11 +22,37 @@ export type Role = S["Role"];
 export type Row = S["Row"];
 export type Suggestion = S["Suggestion"];
 
-// An object first, so that a key missing here does not type-check.
-const KEYS = { album: true, work: true, composer: true, performer: true } satisfies Record<GroupKey, true>;
-export const GROUP_KEYS = Object.keys(KEYS) as GroupKey[];
+// The rules on the wire enums below are objects with a field for each
+// variant (`satisfies Record<…>`), so that a variant added to the spec does
+// not type-check until it is given its rule here.
 
 /** Whether a key's groups' keys are artists. */
+const ARTIST_KEY = { album: false, work: false, composer: true, performer: true } as const satisfies Record<GroupKey, boolean>;
+export const GROUP_KEYS = Object.keys(ARTIST_KEY) as GroupKey[];
+
 export function isArtistKey(key: GroupKey): boolean {
-  return key === "composer" || key === "performer";
+  return ARTIST_KEY[key];
+}
+
+/** Whether a role is one of those who perform. */
+const PERFORMING = {
+  composer: false,
+  lyricist: false,
+  conductor: true,
+  ensemble: true,
+  soloist: true,
+  performer: true,
+  side: false,
+} as const satisfies Record<Role, boolean>;
+export type PerformingRole = { [R in Role]: (typeof PERFORMING)[R] extends true ? R : never }[Role];
+
+export function isPerforming(role: Role): role is PerformingRole {
+  return PERFORMING[role];
+}
+
+export type PillKind = Pill["kind"];
+const PILL_KINDS = { artist: true, work: true, album: true } satisfies Record<PillKind, true>;
+
+export function isPillKind(s: string): s is PillKind {
+  return Object.hasOwn(PILL_KINDS, s);
 }

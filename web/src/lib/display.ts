@@ -1,5 +1,6 @@
 // Display rules: which credits a row shows, and how values are written.
-import type { ArtistRef, Entity, GroupKey, OwnedCopy, PerformanceDetail, PerformanceRecording, PerformanceRow, Pill, Role } from "./types.ts";
+import type { ArtistRef, Entity, GroupKey, OwnedCopy, PerformanceDetail, PerformanceRecording, PerformanceRow, PerformingRole, Pill, Role } from "./types.ts";
+import { isPerforming, isPillKind } from "./types.ts";
 
 export function pillKey(p: Pill): string {
   return `${p.kind}:${p.id}`;
@@ -9,9 +10,8 @@ export function parsePill(s: string): Pill | null {
   const i = s.indexOf(":");
   const kind = s.slice(0, i);
   const id = s.slice(i + 1);
-  if (i < 0 || !id) return null;
-  if (kind === "artist" || kind === "work" || kind === "album") return { kind, id };
-  return null;
+  if (i < 0 || !id || !isPillKind(kind)) return null;
+  return { kind, id };
 }
 
 export function entityPill(e: Entity): Pill {
@@ -51,24 +51,22 @@ export function composers(p: PerformanceRow): ArtistRef[] {
   return artists(p, ["composer"]);
 }
 
-const PERFORMING: Role[] = ["conductor", "ensemble", "soloist", "performer"];
-
 /** The main performers (D32): those with a performing role, in the
  * server's order (artist-credit order), each once. */
 export function performers(p: PerformanceRow): ArtistRef[] {
   const out: ArtistRef[] = [];
   for (const c of p.credits) {
-    if (PERFORMING.includes(c.role) && !out.some((o) => o.id === c.artist.id)) out.push(c.artist);
+    if (isPerforming(c.role) && !out.some((o) => o.id === c.artist.id)) out.push(c.artist);
   }
   return out;
 }
 
 /** The role a main performer is shown with: the first of conductor,
  * ensemble, soloist they are credited in, else performer. */
-export function performerRole(p: PerformanceRow, a: ArtistRef): "conductor" | "ensemble" | "soloist" | "performer" {
+export function performerRole(p: PerformanceRow, a: ArtistRef): PerformingRole {
   const roles = p.credits.filter((c) => c.artist.id === a.id).map((c) => c.role);
-  for (const r of ["conductor", "ensemble", "soloist"] as const) if (roles.includes(r)) return r;
-  return "performer";
+  const order = ["conductor", "ensemble", "soloist"] satisfies Exclude<PerformingRole, "performer">[];
+  return order.find((r) => roles.includes(r)) ?? "performer";
 }
 
 /** The side performers (D32): guests, session players, sidemen. */
