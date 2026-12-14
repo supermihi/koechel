@@ -20,7 +20,7 @@ use koechel_api::{GroupKey, Pill, Query, Row, names};
 #[derive(Args)]
 pub struct Global {
     /// Köchel database, served in-process unless --server is given.
-    #[arg(long, env = "KV_DB", global = true)]
+    #[arg(long, env = "KOECHEL_DB", global = true)]
     pub db: Option<PathBuf>,
     /// Base URL of a running `kv serve` to use instead of --db,
     /// e.g. http://127.0.0.1:7878.

@@ -1,6 +1,6 @@
 [alias]
 # Test instances: cargo testdata <fetch|rebuild> [--instance NAME] ...
 testdata = "run -q -p testdata --"
-# The binaries from source. The database comes from --db or KV_DB (mise.toml).
+# `kv` from source. The database comes from --db or KOECHEL_DB (mise.toml).
 kv = "run -q --bin kv --"
 tui = "run -q --bin kv -- tui"

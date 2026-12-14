@@ -7,7 +7,7 @@ summary: All clients and acceptance tests use only the HTTP API.
 
 **Context:** Clients could call the engine directly.
 
-**Choice:** Only the server calls `Engine`; all clients and the acceptance tests use the HTTP API. Without `--server`, clients serve the database in-process (`serve::connect`), still over real HTTP; `--server` wins over `KV_DB`. The terminal clients live in a crate that depends on the API alone, and the `kv` binary connects them, so the compiler enforces the boundary.
+**Choice:** Only the server calls `Engine`; all clients and the acceptance tests use the HTTP API. Without `--server`, clients serve the database in-process (`serve::connect`), still over real HTTP; `--server` wins over `KOECHEL_DB`. The terminal clients live in a crate that depends on the API alone, and the `kv` binary connects them, so the compiler enforces the boundary.
 
 **Rejected:** the CLI calling `Engine` (two paths into the engine, and no guarantee that the API covers what the CLI can do); acceptance tests against `Engine` (would not prove the API fulfils the stories; `tests/api.rs` keeps an HTTP-equals-engine check); a client crate that depends on the engine crate for `serve::connect` (the boundary would be convention only).
 

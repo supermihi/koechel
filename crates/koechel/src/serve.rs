@@ -295,7 +295,7 @@ pub fn connect(server: Option<String>, db: Option<&Path>) -> Result<Client> {
     let url = match (server, db) {
         (Some(url), _) => url,
         (None, Some(db)) => format!("http://{}", spawn(db, "127.0.0.1:0".parse()?)?),
-        (None, None) => anyhow::bail!("no data: pass --server <url>, or --db <path> (or set KV_DB)"),
+        (None, None) => anyhow::bail!("no data: pass --server <url>, or --db <path> (or set KOECHEL_DB)"),
     };
     Ok(Client::new(url))
 }

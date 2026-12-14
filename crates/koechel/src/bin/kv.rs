@@ -40,7 +40,7 @@ fn main() -> Result<()> {
     match command {
         Command::Query(command) => cli::run(command, global.json, || serve::connect(global.server, global.db.as_deref())),
         Command::Serve { addr, web } => {
-            let db = global.db.ok_or_else(|| anyhow::anyhow!("no database: pass --db or set KV_DB"))?;
+            let db = global.db.ok_or_else(|| anyhow::anyhow!("no database: pass --db or set KOECHEL_DB"))?;
             serve::serve(&db, addr, web.as_deref())
         }
         Command::Openapi => {

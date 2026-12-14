@@ -1,4 +1,4 @@
-# Tools and environment. Personal settings (e.g. another KV_DB) go into
+# Tools and environment. Personal settings (e.g. another KOECHEL_DB) go into
 # mise.local.toml, which is not tracked.
 min_version = "2026.12.0"
 
@@ -11,5 +11,5 @@ deno = "2.9"
 _.path = ["{{config_root}}/tools/musicbrainz/target/release"]
 # Database for `cargo kv` and `cargo tui`: the mvp test instance,
 # built by `cargo testdata rebuild`.
-KV_DB = "{{config_root}}/target/instances/mvp/kv.sqlite"
+KOECHEL_DB = "{{config_root}}/target/instances/mvp/kv.sqlite"
 DENO_DIR = "{{config_root}}/target/deno"

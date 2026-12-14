@@ -32,12 +32,12 @@ cargo testdata rebuild     # → target/instances/mvp/kv.sqlite
 
 Run it again after schema changes. A stale database fails with SQL errors such as `no such column`.
 
-### 2. Point the binaries at it
+### 2. Point `kv` at it
 
-Both binaries read the database from `--db <path>` or the `KV_DB` environment variable. `mise.toml` sets `KV_DB` to the `mvp` database, so with mise there's nothing more to do. Without it:
+`kv` reads the database from `--db <path>` or the `KOECHEL_DB` environment variable. `mise.toml` sets `KOECHEL_DB` to the `mvp` database, so with mise there's nothing more to do. Without it:
 
 ```sh
-export KV_DB=$PWD/target/instances/mvp/kv.sqlite
+export KOECHEL_DB=$PWD/target/instances/mvp/kv.sqlite
 ```
 
 For local overrides, such as another instance, create an untracked `mise.local.toml`.
@@ -71,7 +71,7 @@ cargo kv openapi                               # its OpenAPI spec
 cargo kv --help
 ```
 
-Both binaries are [clients of the HTTP API](docs/reference/architecture.md#clients). `--server <url>` uses a running server, e.g. `cargo kv --server http://127.0.0.1:7878 results`.
+`kv` and its `repl` and `tui` are [clients of the HTTP API](docs/reference/architecture.md#clients). `--server <url>` uses a running server, e.g. `cargo kv --server http://127.0.0.1:7878 results`.
 
 The API is specified by [crates/api/openapi.json](crates/api/openapi.json) (OpenAPI 3.1), which a running server also serves:
 
