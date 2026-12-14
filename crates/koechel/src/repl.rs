@@ -16,7 +16,7 @@ use rustyline::DefaultEditor;
 use rustyline::error::ReadlineError;
 
 use koechel_api::client::Client;
-use crate::outline::{self, Header, Item, Known, Line, count, divider, duration, grouping_name, summary, year};
+use koechel_outline::{self as outline, Header, Item, Known, Line, count, divider, duration, grouping_name, summary, year};
 use koechel_api::{EntityKind, GroupKey, Pill, Query, Results, Row, Suggestion, names};
 
 /// Result lines (headers and rows) listed by default.

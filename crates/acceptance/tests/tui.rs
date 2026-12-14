@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use koechel_api::client::Client;
-use koechel::outline::{Item, Line};
+use koechel_outline::{Item, Line};
 use koechel_api::{GroupKey, Pill, Query, Row};
 use koechel_tui::app::{App, Focus, SUGGEST_DELAY};
 use ratatui::Terminal;

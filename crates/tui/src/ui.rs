@@ -1,7 +1,7 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
-use koechel::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary, year};
+use koechel_outline::{self as outline, Header, Item, Known, divider, duration, grouping_name, summary, year};
 use koechel_api::{Entity, EntityKind, GroupKey, Pill, Row, names};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};

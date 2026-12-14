@@ -13,7 +13,7 @@ use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 
 use koechel_api::client::Client;
-use crate::outline::{self, Header, Item, Known, Line, divider, year};
+use koechel_outline::{self as outline, Header, Item, Known, Line, divider, year};
 use koechel_api::{GroupKey, Pill, Query, Row, names};
 
 #[derive(Parser)]
