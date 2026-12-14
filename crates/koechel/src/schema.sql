@@ -62,6 +62,15 @@ CREATE TABLE album (
     artist_credit TEXT NOT NULL
 );
 
+-- The artists of an album's artist credit, in its order, except Various
+-- Artists and [unknown].
+CREATE TABLE album_artist (
+    album  TEXT NOT NULL REFERENCES album(id),
+    artist TEXT NOT NULL REFERENCES artist(id),
+    ord    INTEGER NOT NULL,
+    PRIMARY KEY (album, artist)
+);
+
 -- Product = owned MB release, always owned as a whole (D4).
 CREATE TABLE release (
     id    TEXT PRIMARY KEY,
@@ -113,16 +122,16 @@ CREATE TABLE performance_recording (
     PRIMARY KEY (performance, recording)
 );
 
--- One credit table for all grains (D13); roles are a closed set. A
+-- One credit table for works and performances (D13); roles are a closed set. A
 -- performance's credits are inserted in display order (D32; see *Credits* in
 -- docs/reference/data-model.md); readers order by rowid. UNIQUE does not deduplicate rows with a NULL
 -- instrument (NULLs are distinct), so readers deduplicate.
 CREATE TABLE credit (
-    subject_kind TEXT NOT NULL CHECK (subject_kind IN ('work', 'performance', 'album')),
+    subject_kind TEXT NOT NULL CHECK (subject_kind IN ('work', 'performance')),
     subject_id   TEXT NOT NULL,
     artist       TEXT NOT NULL REFERENCES artist(id),
     role         TEXT NOT NULL CHECK (role IN
-                   ('composer', 'lyricist', 'conductor', 'ensemble', 'soloist', 'performer', 'side', 'credited')),
+                   ('composer', 'lyricist', 'conductor', 'ensemble', 'soloist', 'performer', 'side')),
     instrument   TEXT,
     UNIQUE (subject_kind, subject_id, artist, role, instrument)
 );

@@ -111,11 +111,14 @@ impl Engine {
                                  (SELECT title FROM album WHERE id = a.term_id AND a.term_kind = 'album')) AS name,
                         -- Side-only matches rank below main credits (D32): an
                         -- artist matches as main if it has a non-side credit on
-                        -- the result, or on a performance of the album.
+                        -- the result, is an album artist of it, or has a
+                        -- non-side credit on a performance of the album.
                         max(a.term_kind <> 'artist'
                             OR EXISTS (SELECT 1 FROM credit c
                                         WHERE c.subject_kind = m.kind AND c.subject_id = m.id
                                           AND c.artist = a.term_id AND c.role <> 'side')
+                            OR EXISTS (SELECT 1 FROM album_artist aa
+                                        WHERE m.kind = 'album' AND aa.album = m.id AND aa.artist = a.term_id)
                             OR (m.kind = 'album' AND EXISTS (
                                   SELECT 1 FROM release rl
                                     JOIN track t ON t.release = rl.id
@@ -287,9 +290,8 @@ impl Engine {
 
     fn album_row(&self, id: &str) -> Result<AlbumRow> {
         let mut stmt = self.conn.prepare_cached(
-            "SELECT a.id, a.display_name FROM credit c JOIN artist a ON a.id = c.artist
-              WHERE c.subject_kind = 'album' AND c.subject_id = ?1 AND c.role = 'credited'
-              GROUP BY a.id ORDER BY min(c.rowid)",
+            "SELECT a.id, a.display_name FROM album_artist aa JOIN artist a ON a.id = aa.artist
+              WHERE aa.album = ?1 ORDER BY aa.ord",
         )?;
         let artists = stmt
             .query_map([id], |r| Ok(ArtistRef { id: r.get(0)?, name: r.get(1)? }))?

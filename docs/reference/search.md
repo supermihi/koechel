@@ -10,7 +10,7 @@ A performance or album *matches* a term if a *qualifying path* leads to it from 
 
 | Term entity | to a performance | to an album |
 |---|---|---|
-| artist | credited on it; composer or lyricist of its work or of a work its recordings perform | credited on it, by MB's album credit or derived (credited on all its performances) |
+| artist | credited on it; composer or lyricist of its work or of a work its recordings perform | an album artist of it, or derived: credited on all its performances |
 | work | is its root work or an ancestor of it | – |
 | album | contains it | is it |
 | performance | is it | – |
@@ -32,7 +32,7 @@ Results are grouped by a list of keys, empty for none (D41). Groups may overlap:
 | album | the albums containing it; with an album pill, only that album |
 | work | its root work |
 | composer | its composers |
-| performer | main conductors, ensembles, soloists and performers, and credited artists who did not merely write the work; if that leaves nobody, the artist credit. Pills are no keys. |
+| performer | main performers: conductors, ensembles, soloists and performers. Pills are no keys. |
 
 - Grouped by album, the groups are the matching albums (*direct*) and the albums that only contain matching performances (*indirect*). The header is the album result: it is not listed inside itself. Whether it is direct depends on the query only, not on enclosing groups (D42).
 - Results without a key follow at the end of the level, grouped by the remaining keys.

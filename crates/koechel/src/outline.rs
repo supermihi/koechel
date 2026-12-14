@@ -507,7 +507,7 @@ mod tests {
         Node::Group(Group { by: key, keys, indirect: false, matches: 1, nodes })
     }
 
-    const MAXWELL: &[(&str, Role)] = &[("Beatles", Role::Credited), ("Lennon", Role::Composer), ("McCartney", Role::Composer)];
+    const MAXWELL: &[(&str, Role)] = &[("Beatles", Role::Performer), ("Lennon", Role::Composer), ("McCartney", Role::Composer)];
 
     fn lines(nodes: Vec<Node>, keys: &[GroupKey]) -> Vec<Line> {
         outline(&Results { nodes, ..Default::default() }, keys, &[], |_| true)

@@ -4,19 +4,19 @@ import { duration, entityBy, parsePill, performerRole, performers, sidePerformer
 
 const ids = (l: { id: string }[]) => l.map((a) => a.id);
 
-Deno.test("performers: credit order, no side performers, no credited composer", () => {
+Deno.test("performers: credit order, no side performers, no composer", () => {
   eq(ids(performers(concerto)), [pollini.id, bpo.id, abbado.id]);
   eq(ids(sidePerformers(concerto)), ["a-guest"]);
 });
 
 Deno.test("performers: a composer who also performs is one", () => {
-  const p = perf("p", [[schoenberg, "credited"], [schoenberg, "composer"], [schoenberg, "soloist"]]);
+  const p = perf("p", [[schoenberg, "soloist"], [schoenberg, "composer"]]);
   eq(ids(performers(p)), [schoenberg.id]);
 });
 
-Deno.test("performerRole: the performing role, performer if only credited", () => {
+Deno.test("performerRole: the performing role, else performer", () => {
   eq(performers(concerto).map((a) => performerRole(concerto, a)), ["soloist", "ensemble", "conductor"]);
-  const p = perf("p", [[pollini, "credited"]]);
+  const p = perf("p", [[pollini, "performer"]]);
   eq(performerRole(p, pollini), "performer");
 });
 

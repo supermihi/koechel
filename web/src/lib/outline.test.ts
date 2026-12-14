@@ -59,7 +59,7 @@ Deno.test("group notes and dividers", () => {
 const beatles: ArtistRef = { id: "a-beatles", name: "The Beatles" };
 const lennon: ArtistRef = { id: "a-lennon", name: "John Lennon" };
 const mccartney: ArtistRef = { id: "a-mccartney", name: "Paul McCartney" };
-const maxwell = perf("p-maxwell", [[beatles, "credited"], [lennon, "composer"], [mccartney, "composer"]], { work: "Maxwell", year: 1969 });
+const maxwell = perf("p-maxwell", [[beatles, "performer"], [lennon, "composer"], [mccartney, "composer"]], { work: "Maxwell", year: 1969 });
 const abbey = { type: "album" as const, ...album("abbey", 17), title: "Abbey Road", artist: "The Beatles", artists: [beatles], year: 1969 };
 const maxwellWork = { type: "work" as const, id: "w-maxwell", title: "Maxwell", composers: [lennon, mccartney] };
 /** A group of the composers, as the server merges them. */

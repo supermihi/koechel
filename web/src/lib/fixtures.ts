@@ -20,13 +20,10 @@ export function perf(id: string, credits: [ArtistRef, Role][], extra: Partial<Pe
 }
 
 export const concerto = perf("p1", [
-  [pollini, "credited"],
   [pollini, "soloist"],
-  [bpo, "credited"],
   [bpo, "ensemble"],
   [abbado, "conductor"],
   [guest, "side"],
-  [schoenberg, "credited"],
   [schoenberg, "composer"],
 ]);
 

@@ -251,16 +251,17 @@ pub enum Role {
     Conductor,
     Ensemble,
     Soloist,
+    /// An individual performer of a performance without a main conductor or
+    /// ensemble, or a performer named in the artist credit without a more
+    /// specific role (a band, a leader).
     Performer,
     /// A performer of a recording who is neither in its artist credit nor a
     /// member of a group in it (a guest, session player or sideman).
     Side,
-    /// Named in the artist credit of a recording or album.
-    Credited,
 }
 
 impl Role {
-    pub const ALL: [Role; 8] = [
+    pub const ALL: [Role; 7] = [
         Role::Composer,
         Role::Lyricist,
         Role::Conductor,
@@ -268,7 +269,6 @@ impl Role {
         Role::Soloist,
         Role::Performer,
         Role::Side,
-        Role::Credited,
     ];
 
     /// The roles of those who perform, in the order in which performers
@@ -288,7 +288,6 @@ impl Role {
             Role::Soloist => "soloist",
             Role::Performer => "performer",
             Role::Side => "side",
-            Role::Credited => "credited",
         }
     }
 }
@@ -559,21 +558,12 @@ impl PerformanceRow {
         if composers.is_empty() { self.work.clone() } else { format!("{}: {}", names(&composers, ", "), self.work) }
     }
 
-    /// The main performers (D32), in the server's order (artist-credit
-    /// order), each once. Leaves out side performers and artists that are only
-    /// credited as well as composer or lyricist (classical artist credits
-    /// often name the composer).
+    /// The main performers (D32): those with a performing role, in the
+    /// server's order (artist-credit order), each once.
     pub fn performers(&self) -> Vec<&ArtistRef> {
-        let writers = self.artists(&[Role::Composer, Role::Lyricist]);
-        let performs = |a: &ArtistRef| self.credits.iter().any(|c| c.artist.id == a.id && c.role.is_performing());
         let mut out: Vec<&ArtistRef> = vec![];
-        for c in &self.credits {
-            let main = match c.role {
-                Role::Composer | Role::Lyricist | Role::Side => false,
-                Role::Credited => !writers.iter().any(|w| w.id == c.artist.id) || performs(&c.artist),
-                Role::Conductor | Role::Ensemble | Role::Soloist | Role::Performer => true,
-            };
-            if main && !out.iter().any(|o| o.id == c.artist.id) {
+        for c in self.credits.iter().filter(|c| c.role.is_performing()) {
+            if !out.iter().any(|o| o.id == c.artist.id) {
                 out.push(&c.artist);
             }
         }

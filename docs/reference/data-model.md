@@ -13,7 +13,7 @@ Köchel's model is a deterministic projection of owned releases and MusicBrainz,
 | track, recording | as in MB |
 | performance | derived: the recordings that together perform one work |
 
-Two owned editions of one album are one album. Its name, artist credit and year are the release group's; its tracklist is that of the earliest owned release. A box set is an album like any other.
+Two owned editions of one album are one album. Its name, artist credit and year are the release group's, and its *album artists* are the artists of that credit, except Various Artists and [unknown]; its tracklist is that of the earliest owned release. A box set is an album like any other.
 
 ## Works
 
@@ -37,7 +37,7 @@ An excerpt is a performance of the root work and is titled as such.
 
 ## Credits
 
-One table for works, performances and albums with a closed set of roles (D13):
+One table for works and performances with a closed set of roles (D13):
 
 | Role | From |
 |---|---|
@@ -46,17 +46,16 @@ One table for works, performances and albums with a closed set of roles (D13):
 | `conductor` | recording: conductor |
 | `ensemble` | recording: performing orchestra; instrument, vocal or performer on a group, orchestra or choir |
 | `soloist` | recording: instrument, vocal or performer on a person, if the performance has a main conductor or ensemble |
-| `performer` | the same, if it has none |
+| `performer` | the same, if it has none; or a *performer by credit* (below) |
 | `side` | a performer who is not *main* |
-| `credited` | artist credit of a recording or album, except Various Artists and [unknown] |
 
 Other relationships (producer, engineer, …) are dropped.
 
 **Main and side performers** are decided per recording by its artist credit (D32). A performer named in the credit is *main*. A `member of band` of a group named in it is *folded*: no credit of their own. Anyone else is *side*. If the credit names none of the performers, directly or by membership, all are main. An artist who is main on any recording of a performance is not also side.
 
-A performance has the union of its recordings' credits, plus composers and lyricists of its works. Their order is the display order: main performers in artist-credit order, main performers outside the credit (soloist, conductor, ensemble, performer), side performers, then composers and lyricists.
+An artist in a recording's artist credit (except Various Artists and [unknown]) who is main on no recording of the performance by a relationship is a *performer by credit*, such as a band whose members are folded or a jazz leader, unless they are a composer or lyricist of its works: classical credits often name the composer. If that leaves the performance without main performers, the composers and lyricists in the credit are performers by credit too.
 
-Clients decide whom to show (D30). An artist credited on a performance who only wrote the work, without a performing relationship, does not count as a performer.
+A performance has the union of its recordings' credits, plus composers and lyricists of its works. Their order is the display order: main performers in artist-credit order, main performers outside the credit (soloist, conductor, ensemble, performer), side performers, then composers and lyricists. Its main performers are those with a performing role; clients decide whom to show (D30).
 
 ## The `path` bridge
 

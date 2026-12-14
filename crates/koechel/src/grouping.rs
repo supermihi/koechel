@@ -35,14 +35,6 @@ pub struct Matches {
     pub album_rows: HashMap<String, AlbumRow>,
 }
 
-/// The performers a performance is grouped under, before leaving out pills:
-/// the main ones or, if there are none, whoever is credited.
-fn performers(p: &PerformanceRow) -> Vec<ArtistRef> {
-    let main = p.performers();
-    let artists = if main.is_empty() { p.artists(&[koechel_api::Role::Credited]) } else { main };
-    artists.into_iter().cloned().collect()
-}
-
 pub fn build(m: &Matches, query: &Query) -> Results {
     let all = Tree::new(m, query, false).nodes();
     let mut indirect = HashSet::new();
@@ -177,7 +169,7 @@ impl<'a> Tree<'a> {
             GroupKey::Work => p.work.iter().cloned().map(Entity::Work).collect(),
             GroupKey::Composer => p.row.composers().into_iter().cloned().map(Entity::Artist).collect(),
             GroupKey::Performer => {
-                let mut artists = performers(&p.row);
+                let mut artists: Vec<ArtistRef> = p.row.performers().into_iter().cloned().collect();
                 artists.retain(|a| !self.artist_pills.contains(a.id.as_str()));
                 artists.into_iter().map(Entity::Artist).collect()
             }

@@ -209,6 +209,18 @@ fn standings(performers: &[(&str, &mb::Artist)], credited: &[String]) -> Vec<Sta
     }
 }
 
+/// The artists of a performance's artist credits who perform without a main
+/// performing relationship of their own (a band whose members are folded, a
+/// leader), and so are credited as `performer`: all of them but those who
+/// only wrote the work, unless that leaves the performance without main
+/// performers (a singer-songwriter). `performs` are the main performers by
+/// relationship, `writers` the composers and lyricists of its works.
+fn performers_by_credit<'s>(credited: &[&'s str], performs: &BTreeSet<&str>, writers: &BTreeSet<&str>) -> BTreeSet<&'s str> {
+    let without: Vec<&str> = credited.iter().copied().filter(|a| !performs.contains(a)).collect();
+    let performing: BTreeSet<&str> = without.iter().copied().filter(|a| !writers.contains(a)).collect();
+    if performing.is_empty() && performs.is_empty() { without.into_iter().collect() } else { performing }
+}
+
 /// What a recording contributes to performance detection and credits.
 struct Rec {
     works: Vec<String>,
@@ -414,9 +426,10 @@ impl<'a> Projection<'a> {
     }
 
     /// A performance's credits, in the display order (D32; see *Credits* in
-    /// docs/reference/data-model.md). A credited artist's relationship roles
-    /// follow the credit; main performers outside the credit (the fallback of
-    /// [`standings`]) come by role.
+    /// docs/reference/data-model.md). Artists of the artist credit come in
+    /// its order, with their relationship roles or as performers by credit
+    /// ([`performers_by_credit`]); main performers outside the credit (the
+    /// fallback of [`standings`]) come by role.
     fn performance_credits<'s>(&'s self, recs: &'s [String]) -> Vec<(&'s str, Role, Option<&'s str>)> {
         let recs: Vec<&Rec> = recs.iter().map(|r| &self.recs[r]).collect();
         let main = |r: &'s Rec| r.performers.iter().filter(|p| p.standing == Standing::Main);
@@ -427,10 +440,17 @@ impl<'a> Projection<'a> {
             PerformerKind::Individual if has_ensemble => Role::Soloist,
             PerformerKind::Individual => Role::Performer,
         };
+        let credited: Vec<&str> = recs.iter().flat_map(|r| r.credited.iter().map(String::as_str)).collect();
+        let performs: BTreeSet<&str> = recs.iter().flat_map(|r| main(r).map(|p| p.artist.as_str())).collect();
+        let writers: BTreeSet<&str> =
+            recs.iter().flat_map(|r| &r.works).flat_map(|w| self.work_credits[w].iter().map(|(a, _)| a.as_str())).collect();
+        let mut by_credit = performers_by_credit(&credited, &performs, &writers);
         let mut out: Vec<(&str, Role, Option<&str>)> = vec![];
         for r in &recs {
             for a in &r.credited {
-                out.push((a, Role::Credited, None));
+                if by_credit.remove(a.as_str()) {
+                    out.push((a, Role::Performer, None));
+                }
                 for p in main(r).filter(|p| p.artist == *a) {
                     out.push((a, role(p), p.instrument.as_deref()));
                 }
@@ -702,8 +722,10 @@ impl<'a> Projection<'a> {
             }
         }
 
-        // --- albums: credited with their MB credit and what all their
-        // performances share (D15)
+        // --- albums: their album artists, and paths from them and from
+        // what all their performances share (D15)
+        let mut ins_album_artist =
+            tx.prepare("INSERT OR IGNORE INTO album_artist (album, artist, ord) VALUES (?1, ?2, ?3)")?;
         for (album, releases) in &album_releases {
             let perfs: BTreeSet<&str> = releases
                 .iter()
@@ -711,9 +733,9 @@ impl<'a> Projection<'a> {
                 .filter_map(|t| perf_of_rec.get(t.recording.as_str()).copied())
                 .collect();
             let mut artists: BTreeSet<&str> = BTreeSet::new();
-            for c in &releases[0].release_group.artist_credit {
+            for (i, c) in releases[0].release_group.artist_credit.iter().enumerate() {
                 if known_artist(&c.artist) {
-                    ins_credit.execute(("album", album, &c.artist, Role::Credited.as_str(), None::<&str>))?;
+                    ins_album_artist.execute((album, &c.artist, i as i64))?;
                     artists.insert(&c.artist);
                 }
             }
@@ -835,7 +857,9 @@ impl UnionFind {
 
 #[cfg(test)]
 mod tests {
-    use super::{Standing, relative_name, standings};
+    use std::collections::BTreeSet;
+
+    use super::{Standing, performers_by_credit, relative_name, standings};
     use crate::mb;
 
     fn artist(id: &str, groups: &[&str]) -> mb::Artist {
@@ -861,6 +885,31 @@ mod tests {
         let (soloist, orchestra) = (artist("soloist", &[]), artist("orchestra", &[]));
         let performers = [("soloist", &soloist), ("orchestra", &orchestra)];
         assert_eq!(standings(&performers, &["composer".into()]), [Standing::Main, Standing::Main]);
+    }
+
+    fn set<'s>(ids: &[&'s str]) -> BTreeSet<&'s str> {
+        ids.iter().copied().collect()
+    }
+
+    #[test]
+    fn a_credited_band_performs_by_credit() {
+        let by_credit = performers_by_credit(&["band"], &set(&[]), &set(&["lennon", "mccartney"]));
+        assert_eq!(by_credit, set(&["band"]));
+    }
+
+    #[test]
+    fn a_credited_composer_does_not_perform() {
+        let credited = ["rachmaninov", "argerich", "chailly"];
+        let by_credit = performers_by_credit(&credited, &set(&["argerich", "chailly"]), &set(&["rachmaninov"]));
+        assert_eq!(by_credit, set(&[]));
+    }
+
+    #[test]
+    fn a_credited_writer_performs_if_nobody_else_does() {
+        let by_credit = performers_by_credit(&["songwriter"], &set(&[]), &set(&["songwriter"]));
+        assert_eq!(by_credit, set(&["songwriter"]));
+        let by_credit = performers_by_credit(&["songwriter", "band"], &set(&[]), &set(&["songwriter"]));
+        assert_eq!(by_credit, set(&["band"]));
     }
 
     fn names(ns: &[&str]) -> Vec<String> {

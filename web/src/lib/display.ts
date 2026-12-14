@@ -55,19 +55,12 @@ export function composers(p: PerformanceRow): ArtistRef[] {
 
 const PERFORMING: Role[] = ["conductor", "ensemble", "soloist", "performer"];
 
-/** The main performers (D32) in artist-credit order, each once: no side
- * performers, and no artists only credited who are composer or lyricist as
- * well. */
+/** The main performers (D32): those with a performing role, in the
+ * server's order (artist-credit order), each once. */
 export function performers(p: PerformanceRow): ArtistRef[] {
-  const writers = artists(p, ["composer", "lyricist"]);
-  const performs = (a: ArtistRef) => p.credits.some((c) => c.artist.id === a.id && PERFORMING.includes(c.role));
   const out: ArtistRef[] = [];
   for (const c of p.credits) {
-    const main =
-      c.role === "credited"
-        ? !writers.some((w) => w.id === c.artist.id) || performs(c.artist)
-        : PERFORMING.includes(c.role);
-    if (main && !out.some((o) => o.id === c.artist.id)) out.push(c.artist);
+    if (PERFORMING.includes(c.role) && !out.some((o) => o.id === c.artist.id)) out.push(c.artist);
   }
   return out;
 }
