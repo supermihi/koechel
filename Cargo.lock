@@ -8,8 +8,7 @@ version = "0.0.0"
 dependencies = [
  "koechel",
  "koechel-api",
- "koechel-outline",
- "koechel-tui",
+ "koechel-term",
  "ratatui",
  "serde_json",
  "testdata",
@@ -1219,10 +1218,9 @@ dependencies = [
  "axum",
  "clap",
  "koechel-api",
- "koechel-outline",
+ "koechel-term",
  "postgres",
  "rusqlite",
- "rustyline",
  "serde",
  "serde_json",
  "tokio",
@@ -1243,22 +1241,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "koechel-outline"
-version = "0.0.0"
-dependencies = [
- "koechel-api",
-]
-
-[[package]]
-name = "koechel-tui"
+name = "koechel-term"
 version = "0.0.0"
 dependencies = [
  "anyhow",
  "clap",
- "koechel",
  "koechel-api",
- "koechel-outline",
  "ratatui",
+ "rustyline",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

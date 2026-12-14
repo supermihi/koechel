@@ -3,38 +3,36 @@
 //! walkthroughs are a sequence of self-contained calls. `kv repl` is the
 //! session-stateful alternative for walking through by hand.
 //!
-//! The server is the one [`crate::serve::connect`] gives.
+//! These are the commands of `kv` that query; the `kv` binary adds those
+//! that serve, and connects these to a server.
 
-use std::ffi::OsString;
 use std::path::PathBuf;
 
 use anyhow::Result;
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Subcommand};
 use serde::Serialize;
 
 use koechel_api::client::Client;
-use koechel_outline::{self as outline, Header, Item, Known, Line, divider, year};
+use crate::outline::{self, Header, Item, Known, Line, divider, year};
 use koechel_api::{GroupKey, Pill, Query, Row, names};
 
-#[derive(Parser)]
-#[command(name = "kv", about = "Köchel query CLI")]
-pub struct Cli {
+/// The options of every `kv` command.
+#[derive(Args)]
+pub struct Global {
     /// Köchel database, served in-process unless --server is given.
     #[arg(long, env = "KV_DB", global = true)]
-    db: Option<PathBuf>,
+    pub db: Option<PathBuf>,
     /// Base URL of a running `kv serve` to use instead of --db,
     /// e.g. http://127.0.0.1:7878.
     #[arg(long, global = true)]
-    server: Option<String>,
+    pub server: Option<String>,
     /// Print JSON instead of text.
     #[arg(long, global = true)]
-    json: bool,
-    #[command(subcommand)]
-    command: Command,
+    pub json: bool,
 }
 
 #[derive(Subcommand)]
-enum Command {
+pub enum Command {
     /// Suggestion list completing the trailing words of the typed text,
     /// consistent with the current pills and the other words.
     Suggest {
@@ -63,22 +61,10 @@ enum Command {
         #[command(flatten)]
         query: QueryArgs,
     },
-    /// Serve the HTTP API on --db (spec: `kv openapi`).
-    Serve {
-        /// Address to listen on.
-        #[arg(long, default_value = "127.0.0.1:7878")]
-        addr: std::net::SocketAddr,
-        /// Directory of a built web frontend to serve as well.
-        #[arg(long)]
-        web: Option<PathBuf>,
-    },
-    /// Print the OpenAPI spec of the HTTP API (as committed in
-    /// crates/api/openapi.json).
-    Openapi,
 }
 
 #[derive(Args)]
-struct QueryArgs {
+pub struct QueryArgs {
     /// Pill as `artist:<mbid>`, `work:<mbid>` or `album:<mbid>`; repeatable.
     #[arg(long = "pill")]
     pills: Vec<Pill>,
@@ -99,18 +85,16 @@ impl From<QueryArgs> for Query {
     }
 }
 
-pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Result<()> {
-    let cli = Cli::parse_from(args);
-    let db = || cli.db.clone().ok_or_else(|| anyhow::anyhow!("no database: pass --db or set KV_DB"));
-    let connect = || -> Result<Client> { crate::serve::connect(cli.server.clone(), cli.db.as_deref()) };
-    match cli.command {
+/// Run `command` against the server `connect` gives, printing JSON if `json`.
+pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client>) -> Result<()> {
+    match command {
         Command::Suggest { query, typed } => {
             let mut query: Query = query.into();
             if typed.is_some() {
                 query.text = typed;
             }
             let s = connect()?.suggest(&query)?;
-            emit(cli.json, &s, |s| {
+            emit(json, &s, |s| {
                 s.iter()
                     .enumerate()
                     .map(|(i, s)| {
@@ -125,7 +109,7 @@ pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Resul
         Command::Results { query } => {
             let query: Query = query.into();
             let results = connect()?.results(&query)?;
-            emit(cli.json, &results, |results| {
+            emit(json, &results, |results| {
                 let mut n = 0;
                 let lines = outline::outline(results, &query.grouping, &query.pills, |_| true);
                 let mut out: Vec<String> = lines
@@ -149,7 +133,7 @@ pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Resul
         }
         Command::Performance { id } => {
             let p = connect()?.performance(&id)?;
-            emit(cli.json, &p, |p| {
+            emit(json, &p, |p| {
                 let side = p.summary.side_performers();
                 let side = (!side.is_empty()).then(|| format!("  with: {}", names(&side, ", ")));
                 let recs = p.recordings.iter().map(|r| format!("  {}", r.title));
@@ -159,18 +143,13 @@ pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Resul
         }
         Command::Album { id } => {
             let a = connect()?.album(&id)?;
-            emit(cli.json, &a, |a| {
+            emit(json, &a, |a| {
                 a.tracks.iter().map(|t| format!("  {}-{} {}", t.position.disc, t.position.position, t.title)).collect()
             })
         }
-        Command::Artist { id } => emit(cli.json, &connect()?.artist(&id)?, |a| vec![a.name.clone()]),
-        Command::Work { id } => emit(cli.json, &connect()?.work(&id)?, |w| vec![w.name.clone()]),
+        Command::Artist { id } => emit(json, &connect()?.artist(&id)?, |a| vec![a.name.clone()]),
+        Command::Work { id } => emit(json, &connect()?.work(&id)?, |w| vec![w.name.clone()]),
         Command::Repl { query } => crate::repl::run(connect()?, query.into()),
-        Command::Serve { addr, web } => crate::serve::serve(&db()?, addr, web.as_deref()),
-        Command::Openapi => {
-            print!("{}", crate::serve::openapi_json());
-            Ok(())
-        }
     }
 }
 

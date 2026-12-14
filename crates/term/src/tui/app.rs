@@ -24,7 +24,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use koechel_api::client::Client;
-use koechel_outline::{Item, Line, outline};
+use crate::outline::{Item, Line, outline};
 use koechel_api::{AlbumDetail, EntityKey, GroupKey, PerformanceDetail, Pill, Query, Results, Row, Suggestion};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 

@@ -12,7 +12,6 @@ testdata = { path = "../testdata" }
 [dev-dependencies]
 ratatui.workspace = true
 koechel-api = { path = "../api", features = ["client"] }
-koechel-outline = { path = "../outline" }
-koechel-tui = { path = "../tui" }
+koechel-term = { path = "../term" }
 serde_json.workspace = true
 ureq.workspace = true

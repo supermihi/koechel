@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/api", "crates/koechel", "crates/outline", "crates/acceptance", "crates/testdata", "crates/tui"]
+members = ["crates/api", "crates/koechel", "crates/term", "crates/acceptance", "crates/testdata"]
 # The `mb` inspection tool keeps its own target dir (see mise.toml).
 exclude = ["tools/musicbrainz"]
 

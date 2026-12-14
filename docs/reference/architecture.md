@@ -17,10 +17,9 @@ Only fetch needs the mirror (D3). It includes owned releases, their recordings, 
 
 | Crate | Contents |
 |---|---|
-| `koechel` | fetch, projection, query engine, server (`kv serve`), the CLI `kv` and `kv repl` |
+| `koechel` | fetch, projection, query engine, server (`kv serve`); the binaries `kv` and `kv-tui`, which connect the terminal clients to it |
 | `api` | wire types and the blocking client |
-| `outline` | the result tree as the lines the Rust clients print |
-| `tui` | `kv-tui`; keyboard model in `app.rs` |
+| `term` | the terminal clients, API clients only: the query commands of `kv`, `kv repl`, the TUI (keyboard model in `tui/app.rs`), and the outline of results they print |
 | `testdata` | test instances; `cargo testdata fetch\|rebuild` |
 | `acceptance` | all acceptance tests, against the `mvp` instance |
 

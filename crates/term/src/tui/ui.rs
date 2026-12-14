@@ -1,7 +1,7 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
-use koechel_outline::{self as outline, Header, Item, Known, divider, duration, grouping_name, summary, year};
+use crate::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary, year};
 use koechel_api::{Entity, EntityKind, GroupKey, Pill, Row, names};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
@@ -9,7 +9,7 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Clear, List, ListItem, ListState, Paragraph};
 
-use crate::app::{App, Expansion, Focus, Message, ResultView};
+use super::app::{App, Expansion, Focus, Message, ResultView};
 
 /// Suggestions shown at most (the popup scrolls).
 const MAX_SUGGESTIONS: u16 = 10;

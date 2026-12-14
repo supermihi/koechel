@@ -1,0 +1,15 @@
+[package]
+name = "koechel-term"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+description = "Köchel terminal clients over the HTTP API: kv, kv repl, kv-tui"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+koechel-api = { path = "../api", features = ["clap", "client"] }
+ratatui.workspace = true
+rustyline.workspace = true
+serde.workspace = true
+serde_json.workspace = true

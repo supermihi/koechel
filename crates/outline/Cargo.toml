@@ -1,9 +1,0 @@
-[package]
-name = "koechel-outline"
-version = "0.0.0"
-edition.workspace = true
-publish.workspace = true
-description = "Köchel results as an outline of lines, for the Rust clients"
-
-[dependencies]
-koechel-api = { path = "../api" }

@@ -55,7 +55,7 @@ cargo tui --pill artist:44b16e44-da77-4580-b851-0d765904573e   # start with pill
 cargo tui --group composer,work            # start grouped; --hide-indirect: direct results only
 ```
 
-The footer shows the keys that apply; the whole keyboard model is described at the top of [crates/tui/src/app.rs](crates/tui/src/app.rs). For example: type `rachma`, Enter, `concerto`, ↓ to No. 3, Enter.
+The footer shows the keys that apply; the whole keyboard model is described at the top of [crates/term/src/tui/app.rs](crates/term/src/tui/app.rs). For example: type `rachma`, Enter, `concerto`, ↓ to No. 3, Enter.
 
 **CLI** (`kv`):
 
@@ -96,7 +96,7 @@ cargo kv serve --web web/dist          # app and API on http://127.0.0.1:7878
 
 `deno task check` type-checks the app and `deno task test` runs its unit tests.
 
-To get plain `kv` / `kv-tui` commands, install them with `cargo install --path crates/koechel` and `cargo install --path crates/tui`.
+To get plain `kv` / `kv-tui` commands, install them with `cargo install --path crates/koechel`.
 
 ## Development
 
