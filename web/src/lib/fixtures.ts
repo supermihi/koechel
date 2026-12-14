@@ -1,5 +1,5 @@
 // Hand-made wire values for the unit tests.
-import type { AlbumRow, ArtistRef, Group, Node, PerformanceRow, Role } from "./types.ts";
+import type { AlbumRow, ArtistRef, Counts, Group, Node, PerformanceRow, Role } from "./types.ts";
 
 export const pollini: ArtistRef = { id: "a-pollini", name: "Maurizio Pollini" };
 export const bpo: ArtistRef = { id: "a-bpo", name: "Berliner Philharmoniker" };
@@ -38,6 +38,9 @@ export function result(p: PerformanceRow, via: string[] = []): Node {
   return { type: "result", row: { type: "performance", ...p }, via: via.map((id) => ({ id, title: `Album ${id}` })) };
 }
 
-export function group(by: Group["by"], key: Group["key"], nodes: Node[], matches = nodes.length): Node {
-  return { type: "group", by, key, indirect: false, matches, nodes };
+/** A group of one key, or of several artists, as the server merges them. */
+export function group(by: Group["by"], keys: Group["keys"][number] | Group["keys"], nodes: Node[], matches = nodes.length): Node {
+  return { type: "group", by, keys: Array.isArray(keys) ? keys : [keys], indirect: false, matches, nodes };
 }
+
+export const NO_COUNTS: Counts = { groups: 0, albums: 0, performances: 0, indirect: 0 };

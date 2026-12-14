@@ -1,10 +1,11 @@
 //! Presentation of a query's matches (D41, D42): the tree of groups, ranking,
-//! subsumption and hiding of indirect results. None of it affects what matches.
+//! subsumption, merging (D48), hiding of indirect results and counts. None of it affects what matches.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use koechel_api::{
-    AlbumRef, AlbumRow, ArtistRef, Entity, EntityKey, EntityKind, Group, GroupKey, Node, PerformanceRow, Pill, Query, ResultNode, Results, Row, WorkRow,
+    AlbumRef, AlbumRow, ArtistRef, Counts, Entity, EntityKey, EntityKind, Group, GroupKey, Node, PerformanceRow, Pill, Query, ResultNode, Results, Row,
+    WorkRow,
 };
 
 /// A place on an album, ordered as its tracklist: whether it is only on another
@@ -43,13 +44,40 @@ fn performers(p: &PerformanceRow) -> Vec<ArtistRef> {
 }
 
 pub fn build(m: &Matches, query: &Query) -> Results {
-    let shown = Tree::new(m, query, false).nodes();
-    if !query.hide_indirect {
-        return Results { nodes: shown, hidden: 0 };
+    let all = Tree::new(m, query, false).nodes();
+    let mut indirect = HashSet::new();
+    collect_indirect(&all, &mut indirect);
+    let nodes = if query.hide_indirect { Tree::new(m, query, true).nodes() } else { all };
+    let counts = count(&nodes, query.grouping.first().copied(), indirect.len());
+    Results { nodes, counts }
+}
+
+fn count(nodes: &[Node], top: Option<GroupKey>, indirect: usize) -> Counts {
+    fn rows(nodes: &[Node], albums: &mut HashSet<String>, performances: &mut HashSet<String>) {
+        for n in nodes {
+            match n {
+                Node::Group(g) => rows(&g.nodes, albums, performances),
+                Node::Result(r) => {
+                    match &r.row {
+                        Row::Album(a) => albums.insert(a.id.clone()),
+                        Row::Performance(p) => performances.insert(p.id.clone()),
+                    };
+                }
+            }
+        }
     }
-    let mut hidden = HashSet::new();
-    collect_indirect(&shown, &mut hidden);
-    Results { nodes: Tree::new(m, query, true).nodes(), hidden: hidden.len() as u32 }
+    let (mut albums, mut performances) = (HashSet::new(), HashSet::new());
+    rows(nodes, &mut albums, &mut performances);
+    let groups = nodes.iter().map(|n| match n {
+        Node::Group(g) if Some(g.by) == top => g.keys.len(),
+        Node::Group(_) | Node::Result(_) => 0,
+    });
+    Counts {
+        groups: groups.sum::<usize>() as u32,
+        albums: albums.len() as u32,
+        performances: performances.len() as u32,
+        indirect: indirect as u32,
+    }
 }
 
 /// The indirect albums and performances among `nodes`.
@@ -58,7 +86,7 @@ fn collect_indirect(nodes: &[Node], out: &mut HashSet<EntityKey>) {
         match n {
             Node::Group(g) => {
                 if g.indirect {
-                    out.insert(g.key.pill().key());
+                    out.extend(g.keys.iter().map(|k| k.pill().key()));
                 }
                 collect_indirect(&g.nodes, out);
             }
@@ -181,18 +209,26 @@ impl<'a> Tree<'a> {
         } else {
             keyless.albums = items.albums;
         }
-        let mut groups: Vec<Group> = groups
+        let mut groups: Vec<(Group, Vec<usize>)> = groups
             .into_values()
-            .map(|(entity, members)| Group {
-                by: key,
-                indirect: matches!(&entity, Entity::Album(a) if !self.direct.contains(a.id.as_str())),
-                matches: members.performances.len() as u32,
-                nodes: self.level(rest, members, if let Entity::Album(a) = &entity { Some(&a.id) } else { album }),
-                key: entity,
+            .map(|(entity, members)| {
+                let mut performances = members.performances.clone();
+                performances.sort_unstable();
+                let group = Group {
+                    by: key,
+                    indirect: matches!(&entity, Entity::Album(a) if !self.direct.contains(a.id.as_str())),
+                    matches: members.performances.len() as u32,
+                    nodes: self.level(rest, members, if let Entity::Album(a) = &entity { Some(&a.id) } else { album }),
+                    keys: vec![entity],
+                };
+                (group, performances)
             })
             .collect();
-        groups.sort_by_cached_key(|g| (group_rank(g), sort_name(&g.key)));
-        let mut nodes: Vec<Node> = groups.into_iter().map(Node::Group).collect();
+        groups.sort_by_cached_key(|(g, _)| (group_rank(g), sort_name(&g.keys[0])));
+        if key.is_artist() {
+            groups = merged(groups);
+        }
+        let mut nodes: Vec<Node> = groups.into_iter().map(|(g, _)| Node::Group(g)).collect();
         nodes.extend(self.level(rest, keyless, album));
         nodes
     }
@@ -214,6 +250,20 @@ impl<'a> Tree<'a> {
     }
 }
 
+/// Groups with the same performances as one, with the keys of all, where the
+/// first of them is (D48). Their subtrees are the same, as the performances
+/// are.
+fn merged(groups: Vec<(Group, Vec<usize>)>) -> Vec<(Group, Vec<usize>)> {
+    let mut out: Vec<(Group, Vec<usize>)> = vec![];
+    for (g, performances) in groups {
+        match out.iter_mut().find(|(_, p)| *p == performances) {
+            Some((first, _)) => first.keys.extend(g.keys),
+            None => out.push((g, performances)),
+        }
+    }
+    out
+}
+
 /// Lower is better: direct results, then albums that only contain direct ones
 /// and borrowing performances, then albums that only contain those. Other
 /// groups rank by their best member.
@@ -222,7 +272,7 @@ fn group_rank(g: &Group) -> u8 {
         Node::Group(g) => group_rank(g),
         Node::Result(r) => u8::from(!r.via.is_empty()),
     });
-    match &g.key {
+    match &g.keys[0] {
         Entity::Album(_) if !g.indirect => 0,
         Entity::Album(_) => 1 + best.min().unwrap_or(0),
         Entity::Artist(_) | Entity::Work(_) => best.min().unwrap_or(0),

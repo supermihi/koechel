@@ -16,7 +16,7 @@ use rustyline::DefaultEditor;
 use rustyline::error::ReadlineError;
 
 use koechel_api::client::Client;
-use koechel_api::outline::{Header, Item, Known, Line, count, duration, grouping_name, year};
+use crate::outline::{self, Header, Item, Known, Line, count, divider, duration, grouping_name, summary, year};
 use koechel_api::{EntityKind, GroupKey, Pill, Query, Results, Row, Suggestion, names};
 
 /// Result lines (headers and rows) listed by default.
@@ -96,7 +96,7 @@ impl Session {
             hide_indirect: q.hide_indirect,
             suggestions: vec![],
             grouping: q.grouping,
-            results: Results { nodes: vec![], hidden: 0 },
+            results: Results::default(),
             lines: vec![],
             c: Colors::detect(),
         })
@@ -113,7 +113,7 @@ impl Session {
 
     fn refresh(&mut self) -> Result<()> {
         self.results = self.client.results(&self.query())?;
-        let lines = self.results.outline(&self.grouping, &self.query().pills, |_| true);
+        let lines = outline::outline(&self.results, &self.grouping, &self.query().pills, |_| true);
         self.lines = lines.into_iter().filter(|l| l.entity().is_some()).collect();
         Ok(())
     }
@@ -188,7 +188,7 @@ impl Session {
         self.text = Some(text.to_string());
         self.status();
         self.refresh()?;
-        println!("{}", self.c.dim(&format!("  {} (enter lists them)", self.results.summary(&self.grouping))));
+        println!("{}", self.c.dim(&format!("  {} (enter lists them)", summary(&self.results.counts, &self.grouping))));
         self.suggestions = self.client.suggest(&self.query())?;
         if self.suggestions.is_empty() {
             println!("{}", self.c.dim("  (no suggestions)"));
@@ -250,18 +250,18 @@ impl Session {
         self.refresh()?;
         let c = &self.c;
         let pills = self.query().pills;
-        if self.lines.is_empty() && self.results.hidden == 0 {
+        if self.lines.is_empty() && self.hidden() == 0 {
             println!("{}", c.dim("  (no results)"));
         }
         let mut n = 0;
-        for line in self.results.outline(&self.grouping, &pills, |_| true) {
+        for line in outline::outline(&self.results, &self.grouping, &pills, |_| true) {
             if n == max {
                 break;
             }
             let indent = "  ".repeat(line.depth);
             let text = match &line.item {
                 Item::Divider(key) => {
-                    println!("     {indent}{}", c.dim(&format!("── {}", key.divider(&pills))));
+                    println!("     {indent}{}", c.dim(&format!("── {}", divider(*key, &pills))));
                     continue;
                 }
                 Item::Group(h) => self.header(h, &line.known(&pills)),
@@ -280,8 +280,8 @@ impl Session {
         if self.lines.len() > max {
             println!("{}", c.dim(&format!("  … {} more (`r all` lists all)", self.lines.len() - max)));
         }
-        if self.results.hidden > 0 {
-            println!("{}", c.dim(&format!("  {} indirect hidden (`direct` shows them)", self.results.hidden)));
+        if self.hidden() > 0 {
+            println!("{}", c.dim(&format!("  {} indirect hidden (`direct` shows them)", self.hidden())));
         }
         let narrow = if self.pills.is_empty() { "type text to narrow down" } else { "type text to narrow down, `x` drops the last pill" };
         if self.lines.is_empty() {
@@ -290,6 +290,11 @@ impl Session {
             println!("  {}", c.dim(&format!("enter {} to expand a result; {narrow}", range(self.lines.len()))));
         }
         Ok(())
+    }
+
+    /// The number of indirect results left out.
+    fn hidden(&self) -> u32 {
+        if self.hide_indirect { self.results.counts.indirect } else { 0 }
     }
 
     fn header(&self, h: &Header, known: &Known) -> String {

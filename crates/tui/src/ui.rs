@@ -1,7 +1,7 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
-use koechel_api::outline::{self, Header, Item, Known, duration, grouping_name, year};
+use koechel::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary, year};
 use koechel_api::{Entity, EntityKind, GroupKey, Pill, Row, names};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
@@ -96,12 +96,12 @@ fn draw_suggestions(app: &App, frame: &mut Frame, search: Rect) {
 
 fn draw_results(app: &App, frame: &mut Frame, area: Rect) {
     let focused = app.focus == Focus::Results;
-    let mut title = format!(" Results: {} ", app.results.summary(&app.grouping));
+    let mut title = format!(" Results: {} ", summary(&app.results.counts, &app.grouping));
     if !app.grouping.is_empty() {
         title.push_str(&format!("── by {} ", grouping_name(&app.grouping)));
     }
-    let hidden = app.results.hidden as usize;
-    match app.results.indirect() {
+    let hidden = if app.hide_indirect { app.results.counts.indirect } else { 0 };
+    match app.results.counts.indirect {
         _ if app.hide_indirect => title.push_str(&format!("── {hidden} indirect hidden ")),
         0 => {}
         n => title.push_str(&format!("── {n} indirect ")),
@@ -171,7 +171,7 @@ fn outline_line(line: &outline::Line, open: bool, details: bool, pills: &[Pill],
     let known = line.known(pills);
     let (is_open, spans) = match &line.item {
         Item::Divider(key) => {
-            let label = format!("{indent}── {} ", key.divider(pills));
+            let label = format!("{indent}── {} ", divider(*key, pills));
             let rule = "─".repeat(width.saturating_sub(label.chars().count()));
             return Line::from(dim(label + &rule));
         }
@@ -220,7 +220,7 @@ fn group_spans(h: &Header, known: &Known) -> Vec<Span<'static>> {
             s.push(dim(" › "));
         }
         // Each step says what it is; only albums are tagged, as in rows.
-        if matches!(step.step.groups[0].key, Entity::Album(_)) {
+        if matches!(step.step.keys[0], Entity::Album(_)) {
             s.push(kind_span("album"));
         }
         s.push(Span::styled(step.name, Style::new().bold()));

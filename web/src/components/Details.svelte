@@ -3,7 +3,7 @@
      title, small and italic, so it is not mistaken for the column of
      performance lengths. The albums a performance is on have the album
      icon and colour. What the line and its headers say is not repeated: a
-     single recording named like the work, the enclosing album (D48). -->
+     single recording named like the work, the enclosing album (D46). -->
 <script lang="ts">
   import { duration, listedRecordings, names, sidePerformers, trackRanges } from "../lib/display.ts";
   import type { Known } from "../lib/outline.ts";

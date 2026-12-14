@@ -24,7 +24,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use koechel_api::client::Client;
-use koechel_api::outline::{Item, Line};
+use koechel::outline::{Item, Line, outline};
 use koechel_api::{AlbumDetail, EntityKey, GroupKey, PerformanceDetail, Pill, Query, Results, Row, Suggestion};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
@@ -145,7 +145,7 @@ impl App {
             grouping: query.grouping,
             picker: None,
             hide_indirect: query.hide_indirect,
-            results: Results { nodes: vec![], hidden: 0 },
+            results: Results::default(),
             lines: vec![],
             row_index: 0,
             view: Cell::default(),
@@ -176,7 +176,7 @@ impl App {
     pub fn is_open(&self, path: &str) -> bool {
         self.opened.get(path).copied().unwrap_or_else(|| {
             // A single header at the top starts open.
-            !path.contains('/') && self.results.outline(&self.grouping, &self.pill_list(), |_| false).iter().filter(|l| matches!(l.item, Item::Group(_))).count() == 1
+            !path.contains('/') && outline(&self.results, &self.grouping, &self.pill_list(), |_| false).iter().filter(|l| matches!(l.item, Item::Group(_))).count() == 1
         })
     }
 
@@ -247,7 +247,7 @@ impl App {
         self.grouping = grouping;
         self.refresh_results();
         let Some(entity) = selected else { return self.row_index = self.next(0).unwrap_or(0) };
-        let all = self.results.outline(&self.grouping, &self.pill_list(), |_| true);
+        let all = outline(&self.results, &self.grouping, &self.pill_list(), |_| true);
         let Some(line) = all.iter().find(|l| l.is(&entity)) else { return };
         let mut parent = line.parent.as_ref();
         while let Some(path) = parent {
@@ -416,7 +416,7 @@ impl App {
         match self.client.results(&self.query()) {
             Ok(results) => self.results = results,
             Err(e) => {
-                self.results = Results { nodes: vec![], hidden: 0 };
+                self.results = Results::default();
                 self.message = Some(Message::Error(format!("results: {e}")));
             }
         }
@@ -427,7 +427,7 @@ impl App {
     /// selected line if it is still listed.
     fn relist(&mut self) {
         let selected = self.selected().map(|l| l.path.clone());
-        self.lines = self.results.outline(&self.grouping, &self.pill_list(), |path| self.is_open(path));
+        self.lines = outline(&self.results, &self.grouping, &self.pill_list(), |path| self.is_open(path));
         if !selected.is_some_and(|path| self.select(&path)) {
             self.row_index = self.next(0).unwrap_or(0);
         }

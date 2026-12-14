@@ -19,7 +19,7 @@ export interface Message {
   text: string;
 }
 
-const EMPTY: Results = { nodes: [], hidden: 0 };
+const EMPTY: Results = { nodes: [], counts: { groups: 0, albums: 0, performances: 0, indirect: 0 } };
 
 export class AppState {
   pills = $state<Pill[]>([]);

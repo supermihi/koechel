@@ -4,6 +4,7 @@ pub mod cli;
 pub mod fetch;
 pub mod grouping;
 pub mod mb;
+pub mod outline;
 pub mod project;
 pub mod query;
 pub mod repl;

@@ -13,7 +13,7 @@ use clap::{Args, Parser, Subcommand};
 use serde::Serialize;
 
 use koechel_api::client::Client;
-use koechel_api::outline::{Header, Item, Known, Line, year};
+use crate::outline::{self, Header, Item, Known, Line, divider, year};
 use koechel_api::{GroupKey, Pill, Query, Row, names};
 
 #[derive(Parser)]
@@ -127,13 +127,13 @@ pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Resul
             let results = connect()?.results(&query)?;
             emit(cli.json, &results, |results| {
                 let mut n = 0;
-                let lines = results.outline(&query.grouping, &query.pills, |_| true);
+                let lines = outline::outline(results, &query.grouping, &query.pills, |_| true);
                 let mut out: Vec<String> = lines
                     .iter()
                     .map(|l| {
                         let indent = "  ".repeat(l.depth);
                         match &l.item {
-                            Item::Divider(key) => format!("     {indent}── {}", key.divider(&query.pills)),
+                            Item::Divider(key) => format!("     {indent}── {}", divider(*key, &query.pills)),
                             _ => {
                                 n += 1;
                                 format!("{n:>3}. {indent}{}", outline_line(l))
@@ -141,8 +141,8 @@ pub fn run(args: impl IntoIterator<Item = impl Into<OsString> + Clone>) -> Resul
                         }
                     })
                     .collect();
-                if results.hidden > 0 {
-                    out.push(format!("({} indirect hidden)", results.hidden));
+                if query.hide_indirect && results.counts.indirect > 0 {
+                    out.push(format!("({} indirect hidden)", results.counts.indirect));
                 }
                 out
             })

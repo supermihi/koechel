@@ -427,6 +427,42 @@
           }
         }
       },
+      "Counts": {
+        "type": "object",
+        "description": "What results hold, each counted once however often it is listed.",
+        "required": [
+          "groups",
+          "albums",
+          "performances",
+          "indirect"
+        ],
+        "properties": {
+          "albums": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The album results; albums that are only group keys do not count.",
+            "minimum": 0
+          },
+          "groups": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The keys of the top-level groups by the first group key: \"3 composers\".",
+            "minimum": 0
+          },
+          "indirect": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The indirect albums and performances, including those that\n`hide_indirect` leaves out.",
+            "minimum": 0
+          },
+          "performances": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The performance results.",
+            "minimum": 0
+          }
+        }
+      },
       "Credit": {
         "type": "object",
         "description": "An artist credited in a role. An artist with several roles has one\ncredit per role.",
@@ -527,7 +563,7 @@
         "description": "The results with a common key. Groups may overlap: a result is in every\ngroup it belongs to.",
         "required": [
           "by",
-          "key",
+          "keys",
           "indirect",
           "matches",
           "nodes"
@@ -541,9 +577,12 @@
             "type": "boolean",
             "description": "Whether the key is an album that is not a result itself and only\ncontains results. Does not depend on the enclosing groups."
           },
-          "key": {
-            "$ref": "#/components/schemas/Entity",
-            "description": "An album that is a result itself is not repeated among the nodes."
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entity"
+            },
+            "description": "The entities it is a group of: one, or for a group by composer or\nperformer several artists with the same performances. An album that\nis a result itself is not repeated among the nodes."
           },
           "matches": {
             "type": "integer",
@@ -846,14 +885,11 @@
         "description": "The results of a query: a list of groups and results in display order.",
         "required": [
           "nodes",
-          "hidden"
+          "counts"
         ],
         "properties": {
-          "hidden": {
-            "type": "integer",
-            "format": "int32",
-            "description": "How many distinct indirect performances and albums `hide_indirect`\nleft out.",
-            "minimum": 0
+          "counts": {
+            "$ref": "#/components/schemas/Counts"
           },
           "nodes": {
             "type": "array",

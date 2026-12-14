@@ -5,6 +5,7 @@ type S = components["schemas"];
 export type AlbumDetail = S["AlbumDetail"];
 export type AlbumRow = S["AlbumRow"];
 export type ArtistRef = S["ArtistRef"];
+export type Counts = S["Counts"];
 export type Entity = S["Entity"];
 export type Group = S["Group"];
 export type GroupKey = S["GroupKey"];

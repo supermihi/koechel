@@ -1,14 +1,14 @@
-//! The result tree as lines, for clients that print it: headers, rows and
-//! dividers before the results without a key. A line says only what the
-//! pills and its enclosing headers do not (D48): sibling groups with the same
-//! contents share a header, and so does a chain of groups each with a single
-//! group inside. A single result that would say nothing beyond its length
-//! shares the header too: the line is the result's, headed by the groups.
+//! The result tree as lines, for the Rust clients that print it: headers,
+//! rows and dividers before the results without a key. A line leaves out
+//! what the pills and its enclosing headers say (D46). A group whose only
+//! member is a group shares its header with it, and so does a single result
+//! that would say nothing beyond its length: the line is the result's,
+//! headed by the groups.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 
-use crate::{
-    AlbumRow, ArtistRef, Entity, EntityKey, EntityKind, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row, names,
+use koechel_api::{
+    AlbumRow, ArtistRef, Counts, Entity, EntityKey, EntityKind, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row, names,
 };
 
 #[derive(Debug, Clone)]
@@ -19,34 +19,21 @@ pub enum Item {
     Result(ResultNode),
 }
 
-/// The header of one or more groups with the same contents: one step per
-/// level, outermost first.
+/// The header of a group, or of a chain of groups each the only member of
+/// the one before: one step per group, outermost first.
 #[derive(Debug, Clone)]
 pub struct Header {
-    pub steps: Vec<Step>,
-}
-
-/// Sibling groups with the same contents: one group, or several artists.
-#[derive(Debug, Clone)]
-pub struct Step {
-    pub by: GroupKey,
-    pub groups: Vec<Group>,
-}
-
-impl Step {
-    pub fn keys(&self) -> impl Iterator<Item = &Entity> {
-        self.groups.iter().map(|g| &g.key)
-    }
+    pub steps: Vec<Group>,
 }
 
 impl Header {
     /// The innermost group: its nodes are the header's members.
     pub fn contents(&self) -> &Group {
-        &self.steps.last().expect("a header has a step").groups[0]
+        self.steps.last().expect("a header has a step")
     }
 
     pub fn entities(&self) -> impl Iterator<Item = &Entity> {
-        self.steps.iter().flat_map(Step::keys)
+        self.steps.iter().flat_map(|g| &g.keys)
     }
 
     /// The album it is a group of, if any: its details are the tracklist.
@@ -59,14 +46,14 @@ impl Header {
 
     /// Whether it is an album that only contains results.
     pub fn indirect(&self) -> bool {
-        self.steps.iter().flat_map(|s| &s.groups).any(|g| g.indirect)
+        self.steps.iter().any(|g| g.indirect)
     }
 
     /// What it says about its contents: an album's "contains n of m" (empty
     /// for complete albums), else the number of performances.
     pub fn note(&self) -> String {
-        let g = self.steps.iter().flat_map(|s| &s.groups).find(|g| matches!(g.key, Entity::Album(_)));
-        g.unwrap_or(self.contents()).note()
+        let g = self.steps.iter().find(|g| matches!(g.keys[0], Entity::Album(_)));
+        note(g.unwrap_or(self.contents()))
     }
 
     /// The steps that say something beyond `known`, each with what it adds:
@@ -76,15 +63,15 @@ impl Header {
         let mut known = known.clone();
         let mut out = vec![];
         for step in &self.steps {
+            let key = &step.keys[0];
             let named = if step.by.is_artist() {
-                let all: Vec<&ArtistRef> = step.keys().filter_map(Entity::artist).collect();
+                let all = artists(step);
                 let left = known.left(&all, &all);
                 (!left.is_empty()).then(|| names(&left, ", "))
             } else {
-                Some(step.groups[0].key.name().to_string())
+                Some(key.name().to_string())
             };
             if let Some(name) = named {
-                let key = &step.groups[0].key;
                 let by = match key {
                     Entity::Work(w) => {
                         let composers: Vec<&ArtistRef> = w.composers.iter().collect();
@@ -99,17 +86,27 @@ impl Header {
                 };
                 out.push(Shown { step, name, by, year });
             }
-            for e in step.keys() {
+            for e in &step.keys {
                 known.push(e);
             }
         }
         if out.is_empty() {
             let step = &self.steps[0];
-            let all: Vec<&ArtistRef> = step.keys().filter_map(Entity::artist).collect();
-            out.push(Shown { step, name: names(&all, ", "), by: String::new(), year: None });
+            out.push(Shown { step, name: names(&artists(step), ", "), by: String::new(), year: None });
         }
         out
     }
+}
+
+/// The keys of a group that are artists.
+fn artists(g: &Group) -> Vec<&ArtistRef> {
+    g.keys
+        .iter()
+        .filter_map(|e| match e {
+            Entity::Artist(a) => Some(a),
+            Entity::Work(_) | Entity::Album(_) => None,
+        })
+        .collect()
 }
 
 /// A step of a header as shown: its keys' names, what tells them apart
@@ -117,19 +114,10 @@ impl Header {
 /// without what is known.
 #[derive(Debug, Clone)]
 pub struct Shown<'a> {
-    pub step: &'a Step,
+    pub step: &'a Group,
     pub name: String,
     pub by: String,
     pub year: Option<i32>,
-}
-
-impl Entity {
-    fn artist(&self) -> Option<&ArtistRef> {
-        match self {
-            Entity::Artist(a) => Some(a),
-            Entity::Work(_) | Entity::Album(_) => None,
-        }
-    }
 }
 
 /// What a line need not repeat: the pills and what its enclosing headers say.
@@ -272,7 +260,7 @@ impl Line {
     pub fn entity(&self) -> Option<EntityKey> {
         match &self.item {
             Item::Divider(_) => None,
-            Item::Group(h) => Some(h.album().map_or(h.steps[0].groups[0].key.pill(), |a| Pill::Album(a.id.clone())).key()),
+            Item::Group(h) => Some(h.album().map_or(h.steps[0].keys[0].pill(), |a| Pill::Album(a.id.clone())).key()),
             Item::Result(r) => Some(row_key(&r.row)),
         }
     }
@@ -333,27 +321,23 @@ pub fn row_key(row: &Row) -> EntityKey {
     EntityKey { kind, id: row.id().to_string() }
 }
 
-impl Group {
-    /// What its header says about its contents; empty for complete albums.
-    pub fn note(&self) -> String {
-        match &self.key {
-            Entity::Album(a) if self.matches == 0 || self.matches >= a.performances => String::new(),
-            Entity::Album(a) => format!("contains {} of {}", self.matches, a.performances),
-            Entity::Artist(_) | Entity::Work(_) => count(self.matches as usize, "performance"),
-        }
+/// What a group's header says about its contents; empty for complete albums.
+pub fn note(g: &Group) -> String {
+    match &g.keys[0] {
+        Entity::Album(a) if g.matches == 0 || g.matches >= a.performances => String::new(),
+        Entity::Album(a) => format!("contains {} of {}", g.matches, a.performances),
+        Entity::Artist(_) | Entity::Work(_) => count(g.matches as usize, "performance"),
     }
 }
 
-impl GroupKey {
-    /// The text of a divider. Pills are no performer keys, hence "other".
-    pub fn divider(self, pills: &[Pill]) -> String {
-        // Every performance is on some album, but that may be hidden.
-        if self == GroupKey::Album {
-            return "not on a matching album".into();
-        }
-        let other = self == GroupKey::Performer && pills.iter().any(|p| matches!(p, Pill::Artist(_)));
-        format!("no {}{}", if other { "other " } else { "" }, self.as_str())
+/// The text of a divider. Pills are no performer keys, hence "other".
+pub fn divider(key: GroupKey, pills: &[Pill]) -> String {
+    // Every performance is on some album, but that may be hidden.
+    if key == GroupKey::Album {
+        return "not on a matching album".into();
     }
+    let other = key == GroupKey::Performer && pills.iter().any(|p| matches!(p, Pill::Artist(_)));
+    format!("no {}{}", if other { "other " } else { "" }, key.as_str())
 }
 
 /// "composer › work"; empty for no grouping.
@@ -377,42 +361,28 @@ pub fn count(n: usize, noun: &str) -> String {
     format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
 }
 
-impl Results {
-    /// The lines of the tree, as grouped by `keys` (those of the query), with
-    /// the contents of the groups whose path is `open`; `pills` are known.
-    pub fn outline(&self, keys: &[GroupKey], pills: &[Pill], open: impl Fn(&str) -> bool) -> Vec<Line> {
-        let mut out = vec![];
-        level(&self.nodes, keys, pills, &[], None, &open, &mut out);
-        out
-    }
+/// The lines of the tree, as grouped by `keys` (those of the query), with
+/// the contents of the groups whose path is `open`; `pills` are known.
+pub fn outline(results: &Results, keys: &[GroupKey], pills: &[Pill], open: impl Fn(&str) -> bool) -> Vec<Line> {
+    let mut out = vec![];
+    level(&results.nodes, keys, pills, &[], None, &open, &mut out);
+    out
+}
 
-    /// Top-level groups, then distinct album rows and performances:
-    /// "3 albums · 6 performances".
-    pub fn summary(&self, keys: &[GroupKey]) -> String {
-        let rows = self.rows();
-        let distinct = |album: bool| {
-            rows.iter().filter(|r| matches!(r, Row::Album(_)) == album).map(|r| r.id()).collect::<HashSet<_>>().len()
-        };
-        let mut parts = vec![];
-        if let Some(key) = keys.first() {
-            let n = self.nodes.iter().filter(|n| matches!(n, Node::Group(g) if g.by == *key)).count();
-            parts.push(count(n, key.as_str()));
-        }
-        let (albums, performances) = (distinct(true), distinct(false));
-        if albums > 0 {
-            parts.push(count(albums, if keys.is_empty() { "album" } else { "ungrouped album" }));
-        }
-        if performances > 0 || parts.is_empty() {
-            parts.push(count(performances, "performance"));
-        }
-        parts.join(" · ")
+/// Top-level groups, then album results and performances:
+/// "3 albums · 6 performances".
+pub fn summary(c: &Counts, keys: &[GroupKey]) -> String {
+    let mut parts = vec![];
+    if let Some(key) = keys.first() {
+        parts.push(count(c.groups as usize, key.as_str()));
     }
-
-    /// The number of distinct indirect albums and performances shown.
-    pub fn indirect(&self) -> usize {
-        let lines = self.outline(&[], &[], |_| true);
-        lines.iter().filter(|l| l.indirect()).filter_map(Line::entity).collect::<HashSet<_>>().len()
+    if c.albums > 0 {
+        parts.push(count(c.albums as usize, if keys.is_empty() { "album" } else { "ungrouped album" }));
     }
+    if c.performances > 0 || parts.is_empty() {
+        parts.push(count(c.performances as usize, "performance"));
+    }
+    parts.join(" · ")
 }
 
 fn level(
@@ -433,29 +403,23 @@ fn level(
         heading: None,
     };
     let mut keys = keys;
-    for entry in merged(nodes) {
+    for node in nodes {
         // A node that is no group by the level's key starts the keyless ones.
         while let Some((&key, rest)) = keys.split_first() {
-            if matches!(&entry, Entry::Group(s) if s.by == key) {
+            if matches!(node, Node::Group(g) if g.by == key) {
                 break;
             }
             out.push(line(Item::Divider(key), format!("no {}", key.as_str())));
             keys = rest;
         }
-        match entry {
-            Entry::Group(step) => {
+        match node {
+            Node::Group(g) => {
                 let mut inner = keys.get(1..).unwrap_or_default();
-                let mut steps = vec![step];
+                let mut steps = vec![g.clone()];
                 // A group whose only member is a group shares its header.
-                loop {
-                    let mut entries = merged(&steps.last().unwrap().groups[0].nodes);
-                    match entries.pop() {
-                        Some(Entry::Group(s)) if entries.is_empty() => {
-                            inner = after(inner, s.by);
-                            steps.push(s);
-                        }
-                        _ => break,
-                    }
+                while let [Node::Group(g)] = steps.last().unwrap().nodes.as_slice() {
+                    inner = after(inner, g.by);
+                    steps.push(g.clone());
                 }
                 let header = Header { steps };
                 let id = header.steps.iter().map(step_id).collect::<Vec<_>>().join(" › ");
@@ -475,7 +439,7 @@ fn level(
                     level(&contents, inner, pills, &within, Some((&path, depth)), open, out);
                 }
             }
-            Entry::Result(r) => out.push(line(Item::Result(r.clone()), row_key(&r.row).to_string())),
+            Node::Result(r) => out.push(line(Item::Result(r.clone()), row_key(&r.row).to_string())),
         }
     }
 }
@@ -495,55 +459,15 @@ fn after(keys: &[GroupKey], key: GroupKey) -> &[GroupKey] {
 }
 
 /// "composer=artist:…+artist:…".
-fn step_id(s: &Step) -> String {
-    let keys = s.keys().map(|e| e.pill().to_string()).collect::<Vec<_>>().join("+");
-    format!("{}={keys}", s.by.as_str())
-}
-
-enum Entry<'a> {
-    Group(Step),
-    Result(&'a ResultNode),
-}
-
-/// The nodes of a level, with sibling artist groups of the same contents
-/// merged into one step, where the first of them is.
-fn merged(nodes: &[Node]) -> Vec<Entry<'_>> {
-    let mut out: Vec<(Entry, Option<BTreeSet<EntityKey>>)> = vec![];
-    for n in nodes {
-        match n {
-            Node::Group(g) if g.by.is_artist() => {
-                let rows = Some(contents(&g.nodes));
-                let same = out.iter_mut().find(|(e, r)| matches!(e, Entry::Group(s) if s.by == g.by) && *r == rows);
-                match same {
-                    Some((Entry::Group(s), _)) => s.groups.push(g.clone()),
-                    _ => out.push((Entry::Group(Step { by: g.by, groups: vec![g.clone()] }), rows)),
-                }
-            }
-            Node::Group(g) => out.push((Entry::Group(Step { by: g.by, groups: vec![g.clone()] }), None)),
-            Node::Result(r) => out.push((Entry::Result(r), None)),
-        }
-    }
-    out.into_iter().map(|(e, _)| e).collect()
-}
-
-/// The results in a subtree, by `row_key`.
-fn contents(nodes: &[Node]) -> BTreeSet<EntityKey> {
-    let mut out = BTreeSet::new();
-    for n in nodes {
-        match n {
-            Node::Group(g) => out.extend(contents(&g.nodes)),
-            Node::Result(r) => {
-                out.insert(row_key(&r.row));
-            }
-        }
-    }
-    out
+fn step_id(g: &Group) -> String {
+    let keys = g.keys.iter().map(|e| e.pill().to_string()).collect::<Vec<_>>().join("+");
+    format!("{}={keys}", g.by.as_str())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{AlbumRow, Credit, PerformanceRow, Role, WorkRow};
+    use koechel_api::{Credit, Role, WorkRow};
 
     fn artist(name: &str) -> ArtistRef {
         ArtistRef { id: name.to_lowercase(), name: name.into() }
@@ -556,7 +480,7 @@ mod tests {
     }
 
     fn group(by: GroupKey, key: Entity, nodes: Vec<Node>) -> Node {
-        Node::Group(Group { by, key, indirect: false, matches: 1, nodes })
+        Node::Group(Group { by, keys: vec![key], indirect: false, matches: 1, nodes })
     }
 
     fn album(nodes: Vec<Node>) -> Node {
@@ -577,38 +501,33 @@ mod tests {
         group(GroupKey::Work, Entity::Work(w), nodes)
     }
 
-    fn by(key: GroupKey, name: &str, nodes: Vec<Node>) -> Node {
-        group(key, Entity::Artist(artist(name)), nodes)
+    /// A group of the artists, as the server merges them.
+    fn by(key: GroupKey, names: &[&str], nodes: Vec<Node>) -> Node {
+        let keys = names.iter().map(|n| Entity::Artist(artist(n))).collect();
+        Node::Group(Group { by: key, keys, indirect: false, matches: 1, nodes })
     }
 
     const MAXWELL: &[(&str, Role)] = &[("Beatles", Role::Credited), ("Lennon", Role::Composer), ("McCartney", Role::Composer)];
 
     fn lines(nodes: Vec<Node>, keys: &[GroupKey]) -> Vec<Line> {
-        Results { nodes, hidden: 0 }.outline(keys, &[], |_| true)
+        outline(&Results { nodes, ..Default::default() }, keys, &[], |_| true)
     }
 
     #[test]
-    fn identical_artist_siblings_share_a_step_and_a_single_child_shares_the_header() {
+    fn a_single_child_shares_the_header() {
         use GroupKey::*;
-        let composer = |n| by(Composer, n, vec![perf("p", MAXWELL), perf("q", MAXWELL)]);
-        let tree = vec![album(vec![work(vec![composer("Lennon"), composer("McCartney")])])];
+        let composers = by(Composer, &["Lennon", "McCartney"], vec![perf("p", MAXWELL), perf("q", MAXWELL)]);
+        let tree = vec![album(vec![work(vec![composers])])];
         let lines = lines(tree, &[Album, Work, Composer]);
         assert_eq!(lines.len(), 3, "one header, two rows: {lines:#?}");
         let Item::Group(h) = &lines[0].item else { panic!() };
-        assert_eq!(h.steps.iter().map(|s| s.groups.len()).collect::<Vec<_>>(), [1, 1, 2]);
+        assert_eq!(h.steps.iter().map(|g| g.keys.len()).collect::<Vec<_>>(), [1, 1, 2]);
         assert_eq!(lines[1].depth, 1);
         assert_eq!(lines[1].parent.as_deref(), Some(lines[0].path.as_str()));
         // The composers are the work's, so the header does not name them.
         let shown = h.shown(&Known::default());
         assert_eq!(shown.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["Abbey Road", "Maxwell"]);
         assert_eq!(shown[1].by, "Lennon, McCartney");
-    }
-
-    #[test]
-    fn siblings_with_different_contents_stay_apart() {
-        use GroupKey::*;
-        let tree = vec![by(Composer, "Lennon", vec![perf("a", MAXWELL)]), by(Composer, "McCartney", vec![perf("b", MAXWELL)])];
-        assert_eq!(lines(tree, &[Composer]).len(), 4);
     }
 
     #[test]
@@ -652,7 +571,7 @@ mod tests {
     fn a_lone_row_that_would_say_nothing_shares_the_header() {
         use GroupKey::*;
         let side = [MAXWELL, &[("Martin", Role::Side)]].concat();
-        let lines = lines(vec![work(vec![album(vec![by(Composer, "Lennon", vec![perf("a", &side)]), by(Composer, "McCartney", vec![perf("a", &side)])])])], &[Work, Album, Composer]);
+        let lines = lines(vec![work(vec![album(vec![by(Composer, &["Lennon", "McCartney"], vec![perf("a", &side)])])])], &[Work, Album, Composer]);
         assert_eq!(lines.len(), 1, "{lines:#?}");
         let Item::Result(r) = &lines[0].item else { panic!() };
         let Row::Performance(p) = &r.row else { panic!() };

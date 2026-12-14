@@ -5,14 +5,14 @@
      a key that is off turns it on. -->
 <script lang="ts">
   import { Switch } from "@ark-ui/svelte/switch";
-  import { indirectCount, summary } from "../lib/outline.ts";
+  import { summary } from "../lib/outline.ts";
   import type { AppState } from "../lib/state.svelte.ts";
   import CountOf from "./CountOf.svelte";
   import { GROUP_KEYS, type GroupKey } from "../lib/types.ts";
 
   let { app }: { app: AppState } = $props();
 
-  const indirect = $derived(indirectCount(app.results));
+  const indirect = $derived(app.results.counts.indirect);
 
   /** The pills' order, for the session. A grouping that does not fit it
    * (from the URL) puts its keys first. */
@@ -73,7 +73,7 @@
 <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
   <div class="flex items-center gap-2 text-muted">
     <span class="flex items-center gap-2 font-medium text-ink">
-      {#each summary(app.results, app.resultsGrouping) as c, i}
+      {#each summary(app.results.counts, app.resultsGrouping) as c, i}
         {#if i > 0}<span class="text-faint">·</span>{/if}<CountOf count={c} />
       {/each}
     </span>
@@ -118,8 +118,8 @@
       />
     </Switch.Control>
     <Switch.Label class="text-ink">
-      Direct only{#if app.hideIndirect && app.results.hidden > 0}<span class="text-faint">
-          · {app.results.hidden} hidden</span
+      Direct only{#if app.hideIndirect && indirect > 0}<span class="text-faint">
+          · {indirect} hidden</span
         >{/if}
     </Switch.Label>
     <Switch.HiddenInput />

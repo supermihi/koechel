@@ -1,12 +1,11 @@
 // The result tree as lines: headers, rows and dividers before the results
-// without a key. A port of crates/api/src/outline.rs: a line says only what
-// the pills and its enclosing headers do not (D48); sibling groups with the
-// same contents share a header, and so does a chain of groups each with a
-// single group inside. A single result that would say nothing beyond its
-// length shares the header too: the line is the result's, headed by the groups.
+// without a key. A line leaves out what the pills and its enclosing headers
+// say (D46). A group whose only member is a group shares its header with it,
+// and so does a single result that would say nothing beyond its length: the
+// line is the result's, headed by the groups.
 import { composers, count, entityPill, names, performers, pillKey, sidePerformers } from "./display.ts";
 import { isArtistKey } from "./types.ts";
-import type { AlbumRow, ArtistRef, Entity, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row } from "./types.ts";
+import type { AlbumRow, ArtistRef, Counts, Entity, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row } from "./types.ts";
 
 export type Item =
   /** The results that follow at this level do not have this key. */
@@ -14,16 +13,10 @@ export type Item =
   | { type: "group"; header: Header }
   | { type: "result"; result: ResultNode };
 
-/** The header of one or more groups with the same contents: one step per
- * level, outermost first. */
+/** The header of a group, or of a chain of groups each the only member of
+ * the one before: one step per group, outermost first. */
 export interface Header {
-  steps: Step[];
-}
-
-/** Sibling groups with the same contents: one group, or several artists. */
-export interface Step {
-  by: GroupKey;
-  groups: Group[];
+  steps: Group[];
 }
 
 export interface Line {
@@ -43,11 +36,11 @@ export interface Line {
 
 /** The innermost group: its nodes are the header's members. */
 export function contents(h: Header): Group {
-  return h.steps.at(-1)!.groups[0]!;
+  return h.steps.at(-1)!;
 }
 
 export function entities(h: Header): Entity[] {
-  return h.steps.flatMap((s) => s.groups.map((g) => g.key));
+  return h.steps.flatMap((g) => g.keys);
 }
 
 /** The album it is a group of, if any: its details are the tracklist. */
@@ -64,7 +57,7 @@ export function lineEntity(l: Line): string | null {
       return null;
     case "group": {
       const a = headerAlbum(l.item.header);
-      return a ? `album:${a.id}` : pillKey(entityPill(l.item.header.steps[0]!.groups[0]!.key));
+      return a ? `album:${a.id}` : pillKey(entityPill(l.item.header.steps[0]!.keys[0]!));
     }
     case "result":
       return rowKey(l.item.result.row);
@@ -90,7 +83,7 @@ export function isIndirect(l: Line): boolean {
     case "divider":
       return false;
     case "group":
-      return l.item.header.steps.some((s) => s.groups.some((g) => g.indirect));
+      return l.item.header.steps.some((g) => g.indirect);
     case "result":
       return l.item.result.via.length > 0;
   }
@@ -223,7 +216,7 @@ export function knownOutside(l: Line, pills: Pill[]): Known {
  * work's composers, an album's credit) and an album's year, each without
  * what is known. */
 export interface Shown {
-  step: Step;
+  step: Group;
   name: string;
   by: string;
   year: number | null;
@@ -234,9 +227,9 @@ export interface Shown {
 export function shown(h: Header, k: Known): Shown[] {
   const known = k.clone();
   const out: Shown[] = [];
-  const artistsOf = (s: Step) => s.groups.flatMap((g) => (g.key.type === "artist" ? [g.key] : []));
+  const artistsOf = (g: Group) => g.keys.flatMap((k) => (k.type === "artist" ? [k] : []));
   for (const step of h.steps) {
-    const key = step.groups[0]!.key;
+    const key = step.keys[0]!;
     let name: string | null;
     if (isArtistKey(step.by)) {
       const all = artistsOf(step);
@@ -255,7 +248,7 @@ export function shown(h: Header, k: Known): Shown[] {
       const year = key.type === "album" ? known.year(key.year) : null;
       out.push({ step, name, by, year });
     }
-    for (const g of step.groups) known.push(g.key);
+    for (const k of step.keys) known.push(k);
   }
   if (out.length === 0) {
     const step = h.steps[0]!;
@@ -303,10 +296,11 @@ export function dividerText(key: GroupKey, pills: Pill[]): string {
 /** What a header counts: its performances, for an album only if not all of
  * them match; null for complete albums. */
 export function headerCount(h: Header): Count | null {
-  const g = h.steps.flatMap((s) => s.groups).find((g) => g.key.type === "album") ?? contents(h);
-  if (g.key.type !== "album") return { n: g.matches, what: "performance" };
-  if (g.matches === 0 || g.matches >= g.key.performances) return null;
-  return { n: g.matches, of: g.key.performances, what: "performance" };
+  const g = h.steps.find((g) => g.keys[0]!.type === "album") ?? contents(h);
+  const key = g.keys[0]!;
+  if (key.type !== "album") return { n: g.matches, what: "performance" };
+  if (g.matches === 0 || g.matches >= key.performances) return null;
+  return { n: g.matches, of: key.performances, what: "performance" };
 }
 
 /** The lines of the tree, as grouped by `keys` (those of the query), with the
@@ -335,24 +329,24 @@ function level(
     heading: null,
   });
   let rest = keys;
-  for (const entry of merged(nodes)) {
+  for (const node of nodes) {
     // A node that is no group by the level's key starts the keyless ones.
     while (rest.length > 0) {
       const key = rest[0]!;
-      if (entry.type === "group" && entry.step.by === key) break;
+      if (node.type === "group" && node.by === key) break;
       out.push(line({ type: "divider", key }, `no ${key}`));
       rest = rest.slice(1);
     }
-    if (entry.type === "group") {
+    if (node.type === "group") {
       let inner = rest.slice(1);
-      const steps = [entry.step];
+      const steps: Group[] = [node];
       // A group whose only member is a group shares its header.
       for (;;) {
-        const entries = merged(steps.at(-1)!.groups[0]!.nodes);
-        const only = entries[0];
-        if (entries.length !== 1 || only?.type !== "group") break;
-        inner = after(inner, only.step.by);
-        steps.push(only.step);
+        const members = steps.at(-1)!.nodes;
+        const only = members[0];
+        if (members.length !== 1 || only?.type !== "group") break;
+        inner = after(inner, only.by);
+        steps.push(only);
       }
       const header: Header = { steps };
       const id = steps.map(stepId).join(" › ");
@@ -367,7 +361,7 @@ function level(
       out.push(l);
       if (open(l.path)) level(members, inner, pills, inside, l, open, out);
     } else {
-      out.push(line({ type: "result", result: entry.result }, rowKey(entry.result.row)));
+      out.push(line({ type: "result", result: node }, rowKey(node.row)));
     }
   }
 }
@@ -388,75 +382,17 @@ function after(keys: GroupKey[], key: GroupKey): GroupKey[] {
 }
 
 /** "composer=artist:…+artist:…". */
-function stepId(s: Step): string {
-  return `${s.by}=${s.groups.map((g) => pillKey(entityPill(g.key))).join("+")}`;
+function stepId(g: Group): string {
+  return `${g.by}=${g.keys.map((k) => pillKey(entityPill(k))).join("+")}`;
 }
 
-type Entry = { type: "group"; step: Step } | { type: "result"; result: ResultNode };
-
-/** The nodes of a level, with sibling artist groups of the same contents
- * merged into one step, where the first of them is. */
-function merged(nodes: Node[]): Entry[] {
-  const out: [Entry, string | null][] = [];
-  for (const n of nodes) {
-    if (n.type === "result") {
-      out.push([{ type: "result", result: n }, null]);
-    } else if (isArtistKey(n.by)) {
-      const rows = [...subtree(n.nodes)].sort().join(" ");
-      const same = out.find(([e, r]) => e.type === "group" && e.step.by === n.by && r === rows);
-      if (same?.[0].type === "group") same[0].step.groups.push(n);
-      else out.push([{ type: "group", step: { by: n.by, groups: [n] } }, rows]);
-    } else {
-      out.push([{ type: "group", step: { by: n.by, groups: [n] } }, null]);
-    }
-  }
-  return out.map(([e]) => e);
-}
-
-/** The results in a subtree, by `rowKey`. */
-function subtree(nodes: Node[], out = new Set<string>()): Set<string> {
-  for (const n of nodes) {
-    if (n.type === "group") subtree(n.nodes, out);
-    else out.add(rowKey(n.row));
-  }
-  return out;
-}
-
-/** The rows of all results in display order; a result in several groups is
- * repeated. */
-export function rows(results: Results): Row[] {
-  const out: Row[] = [];
-  const collect = (nodes: Node[]) => {
-    for (const n of nodes) {
-      if (n.type === "group") collect(n.nodes);
-      else out.push(n.row);
-    }
-  };
-  collect(results.nodes);
-  return out;
-}
-
-/** Top-level groups, then distinct album rows and performances:
+/** Top-level groups, then album results and performances:
  * 3 albums, 6 performances. */
-export function summary(results: Results, keys: GroupKey[]): Count[] {
-  const all = rows(results);
-  const distinct = (album: boolean) =>
-    new Set(all.filter((r) => (r.type === "album") === album).map((r) => r.id)).size;
+export function summary(c: Counts, keys: GroupKey[]): Count[] {
   const parts: Count[] = [];
   const key = keys[0];
-  if (key !== undefined) {
-    const n = results.nodes.filter((n) => n.type === "group" && n.by === key).length;
-    parts.push({ n, what: key });
-  }
-  const albums = distinct(true);
-  const performances = distinct(false);
-  if (albums > 0) parts.push({ n: albums, what: keys.length === 0 ? "album" : "ungrouped album" });
-  if (performances > 0 || parts.length === 0) parts.push({ n: performances, what: "performance" });
+  if (key !== undefined) parts.push({ n: c.groups, what: key });
+  if (c.albums > 0) parts.push({ n: c.albums, what: keys.length === 0 ? "album" : "ungrouped album" });
+  if (c.performances > 0 || parts.length === 0) parts.push({ n: c.performances, what: "performance" });
   return parts;
-}
-
-/** The number of distinct indirect albums and performances shown. */
-export function indirectCount(results: Results): number {
-  const lines = outline(results, [], [], () => true);
-  return new Set(lines.filter(isIndirect).map(lineEntity)).size;
 }

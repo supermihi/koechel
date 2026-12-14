@@ -13,7 +13,6 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "client")]
 pub mod client;
-pub mod outline;
 
 /// What results can be grouped by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -315,13 +314,26 @@ pub struct Credit {
 // the spec marks them required (and nullable); request fields stay optional.
 
 /// The results of a query: a list of groups and results in display order.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct Results {
     pub nodes: Vec<Node>,
-    /// How many distinct indirect performances and albums `hide_indirect`
-    /// left out.
-    pub hidden: u32,
+    pub counts: Counts,
+}
+
+/// What results hold, each counted once however often it is listed.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct Counts {
+    /// The keys of the top-level groups by the first group key: "3 composers".
+    pub groups: u32,
+    /// The album results; albums that are only group keys do not count.
+    pub albums: u32,
+    /// The performance results.
+    pub performances: u32,
+    /// The indirect albums and performances, including those that
+    /// `hide_indirect` leaves out.
+    pub indirect: u32,
 }
 
 impl Results {
@@ -360,8 +372,10 @@ pub struct Group {
     /// The key it was grouped by. Results without that key are the nodes of
     /// the level that are not groups by it.
     pub by: GroupKey,
-    /// An album that is a result itself is not repeated among the nodes.
-    pub key: Entity,
+    /// The entities it is a group of: one, or for a group by composer or
+    /// performer several artists with the same performances. An album that
+    /// is a result itself is not repeated among the nodes.
+    pub keys: Vec<Entity>,
     /// Whether the key is an album that is not a result itself and only
     /// contains results. Does not depend on the enclosing groups.
     pub indirect: bool,
