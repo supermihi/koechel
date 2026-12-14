@@ -289,8 +289,8 @@ pub fn spawn(db: &Path, addr: SocketAddr) -> Result<SocketAddr> {
 }
 
 /// A client for `server` (a base URL) if given, else for a server on `db`
-/// started in-process on a random localhost port: what `kv` and `kv-tui` do
-/// by default, so they need no running `kv serve` and still go through HTTP.
+/// started in-process on a random localhost port: what `kv` does
+/// by default, so it needs no running `kv serve` and still goes through HTTP.
 pub fn connect(server: Option<String>, db: Option<&Path>) -> Result<Client> {
     let url = match (server, db) {
         (Some(url), _) => url,

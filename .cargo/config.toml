@@ -3,4 +3,4 @@
 testdata = "run -q -p testdata --"
 # The binaries from source. The database comes from --db or KV_DB (mise.toml).
 kv = "run -q --bin kv --"
-tui = "run -q --bin kv-tui --"
+tui = "run -q --bin kv -- tui"

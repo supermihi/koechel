@@ -44,9 +44,9 @@ For local overrides, such as another instance, create an untracked `mise.local.t
 
 ### 3. Run
 
-The cargo aliases `cargo kv` and `cargo tui` build and run the binaries from source.
+The cargo aliases `cargo kv` and `cargo tui` (for `cargo kv tui`) build and run `kv` from source.
 
-**TUI** (`kv-tui`):
+**TUI** (`kv tui`):
 
 ```sh
 cargo tui                                  # in-process server on the database
@@ -96,7 +96,7 @@ cargo kv serve --web web/dist          # app and API on http://127.0.0.1:7878
 
 `deno task check` type-checks the app and `deno task test` runs its unit tests.
 
-To get plain `kv` / `kv-tui` commands, install them with `cargo install --path crates/koechel`.
+To get a plain `kv` command, install it with `cargo install --path crates/koechel`.
 
 ## Development
 

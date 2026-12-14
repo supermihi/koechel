@@ -1,7 +1,7 @@
 //! `kv`: stateless batch CLI over the HTTP API (D27). Every call carries the
 //! full selection state (`--pill`, `--text`, `--group`, `--hide-indirect`), so multi-step
-//! walkthroughs are a sequence of self-contained calls. `kv repl` is the
-//! session-stateful alternative for walking through by hand.
+//! walkthroughs are a sequence of self-contained calls. `kv repl` and
+//! `kv tui` are the session-stateful alternatives for walking through by hand.
 //!
 //! These are the commands of `kv` that query; the `kv` binary adds those
 //! that serve, and connects these to a server.
@@ -61,6 +61,11 @@ pub enum Command {
         #[command(flatten)]
         query: QueryArgs,
     },
+    /// Keyboard-driven terminal UI.
+    Tui {
+        #[command(flatten)]
+        start: TuiArgs,
+    },
 }
 
 #[derive(Args)]
@@ -77,6 +82,26 @@ pub struct QueryArgs {
     /// Leave out indirect results.
     #[arg(long)]
     hide_indirect: bool,
+}
+
+/// What `kv tui` starts with: no text, which the search field starts without.
+#[derive(Args)]
+pub struct TuiArgs {
+    /// Initial pill as `artist:<mbid>`, `work:<mbid>` or `album:<mbid>`; repeatable.
+    #[arg(long = "pill")]
+    pills: Vec<Pill>,
+    /// Initial grouping, outermost first, e.g. `composer,work`.
+    #[arg(long = "group", value_delimiter = ',')]
+    grouping: Vec<GroupKey>,
+    /// Leave out indirect results.
+    #[arg(long)]
+    hide_indirect: bool,
+}
+
+impl From<TuiArgs> for Query {
+    fn from(a: TuiArgs) -> Self {
+        Query { pills: a.pills, grouping: a.grouping, hide_indirect: a.hide_indirect, ..Query::default() }
+    }
 }
 
 impl From<QueryArgs> for Query {
@@ -150,6 +175,7 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
         Command::Artist { id } => emit(json, &connect()?.artist(&id)?, |a| vec![a.name.clone()]),
         Command::Work { id } => emit(json, &connect()?.work(&id)?, |w| vec![w.name.clone()]),
         Command::Repl { query } => crate::repl::run(connect()?, query.into()),
+        Command::Tui { start } => crate::tui::run(connect()?, start.into()),
     }
 }
 

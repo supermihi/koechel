@@ -17,9 +17,9 @@ Only fetch needs the mirror (D3). It includes owned releases, their recordings, 
 
 | Crate | Contents |
 |---|---|
-| `koechel` | fetch, projection, query engine, server (`kv serve`); the binaries `kv` and `kv-tui`, which connect the terminal clients to it |
+| `koechel` | fetch, projection, query engine, server (`kv serve`); the binary `kv`, which connects the terminal clients to it |
 | `api` | wire types and the blocking client |
-| `term` | the terminal clients, API clients only: the query commands of `kv`, `kv repl`, the TUI (keyboard model in `tui/app.rs`), and the outline of results they print |
+| `term` | the terminal clients, API clients only: the query commands of `kv`, `kv repl`, `kv tui` (keyboard model in `tui/app.rs`), and the outline of results they print |
 | `testdata` | test instances; `cargo testdata fetch\|rebuild` |
 | `acceptance` | all acceptance tests, against the `mvp` instance |
 
@@ -29,7 +29,7 @@ Stateless: every request carries the whole selection state and gets complete res
 
 ## Clients
 
-`kv`, `kv repl` and `kv-tui` are API clients. By default they serve the database in-process over real HTTP; `--server` uses a running server. Session state lives in the client; every `kv` call is self-contained.
+`kv`, `kv repl` and `kv tui` are API clients. By default they serve the database in-process over real HTTP; `--server` uses a running server. Session state lives in the client; every `kv` call is self-contained.
 
 ## Test instances
 

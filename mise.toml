@@ -9,7 +9,7 @@ deno = "2.9"
 [env]
 # The `mb` inspection tool.
 _.path = ["{{config_root}}/tools/musicbrainz/target/release"]
-# Database for koechel / kv-tui (`cargo kv`, `cargo tui`): the mvp test instance,
+# Database for `cargo kv` and `cargo tui`: the mvp test instance,
 # built by `cargo testdata rebuild`.
 KV_DB = "{{config_root}}/target/instances/mvp/kv.sqlite"
 DENO_DIR = "{{config_root}}/target/deno"

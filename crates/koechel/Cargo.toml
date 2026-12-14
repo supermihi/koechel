@@ -9,10 +9,6 @@ description = "The music organizer for classical nerds"
 name = "kv"
 path = "src/bin/kv.rs"
 
-[[bin]]
-name = "kv-tui"
-path = "src/bin/kv-tui.rs"
-
 [dependencies]
 anyhow.workspace = true
 axum.workspace = true
