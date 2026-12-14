@@ -1,6 +1,4 @@
-// Display rules: which credits a row shows, and how values are written. A
-// port of the helpers in crates/api (lib.rs, outline.rs) and the TUI's
-// ui.rs; which credits to show is a client concern (D30).
+// Display rules: which credits a row shows, and how values are written.
 import type { ArtistRef, Entity, GroupKey, OwnedCopy, PerformanceDetail, PerformanceRecording, PerformanceRow, Pill, Role } from "./types.ts";
 
 export function pillKey(p: Pill): string {

@@ -1,8 +1,9 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
+use crate::display::{by, listed_recordings, names, track_ranges};
 use crate::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary, year};
-use koechel_api::{Entity, EntityKind, GroupKey, Pill, Row, names};
+use koechel_api::{Entity, EntityKind, GroupKey, Pill, Row};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -76,7 +77,7 @@ fn draw_suggestions(app: &App, frame: &mut Frame, search: Rect) {
         .map(|s| {
             let kind = s.entity.pill().kind();
             let mut spans = vec![Span::raw(s.entity.name())];
-            let by = s.entity.by(&pills);
+            let by = by(&s.entity, &pills);
             if !by.is_empty() {
                 spans.push(dim(format!(" ({by})")));
             }
@@ -319,15 +320,15 @@ fn expansion_lines(e: &Expansion, known: &Known) -> Vec<Line<'static>> {
             if !side.is_empty() {
                 out.push(Line::from(vec![Span::raw("      "), dim("with "), Span::raw(names(&side, ", "))]));
             }
-            for r in p.listed_recordings() {
+            for r in listed_recordings(p) {
                 out.push(Line::from(vec![Span::raw("        "), Span::raw(r.title.clone()), Span::raw("  "), dim(len(r.length_ms))]));
             }
             for c in &p.owned_on {
                 // The enclosing album need not be named again.
                 let on = if known.album(&c.album.id) {
-                    vec![dim(format!("track {}", c.track_ranges()))]
+                    vec![dim(format!("track {}", track_ranges(c)))]
                 } else {
-                    vec![dim("on "), Span::styled(c.album.title.clone(), Style::new().green()), dim(format!(" ({})", c.track_ranges()))]
+                    vec![dim("on "), Span::styled(c.album.title.clone(), Style::new().green()), dim(format!(" ({})", track_ranges(c)))]
                 };
                 out.push(Line::from([vec![Span::raw("      ")], on].concat()));
             }

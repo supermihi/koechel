@@ -3,6 +3,7 @@
 //! server, so this crate knows no engine.
 
 pub mod cli;
+pub mod display;
 pub mod outline;
 pub mod repl;
 pub mod tui;

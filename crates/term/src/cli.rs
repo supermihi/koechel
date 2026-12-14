@@ -13,8 +13,9 @@ use clap::{Args, Subcommand};
 use serde::Serialize;
 
 use koechel_api::client::Client;
+use crate::display::{by, names, title, track_ranges};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
-use koechel_api::{GroupKey, Pill, Query, Row, names};
+use koechel_api::{GroupKey, Pill, Query, Row};
 
 /// The options of every `kv` command.
 #[derive(Args)]
@@ -123,7 +124,7 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
                 s.iter()
                     .enumerate()
                     .map(|(i, s)| {
-                        let by = s.entity.by(&[]);
+                        let by = by(&s.entity, &[]);
                         let by = if by.is_empty() { by } else { format!(" ({by})") };
                         let rest = if s.remaining_text.is_empty() { String::new() } else { format!(" + \"{}\"", s.remaining_text) };
                         format!("{:>3}. {}{by} — {}{rest}", i + 1, s.entity.name(), s.entity.pill().kind().as_str())
@@ -162,7 +163,7 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
                 let side = p.summary.side_performers();
                 let side = (!side.is_empty()).then(|| format!("  with: {}", names(&side, ", ")));
                 let recs = p.recordings.iter().map(|r| format!("  {}", r.title));
-                let owned = p.owned_on.iter().map(|c| format!("  owned on: {} ({})", c.album.title, c.track_ranges()));
+                let owned = p.owned_on.iter().map(|c| format!("  owned on: {} ({})", c.album.title, track_ranges(c)));
                 side.into_iter().chain(recs).chain(owned).collect()
             })
         }
@@ -224,7 +225,7 @@ fn row_line(r: &Row) -> String {
     match r {
         Row::Performance(p) => format!(
             "{} — {}{} — {} — owned on {} album(s)  [{}]",
-            p.title(&[]),
+            title(p),
             names(&p.performers(), " / "),
             match p.side_performers().len() {
                 0 => String::new(),

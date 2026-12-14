@@ -276,5 +276,10 @@ fn sort_name(e: &Entity) -> (String, Option<i32>, String, String) {
         Entity::Album(a) => a.year,
         Entity::Artist(_) | Entity::Work(_) => None,
     };
-    (e.by(&[]), year, e.name().to_string(), e.pill().to_string())
+    let by = match e {
+        Entity::Artist(_) => String::new(),
+        Entity::Work(w) => w.composers.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", "),
+        Entity::Album(a) => a.artist.clone(),
+    };
+    (by, year, e.name().to_string(), e.pill().to_string())
 }

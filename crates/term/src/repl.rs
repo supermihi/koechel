@@ -16,8 +16,9 @@ use rustyline::DefaultEditor;
 use rustyline::error::ReadlineError;
 
 use koechel_api::client::Client;
+use crate::display::{by, listed_recordings, names, title, track_ranges};
 use crate::outline::{self, Header, Item, Known, Line, count, divider, duration, grouping_name, summary, year};
-use koechel_api::{EntityKind, GroupKey, Pill, Query, Results, Row, Suggestion, names};
+use koechel_api::{EntityKind, GroupKey, Pill, Query, Results, Row, Suggestion};
 
 /// Result lines (headers and rows) listed by default.
 const MAX_ROWS: usize = 20;
@@ -199,7 +200,7 @@ impl Session {
                 EntityKind::Artist => self.c.cyan(kind.as_str()),
                 EntityKind::Work | EntityKind::Album | EntityKind::Performance => self.c.yellow(kind.as_str()),
             };
-            let by = s.entity.by(&self.query().pills);
+            let by = by(&s.entity, &self.query().pills);
             let by = if by.is_empty() { by } else { self.c.dim(&format!(" ({by})")) };
             let rest = if s.remaining_text.is_empty() {
                 String::new()
@@ -373,13 +374,13 @@ impl Session {
                 if !side.is_empty() {
                     println!("  {} {}", self.c.dim("with"), names(&side, ", "));
                 }
-                for r in p.listed_recordings() {
+                for r in listed_recordings(&p) {
                     println!("    {}  {}", r.title, self.c.dim(&dur(r.length_ms)));
                 }
                 for c in &p.owned_on {
                     // The enclosing album need not be named again.
                     let on = if known.album(&c.album.id) { self.c.dim("track") } else { format!("{} {}", self.c.dim("on"), self.c.green(&c.album.title)) };
-                    println!("  {on} {}", self.c.dim(&c.track_ranges()));
+                    println!("  {on} {}", self.c.dim(&track_ranges(c)));
                 }
             }
             Row::Album(a) => {
@@ -422,7 +423,7 @@ fn row_kind(r: &Row) -> &'static str {
 
 fn row_title(r: &Row) -> String {
     match r {
-        Row::Performance(p) => format!("{} — {}", p.title(&[]), names(&p.performers(), " / ")),
+        Row::Performance(p) => format!("{} — {}", title(p), names(&p.performers(), " / ")),
         Row::Album(a) => format!("{} — {}", a.title, a.artist),
     }
 }

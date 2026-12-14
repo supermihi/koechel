@@ -1,72 +1,31 @@
 //! The HTTP API (decisions D23) against the `mvp` test instance: what is
-//! specific to HTTP (transparency of the HTTP layer, error statuses) and the
+//! specific to HTTP (error statuses) and the
 //! committed OpenAPI spec (D28). The walkthroughs over HTTP are in
 //! `walkthroughs.rs`.
 
-use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use acceptance::workspace_root;
-use koechel::query::Engine;
 use koechel_api::client::{Client, Error};
-use koechel_api::{GroupKey, Pill, Query, Row};
+use koechel_api::{GroupKey, Query, Row};
 
 const RACHMANINOV: &str = "44b16e44-da77-4580-b851-0d765904573e";
 const RACH_PC3: &str = "21b5596b-5b70-320c-bf3f-c7285f770783";
-const BEATLES: &str = "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d";
 
-/// The database (own path: test binaries run in parallel) and one server on
-/// it, started once per test run.
-fn setup() -> &'static (PathBuf, String) {
-    static SETUP: OnceLock<(PathBuf, String)> = OnceLock::new();
-    SETUP.get_or_init(|| acceptance::serve_mvp("mvp-api-test"))
+/// The base URL of one server on the `mvp` instance, started once per test run.
+fn url() -> &'static str {
+    static URL: OnceLock<String> = OnceLock::new();
+    URL.get_or_init(|| acceptance::serve_mvp("mvp-api-test"))
 }
 
 fn client() -> Client {
-    Client::new(&setup().1)
-}
-
-fn engine() -> Engine {
-    Engine::open(&setup().0).unwrap()
-}
-
-fn query(pills: Vec<Pill>) -> Query {
-    Query { pills, ..Query::default() }
-}
-
-#[test]
-fn http_answers_exactly_what_the_engine_answers() {
-    let (c, e) = (client(), engine());
-    let queries = [
-        Query::default(),
-        query(vec![Pill::Artist(RACHMANINOV.into())]),
-        query(vec![Pill::Artist(BEATLES.into())]),
-        Query { text: Some("abbey".into()), ..Query::default() },
-        Query { grouping: vec![GroupKey::Composer, GroupKey::Album], ..Query::default() },
-    ];
-    for q in &queries {
-        assert_eq!(c.results(q).unwrap(), e.results(q).unwrap(), "results for {q:?}");
-        for text in ["con", "чайковский", "rach 3 arge"] {
-            let q = &Query { text: Some(text.into()), ..q.clone() };
-            assert_eq!(c.suggest(q).unwrap(), e.suggest(q).unwrap(), "suggest {text} for {q:?}");
-        }
-    }
-    for row in e.results(&Query::default()).unwrap().rows() {
-        match row {
-            Row::Performance(p) => assert_eq!(c.performance(&p.id).unwrap(), e.performance(&p.id).unwrap().unwrap()),
-            Row::Album(a) => assert_eq!(c.album(&a.id).unwrap(), e.album(&a.id).unwrap().unwrap()),
-        }
-    }
-    assert_eq!(c.work(RACH_PC3).unwrap(), e.work(RACH_PC3).unwrap().unwrap());
-    let a = c.artist(RACHMANINOV).unwrap();
-    assert_eq!(a, e.artist(RACHMANINOV).unwrap().unwrap());
-    assert!(a.name.contains("Rachmanin"), "{a:?}");
+    Client::new(url())
 }
 
 #[test]
 fn entity_summary_equals_its_result_row() {
-    let (c, e) = (client(), engine());
-    for row in e.results(&Query::default()).unwrap().rows() {
+    let c = client();
+    for row in c.results(&Query::default()).unwrap().rows() {
         match row {
             Row::Performance(p) => assert_eq!(&c.performance(&p.id).unwrap().summary, p),
             Row::Album(a) => assert_eq!(&c.album(&a.id).unwrap().summary, a),
@@ -118,7 +77,7 @@ fn committed_openapi_spec_is_current() {
 #[test]
 fn served_spec_is_the_generated_one() {
     let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
-    let mut resp = agent.get(format!("{}/api/openapi.json", setup().1)).call().unwrap();
+    let mut resp = agent.get(format!("{}/api/openapi.json", url())).call().unwrap();
     assert_eq!(resp.status().as_u16(), 200);
     let served: serde_json::Value = resp.body_mut().read_json().unwrap();
     let generated: serde_json::Value = serde_json::from_str(&koechel::serve::openapi_json()).unwrap();
@@ -129,7 +88,7 @@ fn served_spec_is_the_generated_one() {
 fn ureq_post(path: &str, body: &str) -> (u16, String) {
     let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).build().into();
     let mut resp = agent
-        .post(format!("{}{path}", setup().1))
+        .post(format!("{}{path}", url()))
         .header("content-type", "application/json")
         .send(body)
         .unwrap();

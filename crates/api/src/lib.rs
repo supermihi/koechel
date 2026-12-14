@@ -220,17 +220,6 @@ impl Entity {
             Entity::Album(a) => &a.title,
         }
     }
-
-    /// What tells the entity apart from others of the same name: a work's
-    /// composers (without those that are `pills`), an album's artist credit;
-    /// empty for artists.
-    pub fn by(&self, pills: &[Pill]) -> String {
-        match self {
-            Entity::Artist(_) => String::new(),
-            Entity::Work(w) => names(&without_pills(&w.composers, pills), ", "),
-            Entity::Album(a) => a.artist.clone(),
-        }
-    }
 }
 
 /// An artist by id, with its display name.
@@ -533,7 +522,6 @@ pub struct OwnedCopy {
     pub tracks: Vec<TrackPosition>,
 }
 
-/// Display helpers for clients: which credits to show is a client concern.
 impl PerformanceRow {
     /// Artists credited in any of `roles`, ordered by `roles` first, each once.
     pub fn artists(&self, roles: &[Role]) -> Vec<&ArtistRef> {
@@ -552,12 +540,6 @@ impl PerformanceRow {
         self.artists(&[Role::Composer])
     }
 
-    /// "Composer: work", leaving out composers that are `pills`.
-    pub fn title(&self, pills: &[Pill]) -> String {
-        let composers = without_pills(self.composers(), pills);
-        if composers.is_empty() { self.work.clone() } else { format!("{}: {}", names(&composers, ", "), self.work) }
-    }
-
     /// The main performers (D32): those with a performing role, in the
     /// server's order (artist-credit order), each once.
     pub fn performers(&self) -> Vec<&ArtistRef> {
@@ -574,45 +556,5 @@ impl PerformanceRow {
     /// server's order, each once.
     pub fn side_performers(&self) -> Vec<&ArtistRef> {
         self.artists(&[Role::Side])
-    }
-}
-
-/// `artists` minus those that are pills of the query, for clients that do not
-/// repeat what the search field already shows.
-pub fn without_pills<'a>(artists: impl IntoIterator<Item = &'a ArtistRef>, pills: &[Pill]) -> Vec<&'a ArtistRef> {
-    artists.into_iter().filter(|a| !pills.iter().any(|p| matches!(p, Pill::Artist(id) if *id == a.id))).collect()
-}
-
-/// Names joined with `sep`.
-pub fn names(artists: &[&ArtistRef], sep: &str) -> String {
-    artists.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(sep)
-}
-
-impl PerformanceDetail {
-    /// The recordings worth listing: none if it is a single one named like
-    /// the work, which its row already says.
-    pub fn listed_recordings(&self) -> &[PerformanceRecording] {
-        match &self.recordings[..] {
-            [r] if r.title == self.summary.work => &[],
-            all => all,
-        }
-    }
-}
-
-impl OwnedCopy {
-    /// Track positions as consecutive ranges per disc: "5-2–4, 6-1".
-    pub fn track_ranges(&self) -> String {
-        let mut ranges: Vec<(i32, i32, i32)> = vec![];
-        for t in &self.tracks {
-            match ranges.last_mut() {
-                Some((disc, _, end)) if *disc == t.disc && *end + 1 == t.position => *end = t.position,
-                _ => ranges.push((t.disc, t.position, t.position)),
-            }
-        }
-        ranges
-            .iter()
-            .map(|(d, a, b)| if a == b { format!("{d}-{a}") } else { format!("{d}-{a}–{b}") })
-            .collect::<Vec<_>>()
-            .join(", ")
     }
 }

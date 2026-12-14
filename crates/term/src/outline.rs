@@ -7,8 +7,9 @@
 
 use std::collections::HashSet;
 
+use crate::display::names;
 use koechel_api::{
-    AlbumRow, ArtistRef, Counts, Entity, EntityKey, EntityKind, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row, names,
+    AlbumRow, ArtistRef, Counts, Entity, EntityKey, EntityKind, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row,
 };
 
 #[derive(Debug, Clone)]
