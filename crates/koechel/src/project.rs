@@ -180,7 +180,8 @@ enum Standing {
 struct Performer {
     artist: String,
     kind: PerformerKind,
-    instrument: Option<String>,
+    /// Its instruments and voices, as MB names them.
+    instruments: Vec<String>,
     standing: Standing,
 }
 
@@ -379,14 +380,14 @@ impl<'a> Projection<'a> {
                     "instrument" | "vocal" | "performer" => PerformerKind::Individual,
                     _ => continue,
                 };
-                let instrument: Vec<&str> = rel
+                let instruments: Vec<String> = rel
                     .attributes
                     .iter()
                     .map(|a| a.name.as_str())
                     .filter(|a| !FLAGS.contains(a))
+                    .map(String::from)
                     .collect();
-                let instrument = (!instrument.is_empty()).then(|| instrument.join(", "));
-                performers.push((rel.target.as_str(), artist, kind, instrument));
+                performers.push((rel.target.as_str(), artist, kind, instruments));
             }
             let roots: BTreeSet<String> = works.iter().map(|w| self.root(w)).collect();
             let root = (roots.len() == 1).then(|| roots.into_iter().next().unwrap());
@@ -413,10 +414,10 @@ impl<'a> Projection<'a> {
             let performers = standings(&artists, &credited)
                 .into_iter()
                 .zip(performers)
-                .map(|(standing, (id, _, kind, instrument))| Performer {
+                .map(|(standing, (id, _, kind, instruments))| Performer {
                     artist: id.to_string(),
                     kind,
-                    instrument,
+                    instruments,
                     standing,
                 })
                 .collect();
@@ -430,7 +431,7 @@ impl<'a> Projection<'a> {
     /// its order, with their relationship roles or as performers by credit
     /// ([`performers_by_credit`]); main performers outside the credit (the
     /// fallback of [`standings`]) come by role.
-    fn recording_credits<'s>(&'s self, tracks: &'s [String]) -> Vec<(&'s str, Role, Option<&'s str>)> {
+    fn recording_credits<'s>(&'s self, tracks: &'s [String]) -> Vec<(&'s str, Role, &'s [String])> {
         let tracks: Vec<&TrackFacts> = tracks.iter().map(|r| &self.tracks[r]).collect();
         let main = |r: &'s TrackFacts| r.performers.iter().filter(|p| p.standing == Standing::Main);
         let has_ensemble = tracks.iter().any(|r| main(r).any(|p| p.kind != PerformerKind::Individual));
@@ -445,21 +446,21 @@ impl<'a> Projection<'a> {
         let writers: BTreeSet<&str> =
             tracks.iter().flat_map(|r| &r.works).flat_map(|w| self.work_credits[w].iter().map(|(a, _)| a.as_str())).collect();
         let mut by_credit = performers_by_credit(&credited, &performs, &writers);
-        let mut out: Vec<(&str, Role, Option<&str>)> = vec![];
+        let mut out: Vec<(&str, Role, &[String])> = vec![];
         for r in &tracks {
             for a in &r.credited {
                 if by_credit.remove(a.as_str()) {
-                    out.push((a, Role::Performer, None));
+                    out.push((a, Role::Performer, &[]));
                 }
                 for p in main(r).filter(|p| p.artist == *a) {
-                    out.push((a, role(p), p.instrument.as_deref()));
+                    out.push((a, role(p), &p.instruments));
                 }
             }
         }
         for wanted in Role::PERFORMING {
             for r in &tracks {
                 for p in main(r).filter(|p| role(p) == wanted && !r.credited.contains(&p.artist)) {
-                    out.push((&p.artist, wanted, p.instrument.as_deref()));
+                    out.push((&p.artist, wanted, &p.instruments));
                 }
             }
         }
@@ -467,14 +468,14 @@ impl<'a> Projection<'a> {
         for r in &tracks {
             for p in r.performers.iter().filter(|p| p.standing == Standing::Side) {
                 if !main_artists.contains(p.artist.as_str()) {
-                    out.push((&p.artist, Role::Side, p.instrument.as_deref()));
+                    out.push((&p.artist, Role::Side, &p.instruments));
                 }
             }
         }
         for r in &tracks {
             for w in &r.works {
                 for (a, role) in &self.work_credits[w] {
-                    out.push((a, *role, None));
+                    out.push((a, *role, &[]));
                 }
             }
         }
@@ -709,8 +710,14 @@ impl<'a> Projection<'a> {
 
                 let credits = self.recording_credits(tracks);
                 let artists = recording_artists.entry(pid).or_default();
-                for (a, role, instrument) in credits {
-                    ins_credit.execute(("recording", pid, a, role.as_str(), instrument))?;
+                for (a, role, instruments) in credits {
+                    // One row per instrument; none without.
+                    if instruments.is_empty() {
+                        ins_credit.execute(("recording", pid, a, role.as_str(), None::<&str>))?;
+                    }
+                    for i in instruments {
+                        ins_credit.execute(("recording", pid, a, role.as_str(), i))?;
+                    }
                     ins_path.execute(("recording", pid, "artist", a))?;
                     artists.insert(a);
                 }

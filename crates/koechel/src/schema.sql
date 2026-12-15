@@ -124,8 +124,10 @@ CREATE TABLE recording_track (
 
 -- One credit table for works and recordings (D13); roles are a closed set. A
 -- recording's credits are inserted in display order (D32; see *Credits* in
--- docs/reference/data-model.md); readers order by rowid. UNIQUE does not deduplicate rows with a NULL
--- instrument (NULLs are distinct), so readers deduplicate.
+-- docs/reference/data-model.md); readers order by rowid. An artist has one
+-- row per role and instrument, or one with a NULL instrument if none. UNIQUE
+-- does not deduplicate rows with a NULL instrument (NULLs are distinct), so
+-- readers deduplicate.
 CREATE TABLE credit (
     subject_kind TEXT NOT NULL CHECK (subject_kind IN ('work', 'recording')),
     subject_id   TEXT NOT NULL,

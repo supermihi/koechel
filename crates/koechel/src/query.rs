@@ -284,12 +284,8 @@ impl Engine {
                     credits.len() - 1
                 }
             };
-            // One credit row per MB relationship, its instruments joined
-            // by ", " (project.rs).
-            for name in instrument.iter().flat_map(|s| s.split(", ")) {
-                if !credits[i].instruments.iter().any(|x| x == name) {
-                    credits[i].instruments.push(name.to_string());
-                }
+            if let Some(name) = instrument.filter(|n| !credits[i].instruments.contains(n)) {
+                credits[i].instruments.push(name);
             }
         }
         let mut stmt = self.conn.prepare_cached(
