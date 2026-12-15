@@ -260,11 +260,14 @@ impl Engine {
         )?;
         let work = work.unwrap_or_default();
         // A single track says more than the row only if it is a part of
-        // the work, not all of it.
-        let tracks = match count {
-            1 if self.tracks(id, work_id.as_deref())?.iter().all(|t| t.title == work) => 0,
-            n => n,
-        };
+        // the work, not all of it: unless its works are just the
+        // recording's work, or none (D53).
+        let whole: bool = self.conn.prepare_cached(
+            "SELECT count(rw.work) = 0 OR (count(rw.work) = 1 AND max(rw.work) IS ?2)
+               FROM recording_track pr LEFT JOIN track_work rw ON rw.track = pr.track
+              WHERE pr.recording = ?1",
+        )?.query_row((id, &work_id), |r| r.get(0))?;
+        let tracks = if count == 1 && whole { 0 } else { count };
         let mut stmt = self.conn.prepare(
             "SELECT c.role, a.id, a.display_name FROM credit c JOIN artist a ON a.id = c.artist
               WHERE c.subject_kind = 'recording' AND c.subject_id = ?1 ORDER BY c.rowid",
