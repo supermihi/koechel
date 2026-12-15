@@ -1,7 +1,7 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
-use crate::display::{by, listed_tracks, names, track_ranges};
+use crate::display::{by, listed_tracks, names};
 use crate::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary};
 use koechel_api::{Entity, EntityKind, GroupKey, Pill, RecordingDetail, RecordingRow};
 use ratatui::Frame;
@@ -126,9 +126,8 @@ fn draw_results(app: &App, frame: &mut Frame, area: Rect) {
         }
         let start = lines.len();
         lines.push(head);
-        let known = line.known(&pills);
         // Details hang off a gutter, so that they do not read as children.
-        for mut l in expansion.map(|e| detail_lines(e, &known)).unwrap_or_default() {
+        for mut l in expansion.map(detail_lines).unwrap_or_default() {
             l.spans.splice(0..0, [Span::raw(INDENT.repeat(line.depth)), dim("  ┊ ")]);
             lines.push(l);
         }
@@ -192,13 +191,18 @@ fn outline_line(line: &outline::Line, open: bool, selected: bool, pills: &[Pill]
                 }
                 None => row,
             };
-            ("· ", s)
+            // A recording with a track list to show is marked.
+            (if line.tracklist().is_some() { "≡ " } else { "· " }, s)
         }
     };
     let mut all = vec![Span::raw(indent), Span::raw(marker)];
     all.extend(spans);
     if let Some(via) = line.via() {
         all.extend([sep(), Span::raw(via)]);
+    }
+    // The albums it is on, by title when selected.
+    if let Some(albums) = line.albums(pills, selected) {
+        all.extend([sep(), Span::styled(albums, Style::new().green())]);
     }
     Line::from(all)
 }
@@ -291,22 +295,13 @@ fn draw_picker(app: &App, frame: &mut Frame, results: Rect) {
     frame.render_widget(Paragraph::new(lines).block(block), area);
 }
 
-/// A recording's details: tracks, where it is owned. The line names its
-/// side performers.
-fn detail_lines(p: &RecordingDetail, known: &Known) -> Vec<Line<'static>> {
+/// A recording's details: its track list (D53). The line names its albums
+/// and side performers.
+fn detail_lines(p: &RecordingDetail) -> Vec<Line<'static>> {
     let mut out = vec![];
     let len = |ms: Option<i64>| ms.map_or(String::new(), duration);
     for r in listed_tracks(p) {
-        out.push(Line::from(vec![Span::raw("  "), Span::raw(r.title.clone()), Span::raw("  "), dim(len(r.length_ms))]));
-    }
-    for c in &p.owned_on {
-        // The enclosing album need not be named again.
-        let on = if known.album(&c.album.id) {
-            vec![dim(format!("track {}", track_ranges(c)))]
-        } else {
-            vec![dim("on "), Span::styled(c.album.title.clone(), Style::new().green()), dim(format!(" ({})", track_ranges(c)))]
-        };
-        out.push(Line::from(on));
+        out.push(Line::from(vec![Span::raw(r.title.clone()), Span::raw("  "), dim(len(r.length_ms))]));
     }
     out
 }
@@ -321,7 +316,7 @@ fn draw_footer(app: &App, frame: &mut Frame, area: Rect) {
                 Focus::Search if !app.suggestions.is_empty() => &[("↑↓", "choose"), ("Enter", "pick"), ("Esc", "close"), ("Tab", "results")],
                 Focus::Search => &[("⌫", "drop pill"), ("Tab/↓/Enter", "results"), ("^G", "group"), ("^C", "quit")],
                 Focus::Results => &[
-                    ("↑↓", "move"), ("→", "open"), ("←", "close"), ("Enter", "details"), ("^G", "group"),
+                    ("↑↓", "move"), ("→", "open"), ("←", "close"), ("Enter", "tracks"), ("^G", "group"),
                     ("Esc", "search"), ("^C", "quit"),
                 ],
             };

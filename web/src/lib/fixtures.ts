@@ -14,7 +14,8 @@ export function rec(id: string, credits: [ArtistRef, Role][], extra: Partial<Rec
     credits: credits.map(([artist, role]) => ({ artist, role })),
     year: 1988,
     length_ms: 1150399,
-    owned_on: ["Klavier Kaiser"],
+    owned_on: [{ id: "kaiser", title: "Klavier Kaiser" }],
+    tracks: 3,
     ...extra,
   };
 }

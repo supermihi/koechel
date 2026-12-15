@@ -18,7 +18,7 @@ Each term is a control or display element, not a data-model entity.
 
 **Indirect result** — Looks like a direct one, but comes last on its level, after a divider. A row that matches a word only by the title of an album says "via album …", except within that album.
 
-**Result row** — One recording in the result list: composer and work title, main performers in artist-credit order, side performers as a count "+N" (D32) that names them on hover or when the row is selected, year, total length. One recording owned on several albums is one row. A recording is a leaf: it has no marker for opening. Albums are group headers, also in an ungrouped list (D53).
+**Result row** — One recording in the result list: composer and work title, main performers in artist-credit order, side performers as a count "+N" (D32), year, total length, and the albums it is on that neither its headers nor "via album" name ("on Abbey Road", "also on 2 albums"). On hover or when the row is selected, side performers and albums are named in full (D53). One recording owned on several albums is one row. A recording is a leaf: it has no marker for opening. Albums are group headers, also in an ungrouped list (D53).
 
 A line does not repeat what the pills and its enclosing headers say (D46):
 - Artists that are pills or keys: under an Argerich pill, her rows show only conductor and orchestra.
@@ -28,4 +28,4 @@ A line does not repeat what the pills and its enclosing headers say (D46):
 
 How many names fit is up to the client (screen size, configuration).
 
-**Details** — A recording row's details, shown in place by an action of their own and set off from the tree, so that they do not read as its children: its tracks (unless it is a single one named like the work) and the albums it is owned on with track positions (the enclosing album by its positions only). Only recordings have details (D53).
+**Track list** — The only details: a recording's tracks, shown in place by an action of their own and set off from the tree, so that they do not read as its children. Only a recording of several tracks has one, and its row is marked so (D53).

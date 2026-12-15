@@ -18,8 +18,8 @@ use crate::project;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params_from_iter};
 
 pub use koechel_api::{
-    AlbumDetail, AlbumRef, AlbumRow, ArtistDetail, ArtistRef, Credit, Entity, EntityKind, OwnedCopy, RecordingDetail, RecordingTrack,
-    RecordingRow, Pill, Query, Results, Role, Suggestion, Position, WorkDetail, WorkRow,
+    AlbumDetail, AlbumRef, AlbumRow, ArtistDetail, ArtistRef, Credit, Entity, EntityKind, RecordingDetail, RecordingTrack,
+    RecordingRow, Pill, Query, Results, Role, Suggestion, WorkDetail, WorkRow,
 };
 
 /// SQL for the id of the release whose tracklist is the album's (D10): its
@@ -188,11 +188,7 @@ impl Engine {
     }
 
     fn recording_match(&self, id: &str, via: Vec<AlbumRef>) -> Result<grouping::Recording> {
-        let (work, tracks): (Option<String>, u32) = self.conn.query_row(
-            "SELECT work, (SELECT count(*) FROM recording_track WHERE recording = p.id) FROM recording p WHERE id = ?1",
-            [id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )?;
+        let work: Option<String> = self.conn.query_row("SELECT work FROM recording WHERE id = ?1", [id], |r| r.get(0))?;
         let work = work.map(|w| self.work_row(&w)).transpose()?;
         let mut stmt = self.conn.prepare_cached(
             "SELECT term_id FROM path WHERE result_kind = 'recording' AND result_id = ?1 AND term_kind = 'album'",
@@ -212,7 +208,7 @@ impl Engine {
             let (album, position) = row?;
             positions.entry(album).or_insert(position);
         }
-        Ok(grouping::Recording { row: self.recording_row(id)?, work, albums, positions, tracks, via })
+        Ok(grouping::Recording { row: self.recording_row(id)?, work, albums, positions, via })
     }
 
     /// The matching recordings that borrow (D41): for some word, all
@@ -270,14 +266,18 @@ impl Engine {
                 credits.push(Credit { artist, role });
             }
         }
-        let mut stmt = self.conn.prepare(
-            "SELECT DISTINCT al.title FROM recording_track pr
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT DISTINCT al.id, al.title FROM recording_track pr
                JOIN mb_track t ON t.track = pr.track
                JOIN release rl ON rl.id = t.release
                JOIN album al ON al.id = rl.album
-              WHERE pr.recording = ?1 ORDER BY al.title",
+              WHERE pr.recording = ?1
+              ORDER BY al.title, al.id",
         )?;
-        let owned_on = stmt.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        let owned_on = stmt
+            .query_map([id], |r| Ok(AlbumRef { id: r.get(0)?, title: r.get(1)? }))?
+            .collect::<rusqlite::Result<_>>()?;
+        let tracks = self.conn.query_row("SELECT count(*) FROM recording_track WHERE recording = ?1", [id], |r| r.get(0))?;
         Ok(RecordingRow {
             id: id.to_string(),
             work: work.unwrap_or_default(),
@@ -285,6 +285,7 @@ impl Engine {
             year,
             length_ms,
             owned_on,
+            tracks,
         })
     }
 
@@ -351,9 +352,8 @@ impl Engine {
         Ok(Some(AlbumDetail { summary: self.album_row(id)?, recordings }))
     }
 
-    /// The recording with id `id`, if any: summary, its tracks once
-    /// each, titled by their works as seen from the recording's work (D21),
-    /// and where they are owned.
+    /// The recording with id `id`, if any: summary and its tracks once
+    /// each, titled by their works as seen from the recording's work (D21).
     pub fn recording(&self, id: &str) -> Result<Option<RecordingDetail>> {
         let work: Option<Option<String>> = self
             .conn
@@ -382,23 +382,6 @@ impl Engine {
             tracks.push(RecordingTrack { title, length_ms });
         }
 
-        let mut stmt = self.conn.prepare(
-            "SELECT al.id, al.title, t.disc, t.position FROM recording_track pr
-               JOIN mb_track t ON t.track = pr.track
-               JOIN release rl ON rl.id = t.release
-               JOIN album al ON al.id = rl.album
-              WHERE pr.recording = ?1
-              ORDER BY al.title, al.id, rl.id, t.disc, t.position",
-        )?;
-        let mut owned_on: Vec<OwnedCopy> = vec![];
-        for row in stmt.query_map([id], |r| Ok((AlbumRef { id: r.get(0)?, title: r.get(1)? }, r.get(2)?, r.get(3)?)))? {
-            let (album, disc, position) = row?;
-            let pos = Position { disc, position };
-            match owned_on.last_mut() {
-                Some(c) if c.album.id == album.id => c.positions.push(pos),
-                _ => owned_on.push(OwnedCopy { album, positions: vec![pos] }),
-            }
-        }
-        Ok(Some(RecordingDetail { summary: self.recording_row(id)?, tracks, owned_on }))
+        Ok(Some(RecordingDetail { summary: self.recording_row(id)?, tracks }))
     }
 }

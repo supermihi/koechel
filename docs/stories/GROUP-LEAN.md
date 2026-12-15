@@ -19,7 +19,7 @@ If I choose many grouping keys for a narrow search, I accept a few levels, but n
 
 ## Acceptance criteria
 
-- On the path from a top-level line down to a track (headers, row, details), no artist, title or year is shown twice.
+- On the path from a top-level line down to a track (headers, row, track list), no artist, title or year is shown twice.
 - A group never has a single child group as its only content.
 - No two sibling groups contain the same recordings.
-- `maxwell` grouped by album › work › composer, everything opened, shows one header line, one recording row and its track position.
+- `maxwell` grouped by album › work › composer, everything opened, is one line: the header with its recording.

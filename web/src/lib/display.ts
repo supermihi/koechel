@@ -1,5 +1,5 @@
 // Display rules: which credits a row shows, and how values are written.
-import type { ArtistRef, Entity, GroupKey, OwnedCopy, RecordingDetail, RecordingTrack, RecordingRow, PerformingRole, Pill, Role } from "./types.ts";
+import type { ArtistRef, Entity, GroupKey, RecordingDetail, RecordingTrack, RecordingRow, PerformingRole, Pill, Role } from "./types.ts";
 import { isPerforming, isPillKind } from "./types.ts";
 
 export function pillKey(p: Pill): string {
@@ -93,17 +93,6 @@ export function names(list: ArtistRef[], sep: string): string {
 export function listedTracks(p: RecordingDetail): RecordingTrack[] {
   const [only, ...more] = p.tracks;
   return only && more.length === 0 && only.title === p.summary.work ? [] : p.tracks;
-}
-
-/** Track positions as consecutive ranges per disc: "5-2–4, 6-1". */
-export function trackRanges(c: OwnedCopy): string {
-  const ranges: [number, number, number][] = [];
-  for (const t of c.positions) {
-    const last = ranges.at(-1);
-    if (last && last[0] === t.disc && last[2] + 1 === t.position) last[2] = t.position;
-    else ranges.push([t.disc, t.position, t.position]);
-  }
-  return ranges.map(([d, a, b]) => (a === b ? `${d}-${a}` : `${d}-${a}–${b}`)).join(", ");
 }
 
 /** "1 album", "2 albums". */

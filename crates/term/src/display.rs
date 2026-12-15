@@ -1,6 +1,6 @@
 //! Display helpers shared by the terminal clients.
 
-use koechel_api::{ArtistRef, Entity, OwnedCopy, RecordingDetail, RecordingTrack, RecordingRow, Pill};
+use koechel_api::{ArtistRef, Entity, RecordingDetail, RecordingTrack, RecordingRow, Pill};
 
 /// Names joined with `sep`.
 pub fn names(artists: &[&ArtistRef], sep: &str) -> String {
@@ -37,20 +37,4 @@ pub fn listed_tracks(d: &RecordingDetail) -> &[RecordingTrack] {
         [r] if r.title == d.summary.work => &[],
         all => all,
     }
-}
-
-/// Track positions as consecutive ranges per disc: "5-2–4, 6-1".
-pub fn track_ranges(c: &OwnedCopy) -> String {
-    let mut ranges: Vec<(i32, i32, i32)> = vec![];
-    for t in &c.positions {
-        match ranges.last_mut() {
-            Some((disc, _, end)) if *disc == t.disc && *end + 1 == t.position => *end = t.position,
-            _ => ranges.push((t.disc, t.position, t.position)),
-        }
-    }
-    ranges
-        .iter()
-        .map(|(d, a, b)| if a == b { format!("{d}-{a}") } else { format!("{d}-{a}–{b}") })
-        .collect::<Vec<_>>()
-        .join(", ")
 }

@@ -14,7 +14,7 @@ use clap::{Args, Subcommand};
 use serde::Serialize;
 
 use koechel_api::client::Client;
-use crate::display::{by, names, title, track_ranges};
+use crate::display::{by, names, title};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
 use koechel_api::{
     CandidateDetail, CandidateList, CoverageCounts, Evidence, GroupKey, InventorySettings, ParkChange, ParkMark,
@@ -233,7 +233,7 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
                 let side = p.summary.side_performers();
                 let side = (!side.is_empty()).then(|| format!("  with: {}", names(&side, ", ")));
                 let recs = p.tracks.iter().map(|r| format!("  {}", r.title));
-                let owned = p.owned_on.iter().map(|c| format!("  owned on: {} ({})", c.album.title, track_ranges(c)));
+                let owned = p.summary.owned_on.iter().map(|a| format!("  owned on: {}", a.title));
                 side.into_iter().chain(recs).chain(owned).collect()
             })
         }

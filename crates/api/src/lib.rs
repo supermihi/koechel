@@ -407,8 +407,11 @@ pub struct RecordingRow {
     pub year: Option<i32>,
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub length_ms: Option<i64>,
-    /// Titles of the albums the recording is owned on.
-    pub owned_on: Vec<String>,
+    /// The albums the recording is owned on, by title.
+    pub owned_on: Vec<AlbumRef>,
+    /// How many tracks it has: only a recording of several has a list of
+    /// them to show.
+    pub tracks: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -453,14 +456,13 @@ pub struct WorkDetail {
     pub name: String,
 }
 
-/// A recording: its summary, its tracks (once each, however many
-/// copies are owned) and the albums it is owned on.
+/// A recording: its summary and its tracks, once each, however many copies
+/// are owned.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct RecordingDetail {
     pub summary: RecordingRow,
     pub tracks: Vec<RecordingTrack>,
-    pub owned_on: Vec<OwnedCopy>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -481,20 +483,6 @@ pub struct AlbumDetail {
     /// In the order of the tracklist of its earliest owned product, then
     /// those only on other products.
     pub recordings: Vec<RecordingRow>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct Position {
-    pub disc: i32,
-    pub position: i32,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct OwnedCopy {
-    pub album: AlbumRef,
-    pub positions: Vec<Position>,
 }
 
 impl RecordingRow {

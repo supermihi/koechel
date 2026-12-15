@@ -5,7 +5,7 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import * as api from "./client.ts";
 import { entityName, entityPill, pillKey } from "./display.ts";
-import { contents, lineEntity, lineIs, lineRecording, outline, type Line } from "./outline.ts";
+import { contents, lineEntity, lineIs, lineTracklist, outline, type Line } from "./outline.ts";
 import { fromSearch, toQuery, toSearch, type Selection } from "./selection.ts";
 import type { GroupKey, RecordingDetail, Pill, Results, Suggestion } from "./types.ts";
 
@@ -228,9 +228,10 @@ export class AppState {
     return l.item.type === "group" && contents(l.item.header).nodes.length > 0;
   }
 
-  /** Whether a line can show details: only recordings have any (D53). */
+  /** Whether a line can show details: only a recording of several tracks
+   * has any, its track list (D53). */
   static hasDetails(l: Line): boolean {
-    return lineRecording(l) !== null;
+    return lineTracklist(l) !== null;
   }
 
   select(path: string) {
@@ -245,7 +246,7 @@ export class AppState {
   async toggleDetails(l: Line) {
     if (this.expanded.delete(l.path)) return;
     const key = lineEntity(l);
-    const row = lineRecording(l);
+    const row = lineTracklist(l);
     if (key === null || row === null) return;
     if (!this.details.has(key)) {
       try {
@@ -284,7 +285,7 @@ export class AppState {
     if (i !== null) this.selectedPath = this.lines[i]!.path;
   }
 
-  /** →: opens a group; shows the details of a recording. */
+  /** →: opens a group; shows a recording's track list. */
   right() {
     const l = this.selected;
     if (!l) return;
@@ -302,7 +303,7 @@ export class AppState {
     else if (l.parent !== null) this.selectedPath = l.parent;
   }
 
-  /** Enter: shows or hides a recording's details; opens or closes a group. */
+  /** Enter: shows or hides a recording's track list; opens or closes a group. */
   enter() {
     const l = this.selected;
     if (!l) return;

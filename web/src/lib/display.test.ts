@@ -1,6 +1,6 @@
 import { deepStrictEqual as eq } from "node:assert/strict";
 import { abbado, bpo, concerto, rec, pollini, schoenberg } from "./fixtures.ts";
-import { duration, entityBy, parsePill, performerRole, performers, sidePerformers, title, trackRanges } from "./display.ts";
+import { duration, entityBy, parsePill, performerRole, performers, sidePerformers, title } from "./display.ts";
 
 const ids = (l: { id: string }[]) => l.map((a) => a.id);
 
@@ -29,11 +29,6 @@ Deno.test("entityBy: work composers without pills, album artist", () => {
   const work = { type: "work" as const, id: "w", title: "W", composers: [schoenberg] };
   eq(entityBy(work, []), "Arnold Schönberg");
   eq(entityBy(work, [{ kind: "artist", id: schoenberg.id }]), "");
-});
-
-Deno.test("trackRanges joins consecutive tracks per disc", () => {
-  const t = (disc: number, position: number) => ({ disc, position });
-  eq(trackRanges({ album: { id: "a", title: "A" }, positions: [t(5, 2), t(5, 3), t(5, 4), t(6, 1)] }), "5-2–4, 6-1");
 });
 
 Deno.test("duration", () => {

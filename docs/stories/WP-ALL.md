@@ -15,7 +15,7 @@ I expect to express this intent by typing into a free-form auto-completed search
 - A list of **recordings of the entire concerto**, not of movement tracks: one entry per recording, e.g. "Argerich / Chailly / RSO Berlin (1982)" and "Gilels / Kondrashin / USSR State Symphony Orchestra (1949)"
 - Each entry shows key distinguishing data: soloist, conductor, ensemble, recording date, the album(s) it is owned on, recording length, etc.
 - The 1982 Argerich recording appears **once**, even if it is owned on several albums.
-- each result has details: its tracks (movements) and additional metadata
+- each result can show its track list (the movements); the albums it is on are on its line
 
 **Related data**:
 
@@ -29,11 +29,11 @@ and `b3203db0-659b-47ca-a463-d4101029f1eb`, two albums I own that contains the s
 
 - After the pill "Sergei Rachmaninow", `concerto` suggests only his concertos, not the Préludes; work suggestions name their composer unless it is a pill.
 - The Rach 3 pill yields exactly the two owned recordings. Rows show the global display name of an orchestra, not the historical one ("RSO Berlin").
-- The details of the Argerich row show three movement tracks and both albums it is owned on, with track positions.
+- The Argerich row names both albums it is owned on; its track list shows the three movements.
 
 ## Walkthrough
 
 1. Type `rachma` into the *search field*.
 2. Pick *Sergei Rachmaninow — artist* from the *suggestion list*. A *pill* appears, the text is cleared, the *result list* shows all his recordings.
 3. Type `concerto` and pick No. 3. The list shows one *recording row* each for Argerich and Gilels.
-4. Show the details of the Argerich row.
+4. Show the track list of the Argerich row.

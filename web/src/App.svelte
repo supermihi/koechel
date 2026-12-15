@@ -26,7 +26,7 @@
 
   const hints = $derived(
     inResults
-      ? [["↑↓", "move"], ["→", "open"], ["←", "close"], ["Enter", "details"], ["Esc", "search"]]
+      ? [["↑↓", "move"], ["→", "open"], ["←", "close"], ["Enter", "tracks"], ["Esc", "search"]]
       : app.suggestions.length > 0
         ? [["↑↓", "choose"], ["Enter", "pick"], ["Esc", "close"], ["Tab", "results"]]
         : [["⌫", "drop pill"], ["Tab ↓ Enter", "results"]],

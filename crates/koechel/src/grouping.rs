@@ -21,7 +21,6 @@ pub struct Recording {
     pub albums: Vec<String>,
     /// By album, where it starts on it.
     pub positions: HashMap<String, Position>,
-    pub tracks: u32,
     /// The albums it borrows from.
     pub via: Vec<AlbumRef>,
 }
@@ -148,7 +147,7 @@ impl<'a> Tree<'a> {
         let complete = |a: &str| matching.get(a).copied() == self.m.album_rows.get(a).map(|r| r.recordings);
         let stands_for = |p: &Recording, a: &str| {
             self.direct.contains(a)
-                && (!p.via.is_empty() || self.album_pills.contains(a) || (p.tracks == 1 && complete(a)))
+                && (!p.via.is_empty() || self.album_pills.contains(a) || (p.row.tracks == 1 && complete(a)))
         };
         let recordings = self.m.recordings.iter().enumerate();
         recordings.filter(|(_, p)| p.albums.iter().any(|a| stands_for(p, a))).map(|(i, _)| i).collect()

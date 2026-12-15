@@ -16,8 +16,8 @@ use rustyline::DefaultEditor;
 use rustyline::error::ReadlineError;
 
 use koechel_api::client::Client;
-use crate::display::{by, listed_tracks, names, title, track_ranges};
-use crate::outline::{self, Header, Item, Known, Line, count, divider, duration, grouping_name, summary};
+use crate::display::{by, listed_tracks, names, title};
+use crate::outline::{self, Header, Item, Known, Line, divider, duration, grouping_name, summary};
 use koechel_api::{EntityKind, GroupKey, Pill, Query, RecordingRow, Results, Suggestion};
 
 /// Result lines (headers and rows) listed by default.
@@ -25,14 +25,14 @@ const MAX_ROWS: usize = 20;
 
 const HELP: [(&str, &str); 10] = [
     ("[s | suggest] <text>", "set the free text, show suggestions (the default command; `s 30` for a number)"),
-    ("<n>", "act on item n of the last list: pick a suggestion / show a recording's details"),
+    ("<n>", "act on item n of the last list: pick a suggestion / list a recording's tracks"),
     ("pick <n>", "turn suggestion n into a pill (shows results)"),
     ("x [<n>]", "remove pill n (default: the last one)"),
     ("clear", "remove all pills and the free text"),
     ("text [<text>]", "set / clear the free text, show results"),
     ("r | <enter>", "show results (`r all`: without the cap of 20 lines)"),
     ("group [a|w|c|p …]", "group by album, work, composer, performer, outermost first; without keys: not at all"),
-    ("e <n> | expand <n>", "show the details of recording n: its tracks, the albums it is on"),
+    ("e <n> | expand <n>", "list the tracks of recording n"),
     ("q | quit | Ctrl-D", "leave;  `help` / `?` shows this"),
 ];
 
@@ -254,7 +254,7 @@ impl Session {
                 }
                 Item::Group(h) => self.header(h, &line.known(&pills)),
                 Item::Result(r) => {
-                    let row = self.row(&line, &r.row, &line.known(&pills));
+                    let row = self.row(&r.row, &line.known(&pills));
                     match &line.heading {
                         Some(h) => format!("{} — {row}", self.header(h, &line.known_outside(&pills))),
                         None => row,
@@ -263,7 +263,8 @@ impl Session {
             };
             n += 1;
             let via = line.via().map_or(String::new(), |v| format!(" — {}", c.yellow(&v)));
-            println!("{} {indent}{text}{via}", c.dim(&format!("{n:>3}.")));
+            let albums = line.albums(&pills, false).map_or(String::new(), |a| format!(" — {}", c.green(&a)));
+            println!("{} {indent}{text}{via}{albums}", c.dim(&format!("{n:>3}.")));
         }
         if self.lines.len() > max {
             println!("{}", c.dim(&format!("  … {} more (`r all` lists all)", self.lines.len() - max)));
@@ -272,7 +273,7 @@ impl Session {
         if self.lines.is_empty() {
             println!("  {}", c.dim(narrow));
         } else {
-            println!("  {}", c.dim(&format!("enter the number of a recording for its details; {narrow}")));
+            println!("  {}", c.dim(&format!("enter the number of a recording for its tracks; {narrow}")));
         }
         Ok(())
     }
@@ -290,7 +291,7 @@ impl Session {
         parts.join(" — ")
     }
 
-    fn row(&self, line: &Line, p: &RecordingRow, known: &Known) -> String {
+    fn row(&self, p: &RecordingRow, known: &Known) -> String {
         let c = &self.c;
         let shown = known.credits(p);
         let mut parts = vec![];
@@ -308,10 +309,6 @@ impl Session {
         if let Some(l) = p.length_ms {
             parts.push(c.dim(&duration(l)));
         }
-        // Under its only album, the badge says nothing.
-        if !(line.within_kind(EntityKind::Album) && p.owned_on.len() == 1) {
-            parts.push(c.green(&format!("on {}", count(p.owned_on.len(), "album"))));
-        }
         format!("{} {}", c.magenta("rec  "), parts.join(" — "))
     }
 
@@ -319,25 +316,15 @@ impl Session {
         self.lines.get(n.wrapping_sub(1)).ok_or_else(|| anyhow::anyhow!("no result {n} (search a number with `s {n}`)"))
     }
 
-    /// The details of a recording: only recordings have any (D53).
+    /// The track list of a recording, its only details (D53).
     fn expand(&self, n: usize) -> Result<()> {
         let line = self.line(n)?;
-        let Some(row) = line.recording() else { anyhow::bail!("only recordings have details") };
-        let known = line.known(&self.query().pills);
+        let Some(row) = line.tracklist() else { anyhow::bail!("only recordings of several tracks have a track list") };
         let dur = |ms: Option<i64>| ms.map_or(String::new(), duration);
         let p = self.client.recording(&row.id)?;
         println!("{}", self.c.bold(&format!("{} — {}", title(row), names(&row.performers(), " / "))));
-        let side = p.summary.side_performers();
-        if !side.is_empty() {
-            println!("  {} {}", self.c.dim("with"), names(&side, ", "));
-        }
         for r in listed_tracks(&p) {
             println!("    {}  {}", r.title, self.c.dim(&dur(r.length_ms)));
-        }
-        for c in &p.owned_on {
-            // The enclosing album need not be named again.
-            let on = if known.album(&c.album.id) { self.c.dim("track") } else { format!("{} {}", self.c.dim("on"), self.c.green(&c.album.title)) };
-            println!("  {on} {}", self.c.dim(&track_ranges(c)));
         }
         Ok(())
     }

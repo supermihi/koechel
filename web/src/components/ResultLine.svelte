@@ -5,11 +5,13 @@
      icon of its kind, the first in the icon column. A row that would say
      nothing beyond its length shows the header it is alone in instead. A
      click on a line does what Enter does: it opens or closes a group, or
-     shows or hides a recording's details. A group's marker is a chevron
-     that turns down when open; a recording is a leaf without one, and an
-     info mark at its right end says it has details (D53), which appear as
-     an inset panel, not as lines of the tree. Side performers are a count,
-     named on hover and when the line is selected. Indirect lines look like
+     shows or hides a recording's track list. A group's marker is a chevron
+     that turns down when open; a recording is a leaf without one. Only a
+     recording of several tracks has details, its track list (D53): a list
+     mark at its right end says so, and the list appears as a card, not as
+     lines of the tree. Everything else is on the line: the albums it is on
+     beyond those its headers name, and side performers as a count, both
+     named in full on hover and when the line is selected. Indirect lines look like
      any other: they come last, after a divider. A recording row has two lines, composer and work over
      the performers, each with an icon for their role; names wrap rather
      than being cut off. The year ends the first line of every kind of line;
@@ -20,7 +22,9 @@
     dividerText,
     headerAlbum,
     headerCount,
+    lineAlbums,
     lineRecording,
+    lineTracklist,
     known,
     knownOutside,
     shown,
@@ -44,6 +48,9 @@
   const header = $derived(line.item.type === "group" ? line.item.header : line.heading);
   const hasMembers = $derived(AppState.hasMembers(line));
   const recording = $derived(lineRecording(line));
+  const tracklist = $derived(lineTracklist(line) !== null);
+  const albums = $derived(lineAlbums(line, app.pills, selected));
+  const allAlbums = $derived(lineAlbums(line, app.pills, true));
   const details = $derived(app.detailsOf(line));
   const open = $derived(hasMembers && app.isOpen(line.path));
   const indent = $derived(`${line.depth * 1.5}rem`);
@@ -70,7 +77,7 @@
     aria-expanded={hasMembers ? open : undefined}
     aria-level={line.depth + 1}
     class="flex min-h-10 items-start gap-2 py-1.5 pr-3 select-none {details ? '' : 'border-b border-line'} {hasMembers ||
-    recording
+    tracklist
       ? 'cursor-pointer'
       : 'cursor-default'} {selected
       ? focused
@@ -124,22 +131,31 @@
           </div>
         {/if}
       {/if}
-      {#if via(line)}<div class="text-sm">{via(line)}</div>{/if}
+      {#if via(line) || albums}
+        <div class="flex flex-wrap items-center gap-x-3 text-sm">
+          {#if via(line)}<span>{via(line)}</span>{/if}
+          {#if albums}
+            <span class="inline-flex items-center gap-1 text-album" title={allAlbums}
+              ><Icon name="album" />{albums}</span
+            >
+          {/if}
+        </div>
+      {/if}
     </div>
 
     {#if recording}
       <span class="w-16 shrink-0 text-right font-mono text-[13px] leading-6 text-faint tabular-nums"
         >{duration(recording.length_ms)}</span
       >
-      <span
-        class="flex h-6 shrink-0 items-center {details ? 'text-accent' : 'text-faint/60'}"
-        title={details ? "Hide details" : "Details: tracks, albums, side performers"}
-        ><Icon name="info" class="size-4" /></span
-      >
+      <span class="flex h-6 w-4 shrink-0 items-center {details ? 'text-accent' : 'text-faint/60'}">
+        {#if tracklist}
+          <Icon name="list" class="size-4" label={details ? "Hide the tracks" : "Show the tracks"} />
+        {/if}
+      </span>
     {/if}
   </div>
   {#if details}
-    <div class="border-b border-line pr-3 pb-2" style:padding-left={indent}><Details detail={details} known={knows} /></div>
+    <div class="border-b border-line pr-3 pb-2" style:padding-left={indent}><Details detail={details} /></div>
   {/if}
 {/if}
 

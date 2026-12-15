@@ -11,7 +11,7 @@ summary: The user chooses the grouping, initially none; an album header opens li
 - No grouping by default; it lasts for the session.
 - Groups start closed: grouped by album, the test instance has 11 groups with 166 rows.
 - An album header opens like any group, to its matches; it has no details (D53).
-- A line leaves out the artists that the pills and its enclosing headers name. An artist pill or key names that artist. An album's credit or a work's composers name a list of a row (its composers, its main performers) only if they cover the list and are all in the row, so that a duo album does not hide one of the two on a solo track. Also left out: album years an enclosing album has, the enclosing album in details, and a single track named like its work.
+- A line leaves out the artists that the pills and its enclosing headers name. An artist pill or key names that artist. An album's credit or a work's composers name a list of a row (its composers, its main performers) only if they cover the list and are all in the row, so that a duo album does not hide one of the two on a solo track. Also left out: album years an enclosing album has, the enclosing album on a row, and a single track named like its work.
 - A group whose single member is a group shares its header, on every level: *Abbey Road › Maxwell's Silver Hammer*. A group with a single result looks like any other, unless the result would say nothing but its length: then the result shares the header.
 - TUI: a Ctrl key for grouping, since letters typed in the results go to the search field.
 

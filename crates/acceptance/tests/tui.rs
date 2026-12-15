@@ -104,7 +104,7 @@ fn wp_all_by_keyboard() {
     let s = screen(&app);
     assert!(s.contains("Sergei Rachmaninow") && s.contains("Argerich") && s.contains("Gilels"), "{s}");
 
-    // Into the result list, expand the Argerich row in place.
+    // Into the result list, show the Argerich row's track list in place.
     key(&mut app, KeyCode::Tab);
     assert_eq!(app.focus, Focus::Results);
     select_row(&mut app, |p| p.performers().iter().any(|n| n.name.contains("Argerich")));
@@ -113,7 +113,8 @@ fn wp_all_by_keyboard() {
     assert!(app.expanded.contains(&k));
     let s = screen(&app);
     assert_eq!(s.to_lowercase().matches("allegro ma non tanto").count(), 1, "the first movement, once:\n{s}");
-    assert!(s.contains("Klavier Kaiser"), "owned-on albums listed:\n{s}");
+    let albums = app.selected().unwrap().albums(&app.pill_list(), true).unwrap_or_default();
+    assert!(albums.contains("Klavier Kaiser") && albums.contains("Rachmaninoff 3"), "the line names both albums when selected: {albums}");
 
     key(&mut app, KeyCode::Left);
     assert!(!app.expanded.contains(&k));
@@ -216,13 +217,13 @@ fn details_taller_than_the_screen_scroll() {
 
     // Down reaches the end of the details before the next line is selected.
     for _ in 0..100 {
-        if small(&app).contains("┊ on Klavier Kaiser") {
+        if small(&app).contains("Var. XXXIII") {
             break;
         }
         key(&mut app, KeyCode::Down);
         assert_eq!(app.row_index, row, "still within the row");
     }
-    assert!(small(&app).contains("┊ on Klavier Kaiser"), "{}", small(&app));
+    assert!(small(&app).contains("Var. XXXIII"), "{}", small(&app));
 
     // Page up leads back to its first line, without leaving the row.
     for _ in 0..100 {
@@ -369,21 +370,21 @@ fn indirect_results_follow_a_divider() {
 }
 
 /// POP-SNG: a song is one line with nothing below it; its details hang off
-/// a gutter, not like children, and name its side performers (D53).
+/// POP-SNG: a song is one line: its album and side performers are on it,
+/// and a single track has no track list to show (D53).
 #[test]
-fn pop_sng_details_are_no_children() {
+fn pop_sng_a_song_is_one_line() {
     let mut app = app();
     type_text(&mut app, "maxwel");
     assert_eq!(app.lines.len(), 1);
     let s = screen(&app);
-    assert!(s.contains("Silver Hammer") && s.contains("+1") && !s.contains("▸"), "a leaf, its side performer counted:\n{s}");
+    assert!(s.contains("Silver Hammer") && s.contains("+1") && s.contains("on Abbey Road"), "its side performer counted, its album:\n{s}");
+    assert!(!s.contains("▸") && !s.contains("≡"), "nothing to open or expand:\n{s}");
     key(&mut app, KeyCode::Tab);
     let s = screen(&app);
     assert!(s.contains("with George Martin") && !s.contains("+1"), "named when selected:\n{s}");
     key(&mut app, KeyCode::Enter);
-    assert_eq!(app.lines.len(), 1, "details are no lines of the tree");
-    let s = screen(&app);
-    assert!(s.contains("┊ on Abbey Road (1-3)"), "the album and position:\n{s}");
+    assert_eq!(screen(&app), s, "Enter shows nothing more");
 }
 
 /// GROUP-LEAN: a narrow search under many keys is one line, the header with
@@ -401,9 +402,7 @@ fn group_lean_by_keyboard() {
     }
     key(&mut app, KeyCode::Tab);
     select_row(&mut app, |_| true);
-    key(&mut app, KeyCode::Enter);
     let s = screen(&app);
-    assert!(s.contains("track 1-"), "the track on the album above:\n{s}");
     assert_eq!(s.matches("Abbey Road").count(), 1, "{s}");
     assert_eq!(s.matches("Silver Hammer").count(), 1, "{s}");
 }

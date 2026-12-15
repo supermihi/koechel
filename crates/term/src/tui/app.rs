@@ -9,9 +9,9 @@
 //! an empty field drops the last pill. Tab/↓ (or Enter without a
 //! suggestion list) moves into the results, where the cursor moves over
 //! headers and rows. → opens a group, ← closes, or goes to the parent. Enter
-//! on a recording shows its details (GET the recording, cached by id): its
-//! tracks, the albums it is on, its side performers; only recordings have
-//! details (D53). On a header, Enter is →.
+//! on a recording of several tracks shows its details, the track list (GET
+//! the recording, cached by id); nothing else has details (D53). On a
+//! header, Enter is →.
 //! Within a line whose details are taller than the result list, ↑/↓ and
 //! PgUp/PgDn scroll before they move on to the neighbouring line. Ctrl-G opens
 //! the grouping popup (a key's first letter, `n` for none; several letters
@@ -427,7 +427,7 @@ impl App {
         found.is_some()
     }
 
-    /// →: opens a group; shows the details of a recording.
+    /// →: opens a group; shows a recording's track list.
     fn open(&mut self) {
         let Some(line) = self.selected() else { return };
         match &line.item {
@@ -440,11 +440,14 @@ impl App {
         }
     }
 
-    /// Enter: shows or hides a recording's details; on a header it is →.
+    /// Enter: shows or hides a recording's track list; on a header it is →.
     fn enter(&mut self) {
         let Some(line) = self.selected() else { return };
         if line.recording().is_none() {
             return self.open();
+        }
+        if line.tracklist().is_none() {
+            return;
         }
         let path = line.path.clone();
         if !self.expanded.remove(&path) {
@@ -468,7 +471,7 @@ impl App {
 
     fn show_details(&mut self) {
         let Some(line) = self.selected().cloned() else { return };
-        let (Some(key), Some(row)) = (line.entity(), line.recording()) else { return };
+        let (Some(key), Some(row)) = (line.entity(), line.tracklist()) else { return };
         if !self.details.contains_key(&key) {
             match self.client.recording(&row.id) {
                 Ok(d) => {

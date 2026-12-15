@@ -1,7 +1,7 @@
 import { deepStrictEqual as eq } from "node:assert/strict";
 import { album, concerto, group, NO_COUNTS, rec, pollini, result, schoenberg } from "./fixtures.ts";
 import { names } from "./display.ts";
-import { countText, dividerText, headerCount, Known, lineEntity, lineIs, outline, shown, summary } from "./outline.ts";
+import { countText, dividerText, headerCount, Known, lineAlbums, lineEntity, lineIs, outline, shown, summary } from "./outline.ts";
 import type { ArtistRef, Counts, Group, RecordingRow } from "./types.ts";
 import type { Results } from "./types.ts";
 
@@ -46,6 +46,18 @@ Deno.test("outline: indirect results after direct ones follow a divider", () => 
   eq(lines.map((l) => (l.item.type === "divider" ? l.item.key : l.item.type)), ["result", null, "result"]);
   const alone = outline({ counts: NO_COUNTS, nodes: [result(other, ["x"])] }, [], [], () => true);
   eq(alone.map((l) => l.item.type), ["result"]);
+});
+
+Deno.test("lineAlbums: what no header and no via names", () => {
+  const on = (...titles: string[]) => rec("p9", [[pollini, "soloist"]], { owned_on: titles.map((t) => ({ id: t, title: t })) });
+  const a = { type: "album" as const, ...album("A", 5) };
+  const albums = (nodes: Results["nodes"], keys: Parameters<typeof outline>[1], full = false) =>
+    outline({ counts: NO_COUNTS, nodes }, keys, [], () => true).map((l) => lineAlbums(l, [], full)).find((x) => x !== null) ?? null;
+  eq(albums([result(on("A"))], []), "on A");
+  eq(albums([result(on("A"), ["A"])], []), null);
+  eq(albums([group("album", a, [result(on("A")), result(on("A"))])], ["album"]), null);
+  eq(albums([group("album", a, [result(on("A", "B", "C")), result(on("A"))])], ["album"]), "also on 2 albums");
+  eq(albums([group("album", a, [result(on("A", "B", "C")), result(on("A"))])], ["album"], true), "also on B, C");
 });
 
 Deno.test("outline: an album without the album key follows a divider", () => {

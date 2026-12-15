@@ -1700,24 +1700,6 @@
         ],
         "description": "A group or a result, tagged (`\"type\"`). Results without a key are at the\nend of their level, grouped by the remaining keys."
       },
-      "OwnedCopy": {
-        "type": "object",
-        "required": [
-          "album",
-          "positions"
-        ],
-        "properties": {
-          "album": {
-            "$ref": "#/components/schemas/AlbumRef"
-          },
-          "positions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Position"
-            }
-          }
-        }
-      },
       "ParkChange": {
         "type": "object",
         "required": [
@@ -1849,23 +1831,6 @@
         ],
         "description": "A constraint in the selection state: an artist, work or album, by MBID."
       },
-      "Position": {
-        "type": "object",
-        "required": [
-          "disc",
-          "position"
-        ],
-        "properties": {
-          "disc": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "position": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "Query": {
         "type": "object",
         "description": "The selection state: everything a request needs. All fields are optional\nin JSON, so `{}` is the empty query.",
@@ -1897,19 +1862,12 @@
       },
       "RecordingDetail": {
         "type": "object",
-        "description": "A recording: its summary, its tracks (once each, however many\ncopies are owned) and the albums it is owned on.",
+        "description": "A recording: its summary and its tracks, once each, however many copies\nare owned.",
         "required": [
           "summary",
-          "tracks",
-          "owned_on"
+          "tracks"
         ],
         "properties": {
-          "owned_on": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OwnedCopy"
-            }
-          },
           "summary": {
             "$ref": "#/components/schemas/RecordingRow"
           },
@@ -1929,7 +1887,8 @@
           "credits",
           "year",
           "length_ms",
-          "owned_on"
+          "owned_on",
+          "tracks"
         ],
         "properties": {
           "credits": {
@@ -1952,9 +1911,15 @@
           "owned_on": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/AlbumRef"
             },
-            "description": "Titles of the albums the recording is owned on."
+            "description": "The albums the recording is owned on, by title."
+          },
+          "tracks": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many tracks it has: only a recording of several has a list of\nthem to show.",
+            "minimum": 0
           },
           "work": {
             "type": "string",

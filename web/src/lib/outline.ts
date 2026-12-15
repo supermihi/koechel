@@ -92,10 +92,16 @@ export function isIndirect(l: Line): boolean {
   }
 }
 
-/** The recording whose details the line shows, if any: only recordings
- * have details (D53). */
+/** Its recording, if it is a result. */
 export function lineRecording(l: Line): RecordingRow | null {
   return l.item.type === "result" ? l.item.result.row : null;
+}
+
+/** The recording whose track list the line can show: only a recording of
+ * several tracks has details (D53). */
+export function lineTracklist(l: Line): RecordingRow | null {
+  const p = lineRecording(l);
+  return p && p.tracks > 1 ? p : null;
 }
 
 /** Whether an enclosing group is of this kind. */
@@ -271,6 +277,21 @@ export function shown(h: Header, k: Known): Shown[] {
 export function via(l: Line): string | null {
   if (l.item.type !== "result" || l.item.result.via.length === 0) return null;
   return `via album ${l.item.result.via.map((a) => a.title).join(", ")}`;
+}
+
+/** What a recording's line says about the albums it is on, beyond those
+ * that an enclosing header or "via album" names (D53): "on Abbey Road",
+ * "also on 2 albums"; with `full` (on selection or hover), each by title.
+ * null if there is nothing to say. */
+export function lineAlbums(l: Line, pills: Pill[], full: boolean): string | null {
+  if (l.item.type !== "result") return null;
+  const r = l.item.result;
+  const k = known(l, pills);
+  const others = r.row.owned_on.filter((a) => !k.album(a.id) && !r.via.some((v) => v.id === a.id)).map((a) => a.title);
+  const also = others.length < r.row.owned_on.length ? "also " : "";
+  if (others.length === 0) return null;
+  if (others.length === 1 || full) return `${also}on ${others.join(", ")}`;
+  return `${also}on ${count(others.length, "album")}`;
 }
 
 export function rowKey(row: RecordingRow): string {

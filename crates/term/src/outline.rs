@@ -269,13 +269,18 @@ impl Line {
         }
     }
 
-    /// The recording whose details it shows, if any: only recordings have
-    /// details (D53).
+    /// Its recording, if it is a result.
     pub fn recording(&self) -> Option<&RecordingRow> {
         match &self.item {
             Item::Result(r) => Some(&r.row),
             Item::Divider(_) | Item::Group(_) => None,
         }
+    }
+
+    /// The recording whose track list it can show: only a recording of
+    /// several tracks has details (D53).
+    pub fn tracklist(&self) -> Option<&RecordingRow> {
+        self.recording().filter(|p| p.tracks > 1)
     }
 
     /// Whether the line stands for the entity; a header stands
@@ -321,6 +326,27 @@ impl Line {
                 Some(format!("via album {}", r.via.iter().map(|a| a.title.as_str()).collect::<Vec<_>>().join(", ")))
             }
             _ => None,
+        }
+    }
+
+    /// What a recording's line says about the albums it is on, beyond
+    /// those that an enclosing header or "via album" names (D53): "on
+    /// Abbey Road", "also on 2 albums"; with `full` (on selection or
+    /// hover), each by title. `None` if there is nothing to say.
+    pub fn albums(&self, pills: &[Pill], full: bool) -> Option<String> {
+        let Item::Result(r) = &self.item else { return None };
+        let known = self.known(pills);
+        let named = |id: &str| known.album(id) || r.via.iter().any(|a| a.id == id);
+        let others: Vec<&str> = r.row.owned_on.iter().filter(|a| !named(&a.id)).map(|a| a.title.as_str()).collect();
+        if full && others.len() > 1 {
+            let also = if others.len() < r.row.owned_on.len() { "also " } else { "" };
+            return Some(format!("{also}on {}", others.join(", ")));
+        }
+        let also = if others.len() < r.row.owned_on.len() { "also " } else { "" };
+        match others.as_slice() {
+            [] => None,
+            [one] => Some(format!("{also}on {one}")),
+            all => Some(format!("{also}on {}", count(all.len(), "album"))),
         }
     }
 }
@@ -503,7 +529,7 @@ mod tests {
 
     fn rec(id: &str, credits: &[(&str, Role)]) -> Node {
         let credits = credits.iter().map(|(n, role)| Credit { artist: artist(n), role: *role }).collect();
-        let row = RecordingRow { id: id.into(), work: "Song".into(), credits, year: Some(1969), length_ms: None, owned_on: vec![] };
+        let row = RecordingRow { id: id.into(), work: "Song".into(), credits, year: Some(1969), length_ms: None, owned_on: vec![], tracks: 1 };
         Node::Result(ResultNode { row, via: vec![] })
     }
 
@@ -587,6 +613,7 @@ mod tests {
             year: None,
             length_ms: None,
             owned_on: vec![],
+            tracks: 1,
         };
         assert_eq!(names(&known.credits(&solo).performers, ""), "Argerich");
         let mut both = solo.clone();
@@ -630,6 +657,25 @@ mod tests {
         assert!(matches!(lines[1].item, Item::Divider(None)), "{lines:#?}");
         // Without direct results, nothing is set apart.
         assert!(!self::lines(vec![borrowing("b")], &[]).iter().any(|l| matches!(l.item, Item::Divider(_))));
+    }
+
+    #[test]
+    fn a_line_names_the_albums_no_header_and_no_via_names() {
+        use koechel_api::AlbumRef;
+        let on = |albums: &[&str], via: &[&str]| {
+            let Node::Result(mut r) = rec("a", MAXWELL) else { unreachable!() };
+            let r#ref = |id: &&str| AlbumRef { id: id.to_lowercase(), title: id.to_string() };
+            r.row.owned_on = albums.iter().map(r#ref).collect();
+            r.via = via.iter().map(r#ref).collect();
+            Node::Result(r)
+        };
+        let albums = |nodes: Vec<Node>, keys: &[GroupKey], full: bool| lines(nodes, keys).iter().find_map(|l| l.albums(&[], full));
+        assert_eq!(albums(vec![on(&["Abbey"], &[])], &[], false).as_deref(), Some("on Abbey"));
+        assert_eq!(albums(vec![on(&["Abbey"], &["Abbey"])], &[], false), None, "via says it");
+        assert_eq!(albums(vec![album(vec![on(&["Abbey"], &[]), on(&["Abbey"], &[])])], &[GroupKey::Album], false), None, "the header says it");
+        let two = || vec![album(vec![on(&["Abbey", "Hits", "More"], &[]), on(&["Abbey"], &[])])];
+        assert_eq!(albums(two(), &[GroupKey::Album], false).as_deref(), Some("also on 2 albums"));
+        assert_eq!(albums(two(), &[GroupKey::Album], true).as_deref(), Some("also on Hits, More"));
     }
 
     #[test]

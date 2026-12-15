@@ -10,7 +10,6 @@ export type Entity = S["Entity"];
 export type Group = S["Group"];
 export type GroupKey = S["GroupKey"];
 export type Node = S["Node"];
-export type OwnedCopy = S["OwnedCopy"];
 export type RecordingDetail = S["RecordingDetail"];
 export type RecordingTrack = S["RecordingTrack"];
 export type RecordingRow = S["RecordingRow"];

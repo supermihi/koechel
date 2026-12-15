@@ -164,19 +164,16 @@ fn wp_all_rach3_has_the_two_owned_recordings() {
 }
 
 #[test]
-fn wp_all_expanding_argerich_shows_three_movements_on_two_albums() {
+fn wp_all_argerich_has_three_movements_on_two_albums() {
     let e = client();
     let rows = recordings(&query(&[artist(RACHMANINOV), work(RACH_PC3)]), true);
     let argerich = rows
         .iter()
         .find(|r| r.performers().iter().any(|p| p.name.contains("Argerich")))
         .expect("Argerich row");
+    assert_eq!((argerich.tracks, argerich.owned_on.len()), (3, 2), "the two albums, on the row: {argerich:#?}");
     let x = e.recording(&argerich.id).unwrap();
     assert_eq!(x.tracks.len(), 3, "each movement track once, however many copies: {x:#?}");
-    assert_eq!(x.owned_on.len(), 2, "the two albums: {x:#?}");
-    for c in &x.owned_on {
-        assert_eq!(c.positions.len(), 3, "track positions on {}: {x:#?}", c.album.title);
-    }
     for t in &x.tracks {
         assert!(
             !t.title.to_lowercase().contains("op. 30"),
@@ -537,7 +534,7 @@ fn box_restrict_album_is_suggested_and_restricts() {
     assert_eq!(groups.iter().map(|g| g.keys[0].name()).collect::<Vec<_>>(), [row.title.as_str()], "no other album is a group");
     let concertos = recordings(&typed(&query(std::slice::from_ref(&pill)), "concerto"), true);
     assert!(!concertos.is_empty() && concertos.len() < row.recordings as usize);
-    assert!(concertos.iter().all(|p| p.owned_on.contains(&row.title)), "{concertos:#?}");
+    assert!(concertos.iter().all(|p| p.owned_on.iter().any(|a| a.title == row.title)), "{concertos:#?}");
 }
 
 // --- POP-ALB ----------------------------------------------------------------
@@ -590,9 +587,8 @@ fn pop_sng_octopus_beatles_is_the_one_song() {
     let nodes = results(&q);
     let [Node::Result(r)] = nodes.as_slice() else { panic!("one song, no album: {nodes:#?}") };
     assert!(r.via.is_empty() && r.row.work.contains("Octopus"), "{r:#?}");
-    let d = client().recording(&r.row.id).unwrap();
-    assert_eq!(d.tracks.len(), 1, "{d:#?}");
-    assert!(d.owned_on.iter().any(|c| c.album.title == "Abbey Road"), "{d:#?}");
+    assert_eq!(r.row.tracks, 1, "a single track: nothing to expand");
+    assert!(r.row.owned_on.iter().any(|a| a.title == "Abbey Road"), "the album, on the row: {r:#?}");
 }
 
 // --- Main and side performers (D32) ------------------------------------------
