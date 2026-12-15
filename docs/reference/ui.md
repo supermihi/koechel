@@ -14,9 +14,9 @@ Each term is a control or display element, not a data-model entity.
 
 **Group header** — One group in the result list: an album (title, artist credit, year), a work (title, composer) or an artist. Sibling groups by composer or by performer with the same recordings are one group naming all of them (*John Lennon, Paul McCartney*; D48), and a group whose only member is a group shares its header with it (*Abbey Road › Maxwell's Silver Hammer*), on every level (D46); each step of such a header shows its kind. An album of which only some recordings match says how many (n of m), the others show their number of recordings. Headers can be opened and closed, independently in each place where they appear; they start closed, except a single one at the top level. Changing the grouping keeps the selected entity and opens its parents.
 
-**Divider** — Precedes the results of a level that lack its key and says so ("no work"; "no other performer", since pills are no keys).
+**Divider** — Precedes the results of a level that lack its key and says so ("no work"; "no other performer", since pills are no keys), and the indirect results that follow direct ones ("indirect results").
 
-**Indirect result** — Looks weaker than a direct one, and not by colour alone. A row that matches a word only by the title of an album says "via album …", except within that album.
+**Indirect result** — Looks like a direct one, but comes last on its level, after a divider. A row that matches a word only by the title of an album says "via album …", except within that album.
 
 **Result row** — One recording in the result list: composer and work title, main performers in artist-credit order, side performers as a count "+N" (D32) that names them on hover or when the row is selected, year, total length. One recording owned on several albums is one row. A recording is a leaf: it has no marker for opening. Albums are group headers, also in an ungrouped list (D53).
 
@@ -28,4 +28,4 @@ A line does not repeat what the pills and its enclosing headers say (D46):
 
 How many names fit is up to the client (screen size, configuration).
 
-**Details** — A recording row's details, shown in place by an action of their own and set off from the tree, so that they do not read as its children: its side performers, its tracks (unless it is a single one named like the work) and the albums it is owned on with track positions (the enclosing album by its positions only). Only recordings have details (D53).
+**Details** — A recording row's details, shown in place by an action of their own and set off from the tree, so that they do not read as its children: its tracks (unless it is a single one named like the work) and the albums it is owned on with track positions (the enclosing album by its positions only). Only recordings have details (D53).

@@ -262,7 +262,8 @@ fn alb_artist_by_keyboard() {
     assert_eq!(app.grouping, [GroupKey::Album]);
     let s = screen(&app);
     assert!(s.contains("by album") && s.contains("contains 3 of 87"), "{s}");
-    assert!(app.lines.iter().all(|l| matches!(l.item, Item::Group(_))), "groups start closed:\n{s}");
+    assert!(app.lines.iter().all(|l| matches!(l.item, Item::Group(_) | Item::Divider(None))), "groups start closed:\n{s}");
+    assert!(s.find("── indirect results") < s.find("Klavier Kaiser"), "the box comes last, set apart:\n{s}");
 
     key(&mut app, KeyCode::Tab);
     select_line(&mut app, |l| is_album(l, "Klavier Kaiser"));
@@ -353,6 +354,18 @@ fn indirect_results_name_the_album_unless_they_are_in_it() {
     group_by(&mut app, "a");
     let s = screen(&app);
     assert!(s.contains("contains 1 of 17") && s.contains("Octopus") && !s.contains("via album"), "a single group is open:\n{s}");
+}
+
+/// Indirect results look like direct ones, set apart by a divider after them.
+#[test]
+fn indirect_results_follow_a_divider() {
+    let mut app = app();
+    type_text(&mut app, "concerto 3 kondrashin");
+    let s = screen(&app);
+    let (direct, indirect) = s.split_once("── indirect results").unwrap_or_else(|| panic!("a divider:\n{s}"));
+    assert!(direct.contains("Konzert für Klavier und Orchester Nr. 3"), "{s}");
+    assert!(indirect.contains("Tschaikowski"), "{s}");
+    assert!(app.lines.iter().map(Line::indirect).is_sorted());
 }
 
 /// POP-SNG: a song is one line with nothing below it; its details hang off

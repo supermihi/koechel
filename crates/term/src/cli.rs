@@ -448,9 +448,6 @@ fn header_line(h: &Header) -> String {
         parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" — ")
     });
     let mut parts = vec![steps.collect::<Vec<_>>().join(" › "), h.note()];
-    if h.indirect() {
-        parts.push("indirect".into());
-    }
     parts.retain(|p| !p.is_empty());
     let pills = h.entities().map(|e| e.pill().to_string()).collect::<Vec<_>>().join(" ");
     format!("{}  [{pills}]", parts.join(" — "))

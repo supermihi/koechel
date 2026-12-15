@@ -41,6 +41,13 @@ Deno.test("summary: every kind of entity there is", () => {
   eq(text({ albums: 1 }), "1 album");
 });
 
+Deno.test("outline: indirect results after direct ones follow a divider", () => {
+  const lines = outline({ counts: NO_COUNTS, nodes: [result(concerto), result(other, ["x"])] }, [], [], () => true);
+  eq(lines.map((l) => (l.item.type === "divider" ? l.item.key : l.item.type)), ["result", null, "result"]);
+  const alone = outline({ counts: NO_COUNTS, nodes: [result(other, ["x"])] }, [], [], () => true);
+  eq(alone.map((l) => l.item.type), ["result"]);
+});
+
 Deno.test("outline: an album without the album key follows a divider", () => {
   const a = { type: "album" as const, ...album("x", 5) };
   const lines = outline({ counts: NO_COUNTS, nodes: [group("composer", composer, [result(concerto)]), group("album", a, [result(concerto), result(other)])] }, ["composer"], [], () => true);

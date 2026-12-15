@@ -1,5 +1,6 @@
 //! The result tree as lines, for the Rust clients that print it: headers,
-//! recording rows and dividers before the results without a key. A line leaves out
+//! recording rows, dividers before the results without a key and before the
+//! indirect results that follow direct ones (which look no weaker). A line leaves out
 //! what the pills and its enclosing headers say (D46). A group whose only
 //! member is a group shares its header with it, and so does a single result
 //! that would say nothing beyond its length: the line is the result's,
@@ -14,8 +15,9 @@ use koechel_api::{
 
 #[derive(Debug, Clone)]
 pub enum Item {
-    /// The results that follow at this level do not have this key.
-    Divider(GroupKey),
+    /// The results that follow at this level do not have this key; `None`:
+    /// they are indirect, the ones before are not.
+    Divider(Option<GroupKey>),
     Group(Header),
     Result(ResultNode),
 }
@@ -337,8 +339,18 @@ pub fn note(g: &Group) -> String {
     }
 }
 
+/// Whether a node is indirect: an indirect album, a borrowing recording, or
+/// a group of nothing else. These rank last on their level.
+fn indirect(node: &Node) -> bool {
+    match node {
+        Node::Group(g) => g.indirect || (!g.nodes.is_empty() && g.nodes.iter().all(indirect)),
+        Node::Result(r) => !r.via.is_empty(),
+    }
+}
+
 /// The text of a divider. Pills are no performer keys, hence "other".
-pub fn divider(key: GroupKey, pills: &[Pill]) -> String {
+pub fn divider(key: Option<GroupKey>, pills: &[Pill]) -> String {
+    let Some(key) = key else { return "indirect results".into() };
     // Every recording is on some album, but with an album pill only that
     // one is a key.
     if key == GroupKey::Album {
@@ -410,14 +422,24 @@ fn level(
         heading: None,
     };
     let mut keys = keys;
+    // Within the results with and without a key: whether there were direct
+    // ones, and whether the indirect ones were set apart.
+    let (mut direct, mut apart) = (false, false);
     for node in nodes {
         // A node that is no group by the level's key starts the keyless ones.
         while let Some((&key, rest)) = keys.split_first() {
             if matches!(node, Node::Group(g) if g.by == key) {
                 break;
             }
-            out.push(line(Item::Divider(key), format!("no {}", key.as_str())));
+            out.push(line(Item::Divider(Some(key)), format!("no {}", key.as_str())));
             keys = rest;
+            (direct, apart) = (false, false);
+        }
+        if !indirect(node) {
+            direct = true;
+        } else if direct && !apart {
+            out.push(line(Item::Divider(None), format!("indirect {}", keys.len())));
+            apart = true;
         }
         match node {
             Node::Group(g) => {
@@ -591,9 +613,23 @@ mod tests {
         use GroupKey::*;
         let tree = vec![by(Composer, &["Lennon", "McCartney"], vec![rec("a", MAXWELL)]), album(vec![rec("a", MAXWELL), rec("b", MAXWELL)])];
         let lines = lines(tree, &[Composer]);
-        assert!(matches!(lines[2].item, Item::Divider(Composer)), "{lines:#?}");
+        assert!(matches!(lines[2].item, Item::Divider(Some(Composer))), "{lines:#?}");
         assert!(matches!(&lines[3].item, Item::Group(h) if h.album().is_some()), "{lines:#?}");
         assert_eq!((lines.len(), lines[4].depth), (6, 1), "its recordings below it: {lines:#?}");
+    }
+
+    #[test]
+    fn indirect_results_after_direct_ones_follow_a_divider() {
+        let borrowing = |id: &str| {
+            let Node::Result(mut r) = rec(id, MAXWELL) else { unreachable!() };
+            r.via = vec![koechel_api::AlbumRef { id: "abbey".into(), title: "Abbey Road".into() }];
+            Node::Result(r)
+        };
+        let lines = lines(vec![rec("a", MAXWELL), borrowing("b"), borrowing("c")], &[]);
+        assert_eq!(lines.len(), 4, "{lines:#?}");
+        assert!(matches!(lines[1].item, Item::Divider(None)), "{lines:#?}");
+        // Without direct results, nothing is set apart.
+        assert!(!self::lines(vec![borrowing("b")], &[]).iter().any(|l| matches!(l.item, Item::Divider(_))));
     }
 
     #[test]

@@ -1,5 +1,6 @@
-// The result tree as lines: headers, recording rows and dividers before the
-// results without a key. A line leaves out what the pills and its enclosing headers
+// The result tree as lines: headers, recording rows, dividers before the
+// results without a key and before the indirect results that follow direct
+// ones (which look no weaker). A line leaves out what the pills and its enclosing headers
 // say (D46). A group whose only member is a group shares its header with it,
 // and so does a single result that would say nothing beyond its length: the
 // line is the result's, headed by the groups.
@@ -8,8 +9,9 @@ import { isArtistKey } from "./types.ts";
 import type { AlbumRow, ArtistRef, Counts, Entity, Group, GroupKey, Node, RecordingRow, Pill, ResultNode, Results } from "./types.ts";
 
 export type Item =
-  /** The results that follow at this level do not have this key. */
-  | { type: "divider"; key: GroupKey }
+  /** The results that follow at this level do not have this key; null:
+   * they are indirect, the ones before are not. */
+  | { type: "divider"; key: GroupKey | null }
   | { type: "group"; header: Header }
   | { type: "result"; result: ResultNode };
 
@@ -292,8 +294,16 @@ export function countText(c: Count): string {
 }
 
 
+/** Whether a node is indirect: an indirect album, a borrowing recording, or
+ * a group of nothing else. These rank last on their level. */
+function indirect(node: Node): boolean {
+  if (node.type === "result") return node.via.length > 0;
+  return node.indirect || (node.nodes.length > 0 && node.nodes.every(indirect));
+}
+
 /** The text of a divider. Pills are no performer keys, hence "other". */
-export function dividerText(key: GroupKey, pills: Pill[]): string {
+export function dividerText(key: GroupKey | null, pills: Pill[]): string {
+  if (key === null) return "indirect results";
   // Every recording is on some album, but with an album pill only that one
   // is a key.
   if (key === "album") return "not on a matching album";
@@ -338,6 +348,10 @@ function level(
     heading: null,
   });
   let rest = keys;
+  // Within the results with and without a key: whether there were direct
+  // ones, and whether the indirect ones were set apart.
+  let direct = false;
+  let apart = false;
   for (const node of nodes) {
     // A node that is no group by the level's key starts the keyless ones.
     while (rest.length > 0) {
@@ -345,6 +359,12 @@ function level(
       if (node.type === "group" && node.by === key) break;
       out.push(line({ type: "divider", key }, `no ${key}`));
       rest = rest.slice(1);
+      direct = apart = false;
+    }
+    if (!indirect(node)) direct = true;
+    else if (direct && !apart) {
+      out.push(line({ type: "divider", key: null }, `indirect ${rest.length}`));
+      apart = true;
     }
     if (node.type === "group") {
       let inner = rest.slice(1);

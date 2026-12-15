@@ -175,12 +175,7 @@ fn outline_line(line: &outline::Line, open: bool, selected: bool, pills: &[Pill]
             return Line::from(dim(label + &rule));
         }
         Item::Group(h) => {
-            let marker = match (line.indirect(), open && !h.contents().nodes.is_empty()) {
-                (false, false) => "▸ ",
-                (false, true) => "▾ ",
-                (true, false) => "▹ ",
-                (true, true) => "▿ ",
-            };
+            let marker = if open && !h.contents().nodes.is_empty() { "▾ " } else { "▸ " };
             (marker, group_spans(h, &known))
         }
         Item::Result(r) => {
@@ -204,9 +199,6 @@ fn outline_line(line: &outline::Line, open: bool, selected: bool, pills: &[Pill]
     all.extend(spans);
     if let Some(via) = line.via() {
         all.extend([sep(), Span::raw(via)]);
-    }
-    if line.indirect() {
-        all = all.into_iter().map(|s| dim(s.content.into_owned())).collect();
     }
     Line::from(all)
 }
@@ -299,14 +291,11 @@ fn draw_picker(app: &App, frame: &mut Frame, results: Rect) {
     frame.render_widget(Paragraph::new(lines).block(block), area);
 }
 
-/// A recording's details: side performers, tracks, where it is owned.
+/// A recording's details: tracks, where it is owned. The line names its
+/// side performers.
 fn detail_lines(p: &RecordingDetail, known: &Known) -> Vec<Line<'static>> {
     let mut out = vec![];
     let len = |ms: Option<i64>| ms.map_or(String::new(), duration);
-    let side = p.summary.side_performers();
-    if !side.is_empty() {
-        out.push(Line::from(vec![dim("with "), Span::raw(names(&side, ", "))]));
-    }
     for r in listed_tracks(p) {
         out.push(Line::from(vec![Span::raw("  "), Span::raw(r.title.clone()), Span::raw("  "), dim(len(r.length_ms))]));
     }

@@ -287,9 +287,6 @@ impl Session {
         });
         let mut parts = vec![steps.collect::<Vec<_>>().join(" › ")];
         parts.extend(Some(h.note()).filter(|n| !n.is_empty()).map(|n| c.green(&n)));
-        if h.indirect() {
-            parts.push(c.yellow("indirect"));
-        }
         parts.join(" — ")
     }
 

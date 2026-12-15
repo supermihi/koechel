@@ -4,11 +4,13 @@
      Silver Hammer", and for several artists in one step; each step has the
      icon of its kind, the first in the icon column. A row that would say
      nothing beyond its length shows the header it is alone in instead. A
-     group's marker is a chevron that turns down when open; a recording is
-     a leaf without one. Only recordings have details, shown by an action
-     of their own, set off from the tree so they do not read as children
-     (D53). Side performers are a count, named on hover and when the line is
-     selected. Indirect lines are dimmed and italic. A recording row has two lines, composer and work over
+     click on a line does what Enter does: it opens or closes a group, or
+     shows or hides a recording's details. A group's marker is a chevron
+     that turns down when open; a recording is a leaf without one, and an
+     info mark at its right end says it has details (D53), which appear as
+     an inset panel, not as lines of the tree. Side performers are a count,
+     named on hover and when the line is selected. Indirect lines look like
+     any other: they come last, after a divider. A recording row has two lines, composer and work over
      the performers, each with an icon for their role; names wrap rather
      than being cut off. The year ends the first line of every kind of line;
      only the length, a fact about the audio, has a column at the right. -->
@@ -19,7 +21,6 @@
     headerAlbum,
     headerCount,
     lineRecording,
-    isIndirect,
     known,
     knownOutside,
     shown,
@@ -38,7 +39,6 @@
 
   let { app, line, selected, focused }: { app: AppState; line: Line; selected: boolean; focused: boolean } = $props();
 
-  const indirect = $derived(isIndirect(line));
   const knows = $derived(known(line, app.pills));
   /** The header shown: a group's, or a row's heading. */
   const header = $derived(line.item.type === "group" ? line.item.header : line.heading);
@@ -48,16 +48,10 @@
   const open = $derived(hasMembers && app.isOpen(line.path));
   const indent = $derived(`${line.depth * 1.5}rem`);
 
-  function toggle(e: MouseEvent) {
-    e.stopPropagation();
+  /** A click does what Enter does. */
+  function click() {
     app.select(line.path);
-    app.toggleOpen(line);
-  }
-
-  function toggleDetails(e: MouseEvent) {
-    e.stopPropagation();
-    app.select(line.path);
-    void app.toggleDetails(line);
+    app.enter();
   }
 </script>
 
@@ -75,30 +69,23 @@
     aria-selected={selected}
     aria-expanded={hasMembers ? open : undefined}
     aria-level={line.depth + 1}
-    class="group/line flex min-h-10 cursor-default items-start gap-2 border-b border-line py-1.5 pr-3 select-none {selected
+    class="flex min-h-10 items-start gap-2 py-1.5 pr-3 select-none {details ? '' : 'border-b border-line'} {hasMembers ||
+    recording
+      ? 'cursor-pointer'
+      : 'cursor-default'} {selected
       ? focused
         ? 'bg-accent/12 ring-1 ring-accent/45 ring-inset'
         : 'bg-sunken'
-      : 'hover:bg-sunken/60'} {indirect ? 'text-faint italic' : ''}"
+      : 'hover:bg-sunken/60'}"
     style:padding-left={indent}
-    onclick={() => app.select(line.path)}
-    ondblclick={() => {
-      app.select(line.path);
-      app.enter();
-    }}
+    onclick={click}
   >
-    {#if hasMembers}
-      <button
-        class="flex size-6 shrink-0 items-center justify-center rounded text-faint hover:bg-line hover:text-ink"
-        tabindex="-1"
-        aria-label={open ? "Close" : "Open"}
-        onclick={toggle}
-        ><Icon name="chevron" class="size-4 transition-transform duration-150 {open ? 'rotate-90' : ''}" /></button
-      >
-    {:else}
-      <span class="size-6 shrink-0"></span>
-    {/if}
-    <span class="flex h-6 shrink-0 items-center not-italic {indirect ? 'opacity-60' : ''}">
+    <span class="flex size-6 shrink-0 items-center justify-center text-faint">
+      {#if hasMembers}
+        <Icon name="chevron" class="size-4 transition-transform duration-150 {open ? 'rotate-90' : ''}" />
+      {/if}
+    </span>
+    <span class="flex h-6 shrink-0 items-center">
       <KindTag
         kind={header
           ? shown(header, line.heading ? knownOutside(line, app.pills) : knows)[0]!.step.keys[0]!.type
@@ -141,21 +128,18 @@
     </div>
 
     {#if recording}
-      <button
-        class="shrink-0 rounded px-1.5 text-sm leading-6 text-muted not-italic hover:bg-line hover:text-ink {details || selected
-          ? ''
-          : 'invisible group-hover/line:visible'}"
-        tabindex="-1"
-        title="Tracks, albums and side performers"
-        onclick={toggleDetails}>{details ? "hide details" : "details"}</button
-      >
       <span class="w-16 shrink-0 text-right font-mono text-[13px] leading-6 text-faint tabular-nums"
         >{duration(recording.length_ms)}</span
+      >
+      <span
+        class="flex h-6 shrink-0 items-center {details ? 'text-accent' : 'text-faint/60'}"
+        title={details ? "Hide details" : "Details: tracks, albums, side performers"}
+        ><Icon name="info" class="size-4" /></span
       >
     {/if}
   </div>
   {#if details}
-    <div style:padding-left={indent}><Details detail={details} known={knows} /></div>
+    <div class="border-b border-line pr-3 pb-2" style:padding-left={indent}><Details detail={details} known={knows} /></div>
   {/if}
 {/if}
 
