@@ -1,14 +1,14 @@
 ---
-title: All performances of a given performer / composer combination
+title: All recordings of a given performer / composer combination
 tags: "#search"
 status: partial
-summary: Composer and performer together; flat list of their performances, sortable.
+summary: Composer and performer together; flat list of their recordings, sortable.
 missing: acceptance tests (its releases are not in the test instance); sorting
 ---
 
-I want to explore all owned Chopin recordings played by Martha Argerich. I expect to achieve that by selecting both _Frederic Chopin_ and _Martha Argerich_ in the usual way, and perhaps filtering explicitly for _works_ or _work performances_, not _albums_. With the releases listed below, it should list (as flat list, ordered by my criteria like alphabet, recording date, etc.)
+I want to explore all owned Chopin recordings played by Martha Argerich. I expect to achieve that by selecting both _Frederic Chopin_ and _Martha Argerich_ in the usual way, and perhaps filtering explicitly for _works_ or _work recordings_, not _albums_. With the releases listed below, it should list (as flat list, ordered by my criteria like alphabet, track date, etc.)
 - Scherzo op. 39 and Barcarole op. 60; tracks 1 and 6 of the _Debut recital_ album
-- the 3rd piano sonata (tracks 1–4) as one performance, and the other pieces on _Frederic Chopin_, including a complete performance of the three Mazurkas Op. 59
+- the 3rd piano sonata (tracks 1–4) as one recording, and the other pieces on _Frederic Chopin_, including a complete recording of the three Mazurkas Op. 59
 - the piano concerto from the third release.
 
 

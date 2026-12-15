@@ -5,7 +5,7 @@
 // line is the result's, headed by the groups.
 import { composers, count, entityPill, names, performers, pillKey, sidePerformers } from "./display.ts";
 import { isArtistKey } from "./types.ts";
-import type { AlbumRow, ArtistRef, Counts, Entity, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row } from "./types.ts";
+import type { AlbumRow, ArtistRef, Counts, Entity, Group, GroupKey, Node, RecordingRow, Pill, ResultNode, Results, Row } from "./types.ts";
 
 export type Item =
   /** The results that follow at this level do not have this key. */
@@ -49,7 +49,7 @@ export function headerAlbum(h: Header): AlbumRow | null {
   return a?.type === "album" ? a : null;
 }
 
-/** Kind and id of a line's entity, e.g. `performance:…`; for a header its
+/** Kind and id of a line's entity, e.g. `recording:…`; for a header its
  * album, else its first key; null for dividers. Details are fetched by it. */
 export function lineEntity(l: Line): string | null {
   switch (l.item.type) {
@@ -168,14 +168,14 @@ export class Known {
     return y !== null && this.#years.includes(y) ? null : y;
   }
 
-  /** What a performance row shows. */
-  credits(p: PerformanceRow): Credits {
+  /** What a recording row shows. */
+  credits(p: RecordingRow): Credits {
     const c = composers(p);
     const m = performers(p);
     const all = [...c, ...m];
     const side = sidePerformers(p);
     return {
-      // Under its work, the performers say which performance it is, even if
+      // Under its work, the performers say which recording it is, even if
       // they are known and the row names nothing.
       title: !this.#work || m.length === 0,
       composers: this.left(c, all),
@@ -186,7 +186,7 @@ export class Known {
   }
 }
 
-/** What a performance row shows: the work's title and composers (`title`),
+/** What a recording row shows: the work's title and composers (`title`),
  * main performers, the number of side performers, the year. */
 export interface Credits {
   title: boolean;
@@ -267,9 +267,9 @@ export function rowKey(row: Row): string {
   return `${row.type}:${row.id}`;
 }
 
-/** What is counted: group keys, album rows or performances. Clients show
+/** What is counted: group keys, album rows or recordings. Clients show
  * it as a word or an icon. */
-export type Counted = GroupKey | "ungrouped album" | "performance";
+export type Counted = GroupKey | "ungrouped album" | "recording";
 
 /** A number of things, `of` a total if only some match. */
 export interface Count {
@@ -278,7 +278,7 @@ export interface Count {
   what: Counted;
 }
 
-/** "3 performances", "2 of 5 performances". */
+/** "3 recordings", "2 of 5 recordings". */
 export function countText(c: Count): string {
   return c.of === undefined ? count(c.n, c.what) : `${c.n} of ${count(c.of, c.what)}`;
 }
@@ -286,21 +286,21 @@ export function countText(c: Count): string {
 
 /** The text of a divider. Pills are no performer keys, hence "other". */
 export function dividerText(key: GroupKey, pills: Pill[]): string {
-  // Every performance is on some album, but that may be hidden.
+  // Every recording is on some album, but that may be hidden.
   if (key === "album") return "not on a matching album";
   const other = key === "performer" && pills.some((p) => p.kind === "artist");
   return `no ${other ? "other " : ""}${key}`;
 }
 
 
-/** What a header counts: its performances, for an album only if not all of
+/** What a header counts: its recordings, for an album only if not all of
  * them match; null for complete albums. */
 export function headerCount(h: Header): Count | null {
   const g = h.steps.find((g) => g.keys[0]!.type === "album") ?? contents(h);
   const key = g.keys[0]!;
-  if (key.type !== "album") return { n: g.matches, what: "performance" };
-  if (g.matches === 0 || g.matches >= key.performances) return null;
-  return { n: g.matches, of: key.performances, what: "performance" };
+  if (key.type !== "album") return { n: g.matches, what: "recording" };
+  if (g.matches === 0 || g.matches >= key.recordings) return null;
+  return { n: g.matches, of: key.recordings, what: "recording" };
 }
 
 /** The lines of the tree, as grouped by `keys` (those of the query), with the
@@ -371,7 +371,7 @@ function level(
  * is something to say. */
 function lone(nodes: Node[], pills: Pill[], within: Entity[]): ResultNode | null {
   const only = nodes.length === 1 ? nodes[0]! : null;
-  if (only?.type !== "result" || only.row.type !== "performance" || only.via.length > 0) return null;
+  if (only?.type !== "result" || only.row.type !== "recording" || only.via.length > 0) return null;
   return saysNothing(new Known(pills, within).credits(only.row)) ? only : null;
 }
 
@@ -386,13 +386,13 @@ function stepId(g: Group): string {
   return `${g.by}=${g.keys.map((k) => pillKey(entityPill(k))).join("+")}`;
 }
 
-/** Top-level groups, then album results and performances:
- * 3 albums, 6 performances. */
+/** Top-level groups, then album results and recordings:
+ * 3 albums, 6 recordings. */
 export function summary(c: Counts, keys: GroupKey[]): Count[] {
   const parts: Count[] = [];
   const key = keys[0];
   if (key !== undefined) parts.push({ n: c.groups, what: key });
   if (c.albums > 0) parts.push({ n: c.albums, what: keys.length === 0 ? "album" : "ungrouped album" });
-  if (c.performances > 0 || parts.length === 0) parts.push({ n: c.performances, what: "performance" });
+  if (c.recordings > 0 || parts.length === 0) parts.push({ n: c.recordings, what: "recording" });
   return parts;
 }

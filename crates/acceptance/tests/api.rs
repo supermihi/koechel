@@ -27,7 +27,7 @@ fn entity_summary_equals_its_result_row() {
     let c = client();
     for row in c.results(&Query::default()).unwrap().rows() {
         match row {
-            Row::Performance(p) => assert_eq!(&c.performance(&p.id).unwrap().summary, p),
+            Row::Recording(p) => assert_eq!(&c.recording(&p.id).unwrap().summary, p),
             Row::Album(a) => assert_eq!(&c.album(&a.id).unwrap().summary, a),
         }
     }
@@ -38,9 +38,9 @@ fn unknown_entity_is_404_and_kinds_do_not_mix() {
     let c = client();
     let results = c.results(&Query::default()).unwrap();
     let album_id = results.rows().into_iter().find(|r| matches!(r, Row::Album(_))).expect("an album row").id().to_string();
-    for result in [c.performance("no-such-id").map(|_| ()), c.performance(&album_id).map(|_| ())] {
+    for result in [c.recording("no-such-id").map(|_| ()), c.recording(&album_id).map(|_| ())] {
         match result {
-            Err(Error::Api { status: 404, message }) => assert!(message.contains("performance"), "{message}"),
+            Err(Error::Api { status: 404, message }) => assert!(message.contains("recording"), "{message}"),
             other => panic!("expected 404, got {other:?}"),
         }
     }

@@ -17,22 +17,22 @@ use koechel_api::{
 };
 use serde_json::Value;
 
-/// 8 tracks on one CD, on no other release of the extract.
+/// 8 MB tracks on one CD, on no other release of the extract.
 const KAISER: &str = "2fa3eb84-31c2-4253-86ad-902c78c09501";
 const KAISER_CDDB: &str = "7d118e08";
-/// 6 tracks each, with the same recordings: two editions of an album.
+/// 6 MB tracks each, with the same MB recordings: two editions of an album.
 const ARGERICH: [&str; 2] = ["01019eaf-8fcd-4379-909d-e680b7f06ec8", "139294f9-cf58-48d3-b4a1-dfe36fcc6dc4"];
-/// 2 tracks each, with the same recordings, on CDs with different disc IDs.
+/// 2 MB tracks each, with the same MB recordings, on CDs with different disc IDs.
 const SILENT: [&str; 2] = ["0c11614e-97bd-4bec-8710-2d8e6debffaa", "0c55004c-213b-4583-b90e-993081519393"];
-/// 7 tracks and 1 track on two CDs, each with a disc ID.
+/// 7 MB tracks and 1 MB track on two CDs, each with a disc ID.
 const LUDLOW: &str = "358523a3-8165-4988-a0d3-86a57cbcfd9a";
-/// A CD with 2 tracks and a DVD with 4.
+/// A CD with 2 MB tracks and a DVD with 4.
 const TEAR: &str = "f74c6da7-9238-464a-8ba8-26077026c31f";
 
 #[derive(Clone)]
-struct Track {
+struct MbTrack {
     id: String,
-    recording: String,
+    mb_recording: String,
     disc: i64,
     position: i64,
     length_ms: u64,
@@ -42,8 +42,8 @@ struct Track {
 #[derive(Clone, Default)]
 struct Tags {
     release: Option<String>,
-    track: Option<String>,
-    recording: Option<String>,
+    mb_track: Option<String>,
+    mb_recording: Option<String>,
     cddb: Option<String>,
     position: Option<i64>,
     disc: Option<i64>,
@@ -75,15 +75,15 @@ impl Setup {
         self.dir.join("music").join(p).to_str().unwrap().trim_end_matches('/').to_string()
     }
 
-    /// The audio tracks of a release.
-    fn tracks(&self, release: &str) -> Vec<Track> {
+    /// The audio MB tracks of a release.
+    fn mb_tracks(&self, release: &str) -> Vec<MbTrack> {
         let mut details = self.extract["details"].as_object().unwrap().iter();
         let (id, details) = details.find(|(_, d)| d["mbid"] == release).unwrap();
         let of = |t: &Value| {
-            let names = &details["tracks"][t["id"].to_string()];
-            Track {
+            let names = &details["mb_tracks"][t["id"].to_string()];
+            MbTrack {
                 id: names[0].as_str().unwrap().into(),
-                recording: names[1].as_str().unwrap().into(),
+                mb_recording: names[1].as_str().unwrap().into(),
                 disc: t["disc"].as_i64().unwrap(),
                 position: t["position"].as_i64().unwrap(),
                 length_ms: t["length_ms"].as_u64().unwrap_or(1000),
@@ -96,8 +96,8 @@ impl Setup {
         let mut comments = vec![];
         let mut add = |key: &str, value: Option<String>| comments.extend(value.map(|v| format!("{key}={v}")));
         add("MUSICBRAINZ_ALBUMID", tags.release.clone());
-        add("MUSICBRAINZ_RELEASETRACKID", tags.track.clone());
-        add("MUSICBRAINZ_TRACKID", tags.recording.clone());
+        add("MUSICBRAINZ_RELEASETRACKID", tags.mb_track.clone());
+        add("MUSICBRAINZ_TRACKID", tags.mb_recording.clone());
         add("CDDB", tags.cddb.clone());
         add("TRACKNUMBER", tags.position.map(|p| p.to_string()));
         add("DISCNUMBER", tags.disc.map(|p| p.to_string()));
@@ -106,9 +106,9 @@ impl Setup {
         fs::write(to, flac(&comments, tags.duration_ms)).unwrap();
     }
 
-    /// Put all tracks of a release into `dir`, tagged by `tags`.
-    fn put_release(&self, release: &str, dir: &str, tags: impl Fn(usize, &Track) -> Tags) {
-        for (i, t) in self.tracks(release).iter().enumerate() {
+    /// Put all MB tracks of a release into `dir`, tagged by `tags`.
+    fn put_release(&self, release: &str, dir: &str, tags: impl Fn(usize, &MbTrack) -> Tags) {
+        for (i, t) in self.mb_tracks(release).iter().enumerate() {
             self.put(&format!("{dir}/{}-{}.flac", t.disc, t.position), &tags(i, t));
         }
     }
@@ -193,11 +193,11 @@ fn flac(comments: &[String], duration_ms: u64) -> Vec<u8> {
     out
 }
 
-fn by_recording(t: &Track) -> Tags {
-    Tags { recording: Some(t.recording.clone()), ..Tags::default() }
+fn by_mb_recording(t: &MbTrack) -> Tags {
+    Tags { mb_recording: Some(t.mb_recording.clone()), ..Tags::default() }
 }
 
-fn by_disc(t: &Track, cddb: &str) -> Tags {
+fn by_disc(t: &MbTrack, cddb: &str) -> Tags {
     Tags {
         cddb: Some(cddb.into()),
         position: Some(t.position),
@@ -210,23 +210,23 @@ fn by_disc(t: &Track, cddb: &str) -> Tags {
 #[test]
 fn ingest_file_tier_a_maps_by_track_id() {
     let s = Setup::new("a");
-    // The release ID decides, although the recordings fit another edition.
+    // The release ID decides, although the MB recordings fit another edition.
     s.put_release(ARGERICH[1], "x", |_, t| Tags {
         release: Some(ARGERICH[1].into()),
-        track: Some(t.id.clone()),
-        recording: Some(t.recording.clone()),
+        mb_track: Some(t.id.clone()),
+        mb_recording: Some(t.mb_recording.clone()),
         ..Tags::default()
     });
     let found = s.matched();
     assert_eq!(found.len(), 1);
     assert_eq!((found[0].0, &found[0].1[0][..]), (Tier::A, ARGERICH[1]));
     let c = s.only();
-    let tracks = s.tracks(ARGERICH[1]);
-    assert_eq!(c.editions[0].tracks.len(), tracks.len());
-    for (found, t) in c.editions[0].tracks.iter().zip(tracks) {
-        assert_eq!((&found.track_id, &found.recording_id), (&t.id, &t.recording));
+    let mb_tracks = s.mb_tracks(ARGERICH[1]);
+    assert_eq!(c.editions[0].mb_tracks.len(), mb_tracks.len());
+    for (found, t) in c.editions[0].mb_tracks.iter().zip(mb_tracks) {
+        assert_eq!((&found.mb_track_id, &found.mb_recording_id), (&t.id, &t.mb_recording));
         assert_eq!(found.file, s.path(&format!("x/{}-{}.flac", t.disc, t.position)));
-        assert_eq!((found.evidence, found.conflict), (Evidence::Track, false));
+        assert_eq!((found.evidence, found.conflict), (Evidence::MbTrack, false));
     }
     // The other edition is offered, with weaker evidence.
     assert_eq!((&c.editions[1].release_id[..], c.editions[1].tier), (ARGERICH[0], Tier::C));
@@ -237,9 +237,9 @@ fn ingest_file_tier_b_confirms_a_disc_by_duration() {
     let s = Setup::new("b");
     s.put_release(KAISER, "x", |_, t| Tags { duration_ms: t.length_ms + 2500, ..by_disc(t, KAISER_CDDB) });
     assert_eq!(s.matched(), [(Tier::B, vec![KAISER.to_string()])]);
-    assert!(s.only().editions[0].tracks.iter().all(|t| t.evidence == Evidence::Duration && !t.conflict));
+    assert!(s.only().editions[0].mb_tracks.iter().all(|t| t.evidence == Evidence::Duration && !t.conflict));
     // Too far off.
-    let t = &s.tracks(KAISER)[0];
+    let t = &s.mb_tracks(KAISER)[0];
     s.put("x/1-1.flac", &Tags { duration_ms: t.length_ms + 4000, ..by_disc(t, KAISER_CDDB) });
     assert_eq!(s.matched(), []);
 }
@@ -247,17 +247,17 @@ fn ingest_file_tier_b_confirms_a_disc_by_duration() {
 #[test]
 fn ingest_file_tier_b_shows_conflicting_recordings() {
     let s = Setup::new("b-conflict");
-    let other = s.tracks(LUDLOW)[0].recording.clone();
+    let other = s.mb_tracks(LUDLOW)[0].mb_recording.clone();
     s.put_release(KAISER, "x", |i, t| Tags {
-        recording: Some(if i == 0 { other.clone() } else { t.recording.clone() }),
+        mb_recording: Some(if i == 0 { other.clone() } else { t.mb_recording.clone() }),
         ..by_disc(t, KAISER_CDDB)
     });
     assert_eq!(s.matched(), [(Tier::B, vec![KAISER.to_string()])]);
     let c = s.only();
     assert_eq!(c.summary.conflicts, 1);
-    let first = &c.editions[0].tracks[0];
+    let first = &c.editions[0].mb_tracks[0];
     assert_eq!((first.evidence, first.conflict), (Evidence::Duration, true));
-    assert_eq!(c.editions[0].tracks[1].evidence, Evidence::Recording);
+    assert_eq!(c.editions[0].mb_tracks[1].evidence, Evidence::MbRecording);
 }
 
 #[test]
@@ -265,15 +265,15 @@ fn ingest_file_tier_b_needs_every_disc() {
     let s = Setup::new("b-discs");
     let cddb = |disc: i64| {
         let discs = s.extract["data"]["discs"].as_object().unwrap();
-        let tracks = s.tracks(LUDLOW).iter().filter(|t| t.disc == disc).count();
-        discs.iter().find(|(d, m)| d.len() == 8 && m[0][1] == tracks && s.tracks_of_medium(&m[0][0]) == LUDLOW).unwrap().0.clone()
+        let mb_tracks = s.mb_tracks(LUDLOW).iter().filter(|t| t.disc == disc).count();
+        discs.iter().find(|(d, m)| d.len() == 8 && m[0][1] == mb_tracks && s.tracks_of_medium(&m[0][0]) == LUDLOW).unwrap().0.clone()
     };
     let cddbs: BTreeMap<i64, String> = [1, 2].map(|d| (d, cddb(d))).into();
-    for t in s.tracks(LUDLOW).iter().filter(|t| t.disc == 1) {
+    for t in s.mb_tracks(LUDLOW).iter().filter(|t| t.disc == 1) {
         s.put(&format!("cd1/{}.flac", t.position), &by_disc(t, &cddbs[&1]));
     }
     assert_eq!(s.matched(), []);
-    for t in s.tracks(LUDLOW).iter().filter(|t| t.disc == 2) {
+    for t in s.mb_tracks(LUDLOW).iter().filter(|t| t.disc == 2) {
         s.put(&format!("elsewhere/{}.flac", t.position), &by_disc(t, &cddbs[&2]));
     }
     assert_eq!(s.matched(), [(Tier::B, vec![LUDLOW.to_string()])]);
@@ -292,15 +292,15 @@ impl Setup {
 #[test]
 fn ingest_file_tier_c_joins_directories_but_not_small_releases() {
     let s = Setup::new("c");
-    s.put_release(KAISER, "x", |_, t| by_recording(t));
+    s.put_release(KAISER, "x", |_, t| by_mb_recording(t));
     fs::create_dir_all(s.dir.join("music/y")).unwrap();
     fs::rename(s.dir.join("music/x/1-1.flac"), s.dir.join("music/y/1-1.flac")).unwrap();
     assert_eq!(s.matched(), [(Tier::C, vec![KAISER.to_string()])]);
     assert_eq!(s.only().summary.directories, 2);
 
-    // Two tracks in a directory of other things are no evidence ...
-    for t in s.tracks(TEAR) {
-        s.put(&format!("z/{}.flac", t.position), &by_recording(&t));
+    // Two MB tracks in a directory of other things are no evidence ...
+    for t in s.mb_tracks(TEAR) {
+        s.put(&format!("z/{}.flac", t.position), &by_mb_recording(&t));
     }
     s.put("z/other.flac", &Tags::default());
     assert_eq!(s.matched().len(), 1);
@@ -314,7 +314,7 @@ fn ingest_file_incomplete_releases_are_no_candidates() {
     let s = Setup::new("incomplete");
     s.put_release(KAISER, "x", |_, t| Tags {
         release: Some(KAISER.into()),
-        recording: Some(t.recording.clone()),
+        mb_recording: Some(t.mb_recording.clone()),
         ..by_disc(t, KAISER_CDDB)
     });
     fs::remove_file(s.dir.join("music/x/1-3.flac")).unwrap();
@@ -324,8 +324,8 @@ fn ingest_file_incomplete_releases_are_no_candidates() {
 #[test]
 fn ingest_file_several_equal_editions_are_tier_d() {
     let s = Setup::new("d");
-    s.put_release(ARGERICH[0], "x", |_, t| by_recording(t));
-    s.put_release(SILENT[0], "y", |_, t| by_recording(t));
+    s.put_release(ARGERICH[0], "x", |_, t| by_mb_recording(t));
+    s.put_release(SILENT[0], "y", |_, t| by_mb_recording(t));
     let found = s.matched();
     assert_eq!(found.len(), 2);
     for (tier, mut releases) in found {
@@ -342,15 +342,15 @@ fn ingest_file_several_equal_editions_are_tier_d() {
 #[test]
 fn ingest_file_resolves_merged_and_counts_unknown_ids() {
     let s = Setup::new("merged");
-    let ids = s.extract["data"]["recording_ids"].as_object().unwrap();
+    let ids = s.extract["data"]["mb_recording_ids"].as_object().unwrap();
     let merged = std::cell::Cell::new(0);
     s.put_release(KAISER, "x", |_, t| {
-        let old = ids.iter().find(|(gid, id)| **gid != t.recording && **id == ids[&t.recording]);
+        let old = ids.iter().find(|(gid, id)| **gid != t.mb_recording && **id == ids[&t.mb_recording]);
         merged.set(merged.get() + usize::from(old.is_some()));
-        Tags { recording: Some(old.map_or(&t.recording, |(g, _)| g).to_uppercase()), ..Tags::default() }
+        Tags { mb_recording: Some(old.map_or(&t.mb_recording, |(g, _)| g).to_uppercase()), ..Tags::default() }
     });
     assert!(merged.get() > 0);
-    s.put("y/unknown.flac", &Tags { recording: Some("00000000-0000-4000-8000-000000000000".into()), ..Tags::default() });
+    s.put("y/unknown.flac", &Tags { mb_recording: Some("00000000-0000-4000-8000-000000000000".into()), ..Tags::default() });
     assert_eq!(s.matched(), [(Tier::C, vec![KAISER.to_string()])]);
     let status = s.client.match_status().unwrap();
     assert_eq!((status.unknown_ids, status.files, status.matched_files, status.candidates), (1, 9, 8, 1));
@@ -359,8 +359,8 @@ fn ingest_file_resolves_merged_and_counts_unknown_ids() {
 #[test]
 fn ingest_park_hides_candidates() {
     let mut s = Setup::new("park");
-    s.put_release(KAISER, "x", |_, t| by_recording(t));
-    s.put_release(LUDLOW, "y", |_, t| by_recording(t));
+    s.put_release(KAISER, "x", |_, t| by_mb_recording(t));
+    s.put_release(LUDLOW, "y", |_, t| by_mb_recording(t));
     assert_eq!(s.matched().len(), 2);
     let id = s.client.candidates(&[], Some(&s.path("x"))).unwrap().candidates[0].id;
     let one = vec![s.path("x/1-1.flac")];
@@ -386,8 +386,8 @@ fn ingest_park_hides_candidates() {
 #[test]
 fn ingest_file_candidates_follow_the_inventory() {
     let s = Setup::new("outdated");
-    s.put_release(KAISER, "x", |_, t| by_recording(t));
-    s.put_release(LUDLOW, "y", |_, t| by_recording(t));
+    s.put_release(KAISER, "x", |_, t| by_mb_recording(t));
+    s.put_release(LUDLOW, "y", |_, t| by_mb_recording(t));
     s.matched();
     fs::remove_file(s.dir.join("music/x/1-1.flac")).unwrap();
     s.scan();

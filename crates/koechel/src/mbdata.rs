@@ -20,8 +20,8 @@ pub enum Source {
 #[derive(Debug, Default)]
 pub struct Ids {
     pub releases: BTreeSet<String>,
-    pub tracks: BTreeSet<String>,
-    pub recordings: BTreeSet<String>,
+    pub mb_tracks: BTreeSet<String>,
+    pub mb_recordings: BTreeSet<String>,
     pub discs: BTreeSet<String>,
 }
 
@@ -31,21 +31,21 @@ pub struct Ids {
 pub struct Data {
     /// MBID → ID, also for merged MBIDs. Unknown MBIDs are missing.
     pub release_ids: BTreeMap<String, i32>,
-    pub track_ids: BTreeMap<String, i32>,
-    pub recording_ids: BTreeMap<String, i32>,
-    /// Disc ID (CDDB or MB) → medium and track count of the disc.
+    pub mb_track_ids: BTreeMap<String, i32>,
+    pub mb_recording_ids: BTreeMap<String, i32>,
+    /// Disc ID (CDDB or MB) → medium and MB track count of the disc.
     pub discs: BTreeMap<String, Vec<(i32, i32)>>,
-    pub releases: BTreeMap<i32, Vec<Track>>,
+    pub releases: BTreeMap<i32, Vec<MbTrack>>,
 }
 
-/// An audio track: data tracks and video media are left out.
+/// An audio MB track: data MB tracks and video media are left out.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-pub struct Track {
+pub struct MbTrack {
     pub id: i32,
     pub medium: i32,
     pub disc: i32,
     pub position: i32,
-    pub recording: i32,
+    pub mb_recording: i32,
     pub length_ms: Option<i32>,
 }
 
@@ -60,8 +60,8 @@ pub struct Details {
     pub country: Option<String>,
     pub format: Option<String>,
     pub catalog_number: Option<String>,
-    /// Track ID → MBIDs of the track and the recording, title.
-    pub tracks: BTreeMap<i32, (String, String, String)>,
+    /// MB track ID → MBIDs of the MB track and the MB recording, title.
+    pub mb_tracks: BTreeMap<i32, (String, String, String)>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -116,8 +116,8 @@ fn load_ids(c: &mut Client, table: &str, mbids: &BTreeSet<String>) -> Result<BTr
 fn load(c: &mut Client, ids: &Ids, only: Option<&BTreeSet<i32>>) -> Result<Data> {
     let mut data = Data {
         release_ids: load_ids(c, "release", &ids.releases)?,
-        track_ids: load_ids(c, "track", &ids.tracks)?,
-        recording_ids: load_ids(c, "recording", &ids.recordings)?,
+        mb_track_ids: load_ids(c, "track", &ids.mb_tracks)?,
+        mb_recording_ids: load_ids(c, "recording", &ids.mb_recordings)?,
         ..Data::default()
     };
     let discs: Vec<&String> = ids.discs.iter().collect();
@@ -135,11 +135,11 @@ fn load(c: &mut Client, ids: &Ids, only: Option<&BTreeSet<i32>>) -> Result<Data>
             releases.insert(release);
         }
     }
-    let recordings: Vec<i32> = data.recording_ids.values().copied().collect();
-    let tracks: Vec<i32> = data.track_ids.values().copied().collect();
+    let mb_recordings: Vec<i32> = data.mb_recording_ids.values().copied().collect();
+    let mb_tracks: Vec<i32> = data.mb_track_ids.values().copied().collect();
     let sql = "SELECT DISTINCT m.release FROM musicbrainz.track t JOIN musicbrainz.medium m ON m.id = t.medium
          WHERE t.recording = ANY($1) OR t.id = ANY($2)";
-    releases.extend(c.query(sql, &[&recordings, &tracks])?.iter().map(|r| r.get::<_, i32>(0)));
+    releases.extend(c.query(sql, &[&mb_recordings, &mb_tracks])?.iter().map(|r| r.get::<_, i32>(0)));
     if let Some(o) = only {
         releases.retain(|r| o.contains(r));
     }
@@ -154,12 +154,12 @@ fn load(c: &mut Client, ids: &Ids, only: Option<&BTreeSet<i32>>) -> Result<Data>
              OR coalesce(f.name, '') !~* '(dvd|blu-ray|vhs|vhd|vcd|laserdisc|betamax|betacam|ced$|umd)')
          ORDER BY m.release, m.position, t.position";
     for r in c.query(sql, &[&wanted])? {
-        data.releases.entry(r.get(0)).or_default().push(Track {
+        data.releases.entry(r.get(0)).or_default().push(MbTrack {
             id: r.get(1),
             medium: r.get(2),
             disc: r.get(3),
             position: r.get(4),
-            recording: r.get(5),
+            mb_recording: r.get(5),
             length_ms: r.get(6),
         });
     }
@@ -197,7 +197,7 @@ fn load_details(c: &mut Client, releases: &BTreeSet<i32>) -> Result<BTreeMap<i32
                 country: r.get(6),
                 format: r.get(7),
                 catalog_number: r.get(8),
-                tracks: BTreeMap::new(),
+                mb_tracks: BTreeMap::new(),
             };
             (r.get(0), d)
         })
@@ -207,7 +207,7 @@ fn load_details(c: &mut Client, releases: &BTreeSet<i32>) -> Result<BTreeMap<i32
          JOIN musicbrainz.recording rec ON rec.id = t.recording WHERE m.release = ANY($1)";
     for r in c.query(sql, &[&wanted])? {
         if let Some(d) = all.get_mut(&r.get(0)) {
-            d.tracks.insert(r.get(1), (r.get(2), r.get(3), r.get(4)));
+            d.mb_tracks.insert(r.get(1), (r.get(2), r.get(3), r.get(4)));
         }
     }
     Ok(all)
@@ -227,8 +227,8 @@ pub fn record(url: &str, mbids: &BTreeSet<String>, to: &Path) -> Result<()> {
     let of = "FROM musicbrainz.track t JOIN musicbrainz.medium m ON m.id = t.medium";
     let ids = Ids {
         releases: mbids.clone(),
-        tracks: texts(&format!("SELECT t.gid::text {of} WHERE m.release = ANY($1)"))?,
-        recordings: texts(&format!(
+        mb_tracks: texts(&format!("SELECT t.gid::text {of} WHERE m.release = ANY($1)"))?,
+        mb_recordings: texts(&format!(
             "SELECT r.gid::text {of} JOIN musicbrainz.recording r ON r.id = t.recording WHERE m.release = ANY($1)
              UNION SELECT r.gid::text {of} JOIN musicbrainz.recording_gid_redirect r ON r.new_id = t.recording
              WHERE m.release = ANY($1)"

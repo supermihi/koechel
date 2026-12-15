@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 use koechel_api::client::Client;
-use koechel_api::{Entity, Group, GroupKey, Node, PerformanceRow, Pill, Query, Role, Row, Suggestion};
+use koechel_api::{Entity, Group, GroupKey, Node, RecordingRow, Pill, Query, Role, Row, Suggestion};
 
 const RACHMANINOV: &str = "44b16e44-da77-4580-b851-0d765904573e";
 const RACH_PC3: &str = "21b5596b-5b70-320c-bf3f-c7285f770783";
@@ -86,12 +86,12 @@ fn sorted(mut v: Vec<String>) -> Vec<String> {
     v
 }
 
-/// The performances among the direct or indirect results of `q`.
-fn performances(q: &Query, direct: bool) -> Vec<PerformanceRow> {
+/// The recordings among the direct or indirect results of `q`.
+fn recordings(q: &Query, direct: bool) -> Vec<RecordingRow> {
     results(q)
         .into_iter()
         .filter_map(|(r, d)| match r {
-            Row::Performance(p) if d == direct => Some(p),
+            Row::Recording(p) if d == direct => Some(p),
             _ => None,
         })
         .collect()
@@ -103,7 +103,7 @@ fn albums(q: &Query) -> Vec<String> {
         .into_iter()
         .filter_map(|(r, _)| match r {
             Row::Album(a) => Some(a.title),
-            Row::Performance(_) => None,
+            Row::Recording(_) => None,
         })
         .collect()
 }
@@ -135,14 +135,14 @@ fn wp_all_work_suggestions_name_their_composer() {
 }
 
 #[test]
-fn wp_all_rach3_has_the_two_owned_performances() {
-    let rows = performances(&query(&[artist(RACHMANINOV), work(RACH_PC3)]), true);
-    assert_eq!(rows.len(), 2, "one row per performance: {rows:#?}");
+fn wp_all_rach3_has_the_two_owned_recordings() {
+    let rows = recordings(&query(&[artist(RACHMANINOV), work(RACH_PC3)]), true);
+    assert_eq!(rows.len(), 2, "one row per recording: {rows:#?}");
 
     let find = |name: &str| {
         rows.iter()
             .find(|r| r.performers().iter().any(|p| p.name.contains(name)))
-            .unwrap_or_else(|| panic!("no performance with {name}: {rows:#?}"))
+            .unwrap_or_else(|| panic!("no recording with {name}: {rows:#?}"))
     };
     let argerich = find("Argerich");
     assert_eq!(argerich.year, Some(1982));
@@ -160,18 +160,18 @@ fn wp_all_rach3_has_the_two_owned_performances() {
 #[test]
 fn wp_all_expanding_argerich_shows_three_movements_on_two_albums() {
     let e = client();
-    let rows = performances(&query(&[artist(RACHMANINOV), work(RACH_PC3)]), true);
+    let rows = recordings(&query(&[artist(RACHMANINOV), work(RACH_PC3)]), true);
     let argerich = rows
         .iter()
         .find(|r| r.performers().iter().any(|p| p.name.contains("Argerich")))
         .expect("Argerich row");
-    let x = e.performance(&argerich.id).unwrap();
-    assert_eq!(x.recordings.len(), 3, "each movement recording once, however many copies: {x:#?}");
+    let x = e.recording(&argerich.id).unwrap();
+    assert_eq!(x.tracks.len(), 3, "each movement track once, however many copies: {x:#?}");
     assert_eq!(x.owned_on.len(), 2, "the two albums: {x:#?}");
     for c in &x.owned_on {
-        assert_eq!(c.tracks.len(), 3, "track positions on {}: {x:#?}", c.album.title);
+        assert_eq!(c.positions.len(), 3, "track positions on {}: {x:#?}", c.album.title);
     }
-    for t in &x.recordings {
+    for t in &x.tracks {
         assert!(
             !t.title.to_lowercase().contains("op. 30"),
             "movement titles do not repeat the concerto's name: {x:#?}"
@@ -181,43 +181,43 @@ fn wp_all_expanding_argerich_shows_three_movements_on_two_albums() {
 
 // --- WP-ALL-FREE ------------------------------------------------------------
 
-/// Rachmaninov performances that are direct results.
-fn rach_performances(text: Option<&str>, pills: &[Pill]) -> Vec<String> {
+/// Rachmaninov recordings that are direct results.
+fn rach_recordings(text: Option<&str>, pills: &[Pill]) -> Vec<String> {
     let mut all = vec![artist(RACHMANINOV)];
     all.extend_from_slice(pills);
     let q = Query { text: text.map(String::from), ..query(&all) };
-    sorted(performances(&q, true).into_iter().map(|p| p.id).collect())
+    sorted(recordings(&q, true).into_iter().map(|p| p.id).collect())
 }
 
 #[test]
 fn wp_all_free_concerto_finds_his_concertos_album_titles_only_indirectly() {
-    let concerto = rach_performances(Some("concerto"), &[]);
-    let pc2_pc3 = sorted([rach_performances(None, &[work(RACH_PC2)]), rach_performances(None, &[work(RACH_PC3)])].concat());
+    let concerto = rach_recordings(Some("concerto"), &[]);
+    let pc2_pc3 = sorted([rach_recordings(None, &[work(RACH_PC2)]), rach_recordings(None, &[work(RACH_PC3)])].concat());
     assert!(!pc2_pc3.is_empty());
-    assert_eq!(concerto, pc2_pc3, "the PC2 and PC3 performances, nothing else");
+    assert_eq!(concerto, pc2_pc3, "the PC2 and PC3 recordings, nothing else");
     for preludes in [RACH_PRELUDES_OP23, RACH_PRELUDES_OP32] {
-        let preludes = rach_performances(None, &[work(preludes)]);
+        let preludes = rach_recordings(None, &[work(preludes)]);
         assert!(!preludes.is_empty(), "the Richter preludes are owned");
         assert!(
             preludes.iter().all(|p| !concerto.contains(p)),
-            "performances matching by an album title are indirect (\"Piano Concerto no. 2 / 6 Préludes\")"
+            "recordings matching by an album title are indirect (\"Piano Concerto no. 2 / 6 Préludes\")"
         );
     }
 }
 
 #[test]
-fn wp_all_free_concerto_3_is_the_two_rach3_performances() {
-    let free = rach_performances(Some("concerto 3"), &[]);
+fn wp_all_free_concerto_3_is_the_two_rach3_recordings() {
+    let free = rach_recordings(Some("concerto 3"), &[]);
     assert_eq!(free.len(), 2);
-    assert_eq!(free, rach_performances(None, &[work(RACH_PC3)]), "the rows of WP-ALL step 7");
+    assert_eq!(free, rach_recordings(None, &[work(RACH_PC3)]), "the rows of WP-ALL step 7");
 }
 
 #[test]
 fn wp_all_free_digit_words_match_whole_words_only() {
     // "3" is not in "Op. 30", nor in PC2's "op. 18"; "30" is.
-    assert_eq!(rach_performances(Some("3"), &[]), rach_performances(None, &[work(RACH_PC3)]));
-    assert_eq!(rach_performances(Some("30"), &[]), rach_performances(None, &[work(RACH_PC3)]));
-    assert!(rach_performances(Some("0"), &[]).is_empty());
+    assert_eq!(rach_recordings(Some("3"), &[]), rach_recordings(None, &[work(RACH_PC3)]));
+    assert_eq!(rach_recordings(Some("30"), &[]), rach_recordings(None, &[work(RACH_PC3)]));
+    assert!(rach_recordings(Some("0"), &[]).is_empty());
 }
 
 #[test]
@@ -230,14 +230,14 @@ fn wp_all_free_concerto_3_suggests_pc3_for_both_words() {
 
 #[test]
 fn wp_all_free_names_of_parts_do_not_match() {
-    assert!(rach_performances(Some("concerto finale"), &[]).is_empty(), "movement III is titled \"Finale\"");
+    assert!(rach_recordings(Some("concerto finale"), &[]).is_empty(), "movement III is titled \"Finale\"");
 }
 
 // --- WP-ONE -------------------------------------------------------------------
 
-/// The Argerich Rach 3 performance (WP-ALL).
+/// The Argerich Rach 3 recording (WP-ALL).
 fn argerich_rach3() -> String {
-    let rows = performances(&query(&[artist(ARGERICH), work(RACH_PC3)]), true);
+    let rows = recordings(&query(&[artist(ARGERICH), work(RACH_PC3)]), true);
     assert_eq!(rows.len(), 1, "{rows:#?}");
     rows[0].id.clone()
 }
@@ -245,8 +245,8 @@ fn argerich_rach3() -> String {
 #[test]
 fn wp_one_each_word_matches_a_different_entity() {
     let q = typed(&Query::default(), "rach 3 arge");
-    let perfs: Vec<String> = performances(&q, true).into_iter().map(|p| p.id).collect();
-    assert_eq!(perfs, [argerich_rach3()], "only Argerich's Rach 3, not Gilels's, not her Prokofiev or Tchaikovsky");
+    let recs: Vec<String> = recordings(&q, true).into_iter().map(|p| p.id).collect();
+    assert_eq!(recs, [argerich_rach3()], "only Argerich's Rach 3, not Gilels's, not her Prokofiev or Tchaikovsky");
     assert!(ids(&q).iter().any(|id| id == PHILIPS_ALBUM), "the album crediting both with a \"3\" in its title");
 }
 
@@ -295,10 +295,10 @@ fn group<'a>(groups: &'a [Group], name: &str) -> &'a Group {
 fn an_album_stands_for_its_songs_unless_a_word_singles_one_out() {
     let q = typed(&Query::default(), "beatles");
     assert!(albums(&q).contains(&"Abbey Road".to_string()));
-    let songs: Vec<String> = performances(&q, true).into_iter().map(|p| p.work).collect();
+    let songs: Vec<String> = recordings(&q, true).into_iter().map(|p| p.work).collect();
     assert_eq!(songs, ["Across the Universe"], "only the song not on a matching album");
     let octopus = typed(&Query::default(), "beatles octopus");
-    assert!(performances(&octopus, true).iter().any(|p| p.work.contains("Octopus")));
+    assert!(recordings(&octopus, true).iter().any(|p| p.work.contains("Octopus")));
 }
 
 #[test]
@@ -317,14 +317,14 @@ fn alb_artist_grouped_by_album_direct_ones_first() {
     assert!(leaves(philips).iter().all(|r| r.row.id() != PHILIPS_ALBUM), "an album does not contain itself");
     let kaiser = group(&groups, "Klavier Kaiser");
     let Entity::Album(row) = &kaiser.keys[0] else { panic!("{kaiser:#?}") };
-    assert!(kaiser.indirect && kaiser.matches < row.performances, "{kaiser:#?}");
+    assert!(kaiser.indirect && kaiser.matches < row.recordings, "{kaiser:#?}");
     assert!(groups.iter().map(|g| g.indirect).is_sorted(), "{groups:#?}");
 }
 
 #[test]
-fn hiding_an_indirect_album_keeps_its_direct_performances() {
+fn hiding_an_indirect_album_keeps_its_direct_recordings() {
     let q = query(&[artist(ARGERICH)]);
-    let scherzo = |q: &Query| client().results(q).unwrap().rows().iter().any(|r| matches!(r, Row::Performance(p) if p.work.contains("Scherzo")));
+    let scherzo = |q: &Query| client().results(q).unwrap().rows().iter().any(|r| matches!(r, Row::Recording(p) if p.work.contains("Scherzo")));
     let hidden = Query { hide_indirect: true, grouping: vec![GroupKey::Album], ..q.clone() };
     assert!(grouped(&hidden, &[GroupKey::Album]).iter().all(|g| !g.indirect));
     assert!(scherzo(&hidden), "owned only on the box");
@@ -332,7 +332,7 @@ fn hiding_an_indirect_album_keeps_its_direct_performances() {
 }
 
 #[test]
-fn an_album_may_match_without_any_of_its_performances() {
+fn an_album_may_match_without_any_of_its_recordings() {
     let groups = grouped(&query(&[artist(RACHMANINOV), artist(TCHAIKOVSKY)]), &[GroupKey::Album]);
     let philips = group(&groups, "Rachmaninoff 3");
     assert!(!philips.indirect && philips.matches == 0 && philips.nodes.is_empty(), "{philips:#?}");
@@ -344,19 +344,19 @@ fn results_within_an_album_are_in_track_order() {
     let abbey = group(&groups, "Abbey Road");
     assert_eq!(abbey.by, GroupKey::Album);
     let rows = leaves(abbey);
-    let Row::Performance(first) = &rows[0].row else { panic!("{abbey:#?}") };
-    let Row::Performance(last) = &rows[rows.len() - 1].row else { panic!("{abbey:#?}") };
+    let Row::Recording(first) = &rows[0].row else { panic!("{abbey:#?}") };
+    let Row::Recording(last) = &rows[rows.len() - 1].row else { panic!("{abbey:#?}") };
     assert_eq!((first.work.as_str(), last.work.as_str()), ("Come Together", "Her Majesty"));
 }
 
 // --- GROUP-LEAN ----------------------------------------------------------------------
 
-/// The performances in a subtree.
-fn performance_ids(nodes: &[Node]) -> BTreeSet<String> {
+/// The recordings in a subtree.
+fn recording_ids(nodes: &[Node]) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for n in nodes {
         match n {
-            Node::Group(g) => out.extend(performance_ids(&g.nodes)),
+            Node::Group(g) => out.extend(recording_ids(&g.nodes)),
             Node::Result(r) => {
                 out.insert(r.row.id().to_string());
             }
@@ -365,13 +365,13 @@ fn performance_ids(nodes: &[Node]) -> BTreeSet<String> {
     out
 }
 
-/// Sibling artist groups never have the same performances, on any level.
+/// Sibling artist groups never have the same recordings, on any level.
 fn assert_merged(nodes: &[Node]) {
     let groups: Vec<&Group> = nodes.iter().filter_map(|n| if let Node::Group(g) = n { Some(g) } else { None }).collect();
     for (i, a) in groups.iter().enumerate() {
         assert!(a.by.is_artist() || a.keys.len() == 1, "only artists share a group: {a:#?}");
         for b in &groups[i + 1..] {
-            let same = a.by == b.by && a.by.is_artist() && performance_ids(&a.nodes) == performance_ids(&b.nodes);
+            let same = a.by == b.by && a.by.is_artist() && recording_ids(&a.nodes) == recording_ids(&b.nodes);
             assert!(!same, "{a:#?}\n{b:#?}");
         }
         assert_merged(&a.nodes);
@@ -379,7 +379,7 @@ fn assert_merged(nodes: &[Node]) {
 }
 
 #[test]
-fn group_lean_artists_with_the_same_performances_are_one_group() {
+fn group_lean_artists_with_the_same_recordings_are_one_group() {
     let groups = grouped(&typed(&Query::default(), "maxwell"), &[GroupKey::Composer]);
     assert_eq!(groups.len(), 1, "{groups:#?}");
     let keys: Vec<Pill> = groups[0].keys.iter().map(Entity::pill).collect();
@@ -417,7 +417,7 @@ fn results_count_what_they_hold() {
             });
             assert_eq!(r.counts.groups as usize, top.sum::<usize>(), "{q:?}");
             assert_eq!(r.counts.albums as usize, distinct(true), "{q:?}");
-            assert_eq!(r.counts.performances as usize, distinct(false), "{q:?}");
+            assert_eq!(r.counts.recordings as usize, distinct(false), "{q:?}");
             let shown = client().results(&Query { hide_indirect: false, ..q.clone() }).unwrap();
             assert_eq!(r.counts.indirect, shown.counts.indirect, "hiding does not change it: {q:?}");
         }
@@ -451,16 +451,16 @@ fn performers_do_not_include_pills_or_mere_composers() {
 }
 
 #[test]
-fn grouped_without_the_album_key_performances_stand_for_their_albums() {
+fn grouped_without_the_album_key_recordings_stand_for_their_albums() {
     let albums = |q: &Query, keys: &[GroupKey]| -> Vec<String> {
         let r = client().results(&Query { grouping: keys.to_vec(), ..q.clone() }).unwrap();
         r.rows().into_iter().filter(|r| matches!(r, Row::Album(_))).map(|r| r.id().to_string()).collect()
     };
     assert!(albums(&query(&[artist(ARGERICH)]), &[GroupKey::Composer]).is_empty());
     let both = query(&[artist(RACHMANINOV), artist(TCHAIKOVSKY)]);
-    assert_eq!(albums(&both, &[GroupKey::Composer]), [PHILIPS_ALBUM], "no performance matches both");
+    assert_eq!(albums(&both, &[GroupKey::Composer]), [PHILIPS_ALBUM], "no recording matches both");
     let abbey = typed(&Query::default(), "abbey road");
-    assert_eq!(albums(&abbey, &[GroupKey::Composer]).len(), 1, "its performances are only indirect");
+    assert_eq!(albums(&abbey, &[GroupKey::Composer]).len(), 1, "its recordings are only indirect");
 }
 
 #[test]
@@ -495,15 +495,15 @@ fn borrowing_results_name_the_album() {
 #[test]
 fn words_may_match_a_song_and_its_album() {
     let q = typed(&Query::default(), "octopus abbey");
-    let perfs = performances(&q, false);
-    assert!(perfs.len() == 1 && perfs[0].work.contains("Octopus"), "{perfs:#?}");
+    let recs = recordings(&q, false);
+    assert!(recs.len() == 1 && recs[0].work.contains("Octopus"), "{recs:#?}");
     assert!(albums(&q).is_empty(), "the album has no \"octopus\" of its own");
 }
 
-/// An album credit holds for some of its performances, not for each.
+/// An album credit holds for some of its recordings, not for each.
 #[test]
-fn album_credits_do_not_match_its_performances() {
-    assert!(performances(&query(&[artist(RACHMANINOV), artist(TCHAIKOVSKY)]), true).is_empty());
+fn album_credits_do_not_match_its_recordings() {
+    assert!(recordings(&query(&[artist(RACHMANINOV), artist(TCHAIKOVSKY)]), true).is_empty());
     let rows = results(&query(&[artist(RACHMANINOV), artist(TCHAIKOVSKY)]));
     assert!(rows.iter().any(|(r, _)| r.id() == PHILIPS_ALBUM), "but the album is a result: {rows:#?}");
 }
@@ -517,11 +517,11 @@ fn box_restrict_album_is_suggested_and_restricts() {
     let Entity::Album(row) = &kaiser.entity else { unreachable!() };
     let pill = kaiser.entity.pill();
     assert_eq!(albums(&query(std::slice::from_ref(&pill))), [row.title.clone()]);
-    assert!(performances(&query(std::slice::from_ref(&pill)), true).is_empty(), "the album stands for its contents");
+    assert!(recordings(&query(std::slice::from_ref(&pill)), true).is_empty(), "the album stands for its contents");
     let groups = grouped(&typed(&query(std::slice::from_ref(&pill)), "concerto"), &[GroupKey::Album]);
     assert_eq!(groups.iter().map(|g| g.keys[0].name()).collect::<Vec<_>>(), [row.title.as_str()], "no other album is a group");
-    let concertos = performances(&typed(&query(std::slice::from_ref(&pill)), "concerto"), true);
-    assert!(!concertos.is_empty() && concertos.len() < row.performances as usize);
+    let concertos = recordings(&typed(&query(std::slice::from_ref(&pill)), "concerto"), true);
+    assert!(!concertos.is_empty() && concertos.len() < row.recordings as usize);
     assert!(concertos.iter().all(|p| p.owned_on.contains(&row.title)), "{concertos:#?}");
 }
 
@@ -562,27 +562,27 @@ fn pop_alb_expanding_abbey_road_shows_its_tracks() {
 
 // --- Main and side performers (D32) ------------------------------------------
 
-/// The performance row whose work (or recording name) is `name`, found by
+/// The recording row whose work (or track name) is `name`, found by
 /// typing it.
-fn performance_named(name: &str) -> PerformanceRow {
-    let rows = performances(&typed(&query(&[]), name), true);
-    rows.into_iter().find(|r| r.work == name).unwrap_or_else(|| panic!("no performance {name}"))
+fn recording_named(name: &str) -> RecordingRow {
+    let rows = recordings(&typed(&query(&[]), name), true);
+    rows.into_iter().find(|r| r.work == name).unwrap_or_else(|| panic!("no recording {name}"))
 }
 
-fn roles_of(row: &PerformanceRow, artist: &str) -> Vec<Role> {
+fn roles_of(row: &RecordingRow, artist: &str) -> Vec<Role> {
     row.credits.iter().filter(|c| c.artist.id == artist).map(|c| c.role).collect()
 }
 
 #[test]
 fn band_members_are_folded_into_the_credited_band() {
-    let row = performance_named("Yellow Submarine");
+    let row = recording_named("Yellow Submarine");
     assert_eq!(row.performers().first().map(|a| a.id.as_str()), Some(BEATLES), "{row:#?}");
     assert!(roles_of(&row, HARRISON).is_empty(), "Harrison plays as a Beatle, not individually: {row:#?}");
 }
 
 #[test]
 fn session_players_are_side_performers() {
-    let row = performance_named("Eleanor Rigby");
+    let row = recording_named("Eleanor Rigby");
     assert_eq!(roles_of(&row, NORMAN_JONES), [Role::Side], "{row:#?}");
     assert!(row.side_performers().iter().any(|a| a.id == NORMAN_JONES));
     assert!(row.performers().iter().all(|a| a.id != NORMAN_JONES));
@@ -590,16 +590,16 @@ fn session_players_are_side_performers() {
 
 #[test]
 fn jazz_sidemen_stay_searchable_as_side_performers() {
-    let row = performance_named("So What");
+    let row = recording_named("So What");
     assert_eq!(row.performers().first().map(|a| a.id.as_str()), Some(MILES_DAVIS), "{row:#?}");
     assert_eq!(roles_of(&row, COLTRANE), [Role::Side], "{row:#?}");
-    let rows = performances(&query(&[artist(COLTRANE)]), true);
+    let rows = recordings(&query(&[artist(COLTRANE)]), true);
     assert!(rows.iter().any(|r| r.id == row.id), "a side performer is still a pill: {rows:#?}");
 }
 
 #[test]
 fn classical_main_performers_in_credit_order() {
-    let rows = performances(&query(&[work(RACH_PC3), artist(ARGERICH)]), true);
+    let rows = recordings(&query(&[work(RACH_PC3), artist(ARGERICH)]), true);
     let [row] = rows.as_slice() else { panic!("one Argerich Rach 3: {rows:#?}") };
     let performers = row.performers();
     assert_eq!(performers.first().map(|a| a.id.as_str()), Some(ARGERICH), "{row:#?}");

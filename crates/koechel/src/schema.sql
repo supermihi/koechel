@@ -17,10 +17,10 @@ CREATE TABLE work (
 );
 
 -- Every searchable name of an artist or work (D9), and the own
--- names of results: album and owned release titles, recording names of
--- work-less performances.
+-- names of results: album and owned release titles, track names of
+-- work-less recordings.
 CREATE TABLE name (
-    entity_kind TEXT NOT NULL CHECK (entity_kind IN ('artist', 'work', 'album', 'performance')),
+    entity_kind TEXT NOT NULL CHECK (entity_kind IN ('artist', 'work', 'album', 'recording')),
     entity_id   TEXT NOT NULL,
     name        TEXT NOT NULL,
     PRIMARY KEY (entity_kind, entity_id, name)
@@ -79,55 +79,55 @@ CREATE TABLE release (
     date  TEXT
 );
 
-CREATE TABLE recording (
+CREATE TABLE track (
     id        TEXT PRIMARY KEY,
     name      TEXT NOT NULL,
     length_ms INTEGER,
     year      INTEGER
 );
 
-CREATE TABLE recording_work (
-    recording TEXT NOT NULL REFERENCES recording(id),
+CREATE TABLE track_work (
+    track TEXT NOT NULL REFERENCES track(id),
     work      TEXT NOT NULL REFERENCES work(id),
     partial   INTEGER NOT NULL,
     live      INTEGER NOT NULL,
-    PRIMARY KEY (recording, work)
+    PRIMARY KEY (track, work)
 );
 
-CREATE TABLE track (
+CREATE TABLE mb_track (
     id        TEXT PRIMARY KEY,
     release   TEXT NOT NULL REFERENCES release(id),
     disc      INTEGER NOT NULL,
     position  INTEGER NOT NULL,
-    recording TEXT NOT NULL REFERENCES recording(id),
+    track TEXT NOT NULL REFERENCES track(id),
     title     TEXT NOT NULL,
     length_ms INTEGER
 );
 
 -- Derived layer --------------------------------------------------------------
 
--- Every recording belongs to exactly one performance (D14). `work` is the
--- root work; NULL for recordings without (a single) work.
-CREATE TABLE performance (
+-- Every track belongs to exactly one recording (D14). `work` is the
+-- root work; NULL for tracks without (a single) work.
+CREATE TABLE recording (
     id        TEXT PRIMARY KEY,
     work      TEXT REFERENCES work(id),
     year      INTEGER,
     length_ms INTEGER
 );
 
-CREATE TABLE performance_recording (
-    performance TEXT NOT NULL REFERENCES performance(id),
-    recording   TEXT NOT NULL UNIQUE REFERENCES recording(id),
+CREATE TABLE recording_track (
+    recording TEXT NOT NULL REFERENCES recording(id),
+    track   TEXT NOT NULL UNIQUE REFERENCES track(id),
     ord         INTEGER NOT NULL,
-    PRIMARY KEY (performance, recording)
+    PRIMARY KEY (recording, track)
 );
 
--- One credit table for works and performances (D13); roles are a closed set. A
--- performance's credits are inserted in display order (D32; see *Credits* in
+-- One credit table for works and recordings (D13); roles are a closed set. A
+-- recording's credits are inserted in display order (D32; see *Credits* in
 -- docs/reference/data-model.md); readers order by rowid. UNIQUE does not deduplicate rows with a NULL
 -- instrument (NULLs are distinct), so readers deduplicate.
 CREATE TABLE credit (
-    subject_kind TEXT NOT NULL CHECK (subject_kind IN ('work', 'performance')),
+    subject_kind TEXT NOT NULL CHECK (subject_kind IN ('work', 'recording')),
     subject_id   TEXT NOT NULL,
     artist       TEXT NOT NULL REFERENCES artist(id),
     role         TEXT NOT NULL CHECK (role IN
@@ -139,12 +139,12 @@ CREATE TABLE credit (
 -- Query bridge ---------------------------------------------------------------
 
 -- A qualifying path leads from the term's entity to the result (D15). Pills
--- are artists, works and albums; performances are terms only for free words
+-- are artists, works and albums; recordings are terms only for free words
 -- matching their own name.
 CREATE TABLE path (
-    result_kind TEXT NOT NULL CHECK (result_kind IN ('performance', 'album')),
+    result_kind TEXT NOT NULL CHECK (result_kind IN ('recording', 'album')),
     result_id   TEXT NOT NULL,
-    term_kind   TEXT NOT NULL CHECK (term_kind IN ('artist', 'work', 'album', 'performance')),
+    term_kind   TEXT NOT NULL CHECK (term_kind IN ('artist', 'work', 'album', 'recording')),
     term_id     TEXT NOT NULL,
     PRIMARY KEY (result_kind, result_id, term_kind, term_id)
 );
@@ -152,5 +152,5 @@ CREATE INDEX path_by_term ON path (term_kind, term_id, result_kind);
 
 -- All results.
 CREATE VIEW result (kind, id) AS
-    SELECT 'performance', id FROM performance
+    SELECT 'recording', id FROM recording
     UNION ALL SELECT 'album', id FROM album;

@@ -9,7 +9,7 @@ use std::collections::HashSet;
 
 use crate::display::names;
 use koechel_api::{
-    AlbumRow, ArtistRef, Counts, Entity, EntityKey, EntityKind, Group, GroupKey, Node, PerformanceRow, Pill, ResultNode, Results, Row,
+    AlbumRow, ArtistRef, Counts, Entity, EntityKey, EntityKind, Group, GroupKey, Node, RecordingRow, Pill, ResultNode, Results, Row,
 };
 
 #[derive(Debug, Clone)]
@@ -51,7 +51,7 @@ impl Header {
     }
 
     /// What it says about its contents: an album's "contains n of m" (empty
-    /// for complete albums), else the number of performances.
+    /// for complete albums), else the number of recordings.
     pub fn note(&self) -> String {
         let g = self.steps.iter().find(|g| matches!(g.keys[0], Entity::Album(_)));
         note(g.unwrap_or(self.contents()))
@@ -203,12 +203,12 @@ impl Known {
         y.filter(|y| !self.years.contains(y))
     }
 
-    /// What a performance row shows.
-    pub fn credits<'a>(&self, p: &'a PerformanceRow) -> Credits<'a> {
+    /// What a recording row shows.
+    pub fn credits<'a>(&self, p: &'a RecordingRow) -> Credits<'a> {
         let (c, m) = (p.composers(), p.performers());
         let all: Vec<&ArtistRef> = c.iter().chain(&m).copied().collect();
         let side = p.side_performers();
-        // Under its work, the performers say which performance it is, even
+        // Under its work, the performers say which recording it is, even
         // if they are known and the row names nothing.
         let title = !self.work || m.is_empty();
         Credits {
@@ -221,7 +221,7 @@ impl Known {
     }
 }
 
-/// What a performance row shows: the work's title and composers (`title`),
+/// What a recording row shows: the work's title and composers (`title`),
 /// main performers, the number of side performers, the year.
 #[derive(Debug, Clone)]
 pub struct Credits<'a> {
@@ -316,7 +316,7 @@ impl Line {
 /// Identifies a row's entity.
 pub fn row_key(row: &Row) -> EntityKey {
     let kind = match row {
-        Row::Performance(_) => EntityKind::Performance,
+        Row::Recording(_) => EntityKind::Recording,
         Row::Album(_) => EntityKind::Album,
     };
     EntityKey { kind, id: row.id().to_string() }
@@ -325,15 +325,15 @@ pub fn row_key(row: &Row) -> EntityKey {
 /// What a group's header says about its contents; empty for complete albums.
 pub fn note(g: &Group) -> String {
     match &g.keys[0] {
-        Entity::Album(a) if g.matches == 0 || g.matches >= a.performances => String::new(),
-        Entity::Album(a) => format!("contains {} of {}", g.matches, a.performances),
-        Entity::Artist(_) | Entity::Work(_) => count(g.matches as usize, "performance"),
+        Entity::Album(a) if g.matches == 0 || g.matches >= a.recordings => String::new(),
+        Entity::Album(a) => format!("contains {} of {}", g.matches, a.recordings),
+        Entity::Artist(_) | Entity::Work(_) => count(g.matches as usize, "recording"),
     }
 }
 
 /// The text of a divider. Pills are no performer keys, hence "other".
 pub fn divider(key: GroupKey, pills: &[Pill]) -> String {
-    // Every performance is on some album, but that may be hidden.
+    // Every recording is on some album, but that may be hidden.
     if key == GroupKey::Album {
         return "not on a matching album".into();
     }
@@ -370,8 +370,8 @@ pub fn outline(results: &Results, keys: &[GroupKey], pills: &[Pill], open: impl 
     out
 }
 
-/// Top-level groups, then album results and performances:
-/// "3 albums · 6 performances".
+/// Top-level groups, then album results and recordings:
+/// "3 albums · 6 recordings".
 pub fn summary(c: &Counts, keys: &[GroupKey]) -> String {
     let mut parts = vec![];
     if let Some(key) = keys.first() {
@@ -380,8 +380,8 @@ pub fn summary(c: &Counts, keys: &[GroupKey]) -> String {
     if c.albums > 0 {
         parts.push(count(c.albums as usize, if keys.is_empty() { "album" } else { "ungrouped album" }));
     }
-    if c.performances > 0 || parts.is_empty() {
-        parts.push(count(c.performances as usize, "performance"));
+    if c.recordings > 0 || parts.is_empty() {
+        parts.push(count(c.recordings as usize, "recording"));
     }
     parts.join(" · ")
 }
@@ -450,7 +450,7 @@ fn level(
 /// album" is something to say.
 fn lone(nodes: &[Node], pills: &[Pill], within: &[Entity]) -> Option<ResultNode> {
     let [Node::Result(r)] = nodes else { return None };
-    let Row::Performance(p) = &r.row else { return None };
+    let Row::Recording(p) = &r.row else { return None };
     (r.via.is_empty() && Known::new(pills, within).credits(p).says_nothing()).then(|| r.clone())
 }
 
@@ -474,10 +474,10 @@ mod tests {
         ArtistRef { id: name.to_lowercase(), name: name.into() }
     }
 
-    fn perf(id: &str, credits: &[(&str, Role)]) -> Node {
+    fn rec(id: &str, credits: &[(&str, Role)]) -> Node {
         let credits = credits.iter().map(|(n, role)| Credit { artist: artist(n), role: *role }).collect();
-        let row = PerformanceRow { id: id.into(), work: "Song".into(), credits, year: Some(1969), length_ms: None, owned_on: vec![] };
-        Node::Result(ResultNode { row: Row::Performance(row), via: vec![] })
+        let row = RecordingRow { id: id.into(), work: "Song".into(), credits, year: Some(1969), length_ms: None, owned_on: vec![] };
+        Node::Result(ResultNode { row: Row::Recording(row), via: vec![] })
     }
 
     fn group(by: GroupKey, key: Entity, nodes: Vec<Node>) -> Node {
@@ -491,7 +491,7 @@ mod tests {
             artist: "The Beatles".into(),
             artists: vec![artist("Beatles")],
             year: Some(1969),
-            performances: 17,
+            recordings: 17,
             owned_via: None,
         };
         group(GroupKey::Album, Entity::Album(a), nodes)
@@ -517,7 +517,7 @@ mod tests {
     #[test]
     fn a_single_child_shares_the_header() {
         use GroupKey::*;
-        let composers = by(Composer, &["Lennon", "McCartney"], vec![perf("p", MAXWELL), perf("q", MAXWELL)]);
+        let composers = by(Composer, &["Lennon", "McCartney"], vec![rec("p", MAXWELL), rec("q", MAXWELL)]);
         let tree = vec![album(vec![work(vec![composers])])];
         let lines = lines(tree, &[Album, Work, Composer]);
         assert_eq!(lines.len(), 3, "one header, two rows: {lines:#?}");
@@ -534,9 +534,9 @@ mod tests {
     #[test]
     fn a_row_does_not_repeat_its_albums_credit_and_year() {
         use GroupKey::*;
-        let lines = lines(vec![album(vec![perf("a", MAXWELL), perf("b", MAXWELL)])], &[Album]);
+        let lines = lines(vec![album(vec![rec("a", MAXWELL), rec("b", MAXWELL)])], &[Album]);
         let Item::Result(r) = &lines[1].item else { panic!() };
-        let Row::Performance(p) = &r.row else { panic!() };
+        let Row::Recording(p) = &r.row else { panic!() };
         let c = lines[1].known(&[]).credits(p);
         assert!(c.performers.is_empty() && c.year.is_none(), "{c:?}");
         assert_eq!(names(&c.composers, ", "), "Lennon, McCartney");
@@ -550,11 +550,11 @@ mod tests {
             artist: "Argerich & Freire".into(),
             artists: vec![artist("Argerich"), artist("Freire")],
             year: None,
-            performances: 2,
+            recordings: 2,
             owned_via: None,
         };
         let known = Known::new(&[], &[Entity::Album(duo)]);
-        let solo = PerformanceRow {
+        let solo = RecordingRow {
             id: "s".into(),
             work: "Scherzo".into(),
             credits: vec![Credit { artist: artist("Argerich"), role: Role::Soloist }, Credit { artist: artist("Chopin"), role: Role::Composer }],
@@ -572,14 +572,14 @@ mod tests {
     fn a_lone_row_that_would_say_nothing_shares_the_header() {
         use GroupKey::*;
         let side = [MAXWELL, &[("Martin", Role::Side)]].concat();
-        let lines = lines(vec![work(vec![album(vec![by(Composer, &["Lennon", "McCartney"], vec![perf("a", &side)])])])], &[Work, Album, Composer]);
+        let lines = lines(vec![work(vec![album(vec![by(Composer, &["Lennon", "McCartney"], vec![rec("a", &side)])])])], &[Work, Album, Composer]);
         assert_eq!(lines.len(), 1, "{lines:#?}");
         let Item::Result(r) = &lines[0].item else { panic!() };
-        let Row::Performance(p) = &r.row else { panic!() };
+        let Row::Recording(p) = &r.row else { panic!() };
         let h = lines[0].heading.as_ref().expect("a heading");
         assert_eq!(h.steps.len(), 3);
         assert_eq!(lines[0].known(&[]).credits(p).side, 1);
-        assert_eq!(lines[0].entity().map(|e| e.to_string()).as_deref(), Some("performance:a"));
+        assert_eq!(lines[0].entity().map(|e| e.to_string()).as_deref(), Some("recording:a"));
         assert!(lines[0].is(&Pill::Album("abbey".into()).key()));
     }
 
@@ -587,7 +587,7 @@ mod tests {
     fn a_lone_row_that_says_something_stays() {
         use GroupKey::*;
         // Under its work alone, the row names the Beatles.
-        let lines = lines(vec![work(vec![perf("a", MAXWELL)])], &[Work]);
+        let lines = lines(vec![work(vec![rec("a", MAXWELL)])], &[Work]);
         assert_eq!(lines.len(), 2);
         assert!(lines[1].heading.is_none());
     }

@@ -16,7 +16,7 @@ use rustyline::DefaultEditor;
 use rustyline::error::ReadlineError;
 
 use koechel_api::client::Client;
-use crate::display::{by, listed_recordings, names, title, track_ranges};
+use crate::display::{by, listed_tracks, names, title, track_ranges};
 use crate::outline::{self, Header, Item, Known, Line, count, divider, duration, grouping_name, summary, year};
 use koechel_api::{EntityKind, GroupKey, Pill, Query, Results, Row, Suggestion};
 
@@ -33,7 +33,7 @@ const HELP: [(&str, &str); 11] = [
     ("r | <enter>", "show results (`r all`: without the cap of 20 lines)"),
     ("group [a|w|c|p …]", "group by album, work, composer, performer, outermost first; without keys: not at all"),
     ("direct", "hide / show indirect results"),
-    ("e <n> | expand <n>", "expand result n: a performance or album"),
+    ("e <n> | expand <n>", "expand result n: a recording or album"),
     ("q | quit | Ctrl-D", "leave;  `help` / `?` shows this"),
 ];
 
@@ -198,7 +198,7 @@ impl Session {
             let kind = s.entity.pill().kind();
             let k = match kind {
                 EntityKind::Artist => self.c.cyan(kind.as_str()),
-                EntityKind::Work | EntityKind::Album | EntityKind::Performance => self.c.yellow(kind.as_str()),
+                EntityKind::Work | EntityKind::Album | EntityKind::Recording => self.c.yellow(kind.as_str()),
             };
             let by = by(&s.entity, &self.query().pills);
             let by = if by.is_empty() { by } else { self.c.dim(&format!(" ({by})")) };
@@ -317,7 +317,7 @@ impl Session {
     fn row(&self, line: &Line, row: &Row, known: &Known) -> String {
         let c = &self.c;
         let text = match row {
-            Row::Performance(p) => {
+            Row::Recording(p) => {
                 let shown = known.credits(p);
                 let mut parts = vec![];
                 if shown.title {
@@ -362,19 +362,19 @@ impl Session {
         let row = match &line.item {
             Item::Result(r) => &r.row,
             Item::Group(h) if h.album().is_some() => &Row::Album(h.album().unwrap().clone()),
-            _ => anyhow::bail!("only performances and albums can be expanded"),
+            _ => anyhow::bail!("only recordings and albums can be expanded"),
         };
         let known = line.known(&self.query().pills);
         let dur = |ms: Option<i64>| ms.map_or(String::new(), duration);
         match row {
-            Row::Performance(p) => {
-                let p = self.client.performance(&p.id)?;
+            Row::Recording(p) => {
+                let p = self.client.recording(&p.id)?;
                 println!("{}", self.c.bold(&row_title(row)));
                 let side = p.summary.side_performers();
                 if !side.is_empty() {
                     println!("  {} {}", self.c.dim("with"), names(&side, ", "));
                 }
-                for r in listed_recordings(&p) {
+                for r in listed_tracks(&p) {
                     println!("    {}  {}", r.title, self.c.dim(&dur(r.length_ms)));
                 }
                 for c in &p.owned_on {
@@ -416,14 +416,14 @@ fn parse_grouping(s: &str) -> Option<Vec<GroupKey>> {
 
 fn row_kind(r: &Row) -> &'static str {
     match r {
-        Row::Performance(_) => "perf ",
+        Row::Recording(_) => "rec  ",
         Row::Album(_) => "album",
     }
 }
 
 fn row_title(r: &Row) -> String {
     match r {
-        Row::Performance(p) => format!("{} — {}", title(p), names(&p.performers(), " / ")),
+        Row::Recording(p) => format!("{} — {}", title(p), names(&p.performers(), " / ")),
         Row::Album(a) => format!("{} — {}", a.title, a.artist),
     }
 }

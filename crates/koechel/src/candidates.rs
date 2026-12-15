@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result, bail};
 use koechel_api::{
-    CandidateDetail, CandidateEdition, CandidateList, CandidateSummary, CandidateTrack, Evidence, MatchStatus, Tier,
+    CandidateDetail, CandidateEdition, CandidateList, CandidateSummary, CandidateMbTrack, Evidence, MatchStatus, Tier,
 };
 use rusqlite::params;
 
@@ -32,7 +32,7 @@ fn tier(name: &str) -> Result<Tier> {
 }
 
 const EVIDENCE: [(Evidence, &str); 3] =
-    [(Evidence::Track, "track"), (Evidence::Recording, "recording"), (Evidence::Duration, "duration")];
+    [(Evidence::MbTrack, "mb_track"), (Evidence::MbRecording, "mb_recording"), (Evidence::Duration, "duration")];
 
 fn evidence_name(e: Evidence) -> &'static str {
     EVIDENCE.iter().find(|(x, _)| *x == e).expect("all are listed").1
@@ -83,8 +83,8 @@ impl Collection {
             let value = value.trim_matches(|c: char| c.is_whitespace() || c == '\0');
             match kind {
                 IdKind::Release => f.releases.insert(value.to_lowercase()),
-                IdKind::Track => f.tracks.insert(value.to_lowercase()),
-                IdKind::Recording => f.recordings.insert(value.to_lowercase()),
+                IdKind::MbTrack => f.mb_tracks.insert(value.to_lowercase()),
+                IdKind::MbRecording => f.mb_recordings.insert(value.to_lowercase()),
                 // An MB disc ID is case-sensitive, a CDDB ID is not.
                 IdKind::Disc if value.len() == 28 && value.ends_with('-') => f.discs.insert(value.to_string()),
                 IdKind::Disc => f.discs.insert(value.split('+').next().unwrap_or_default().to_lowercase()),
@@ -97,7 +97,7 @@ impl Collection {
     fn store(&mut self, seen: &[Seen], all: &[Candidate], details: &BTreeMap<i32, Details>) -> Result<()> {
         let tx = write(&mut self.conn)?;
         tx.execute_batch(
-            "DELETE FROM candidate_track; DELETE FROM candidate_release; DELETE FROM candidate; DELETE FROM match_input;",
+            "DELETE FROM candidate_mb_track; DELETE FROM candidate_release; DELETE FROM candidate; DELETE FROM match_input;",
         )?;
         {
             let mut input = tx.prepare("INSERT INTO match_input (file, size, mtime_ns) VALUES (?1, ?2, ?3)")?;
@@ -109,8 +109,8 @@ impl Collection {
                 "INSERT INTO candidate_release (candidate, tier, release_mbid, group_mbid, title, artist, date, country,
                    format, catalog_number) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) RETURNING id",
             )?;
-            let mut track = tx.prepare(
-                "INSERT INTO candidate_track (release, disc, position, track_mbid, recording_mbid, title, length_ms,
+            let mut mb_track = tx.prepare(
+                "INSERT INTO candidate_mb_track (release, disc, position, track_mbid, recording_mbid, title, length_ms,
                    file, evidence, conflict) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             )?;
             for c in all {
@@ -122,12 +122,12 @@ impl Collection {
                         d.catalog_number
                     ];
                     let rid: i64 = release.query_row(row, |r| r.get(0))?;
-                    for m in &e.tracks {
-                        let t = &m.track;
-                        let (mbid, recording, title) =
-                            d.tracks.get(&t.id).context("MB has changed during the match, please repeat it")?;
-                        track.execute(params![
-                            rid, t.disc, t.position, mbid, recording, title, t.length_ms, m.file,
+                    for m in &e.mb_tracks {
+                        let t = &m.mb_track;
+                        let (mbid, mb_recording, title) =
+                            d.mb_tracks.get(&t.id).context("MB has changed during the match, please repeat it")?;
+                        mb_track.execute(params![
+                            rid, t.disc, t.position, mbid, mb_recording, title, t.length_ms, m.file,
                             evidence_name(m.evidence), m.conflict
                         ])?;
                     }
@@ -158,14 +158,14 @@ impl Collection {
                (SELECT count(DISTINCT group_mbid) FROM candidate_release x WHERE x.candidate = c.id)
              FROM candidate c JOIN candidate_release r ON r.id = (SELECT min(id) FROM candidate_release WHERE candidate = c.id)",
         )?;
-        let mut tracks = self.conn.prepare("SELECT file, conflict FROM candidate_track WHERE release = ?1")?;
+        let mut mb_tracks = self.conn.prepare("SELECT file, conflict FROM candidate_mb_track WHERE release = ?1")?;
         let mut rows = stmt.query([])?;
         while let Some(r) = rows.next()? {
             let t = tier(&r.get::<_, String>(1)?)?;
             if !tiers.is_empty() && !tiers.contains(&t) {
                 continue;
             }
-            let files = tracks
+            let files = mb_tracks
                 .query_map([r.get::<_, i64>(2)?], |r| Ok((r.get(0)?, r.get(1)?)))?
                 .collect::<rusqlite::Result<Vec<(i64, bool)>>>()?;
             let paths: Option<Vec<String>> = files.iter().map(|(f, _)| open.get(f).map(|o| o.1.clone())).collect();
@@ -199,10 +199,10 @@ impl Collection {
         let Some(summary) = self.candidates(&[], None)?.candidates.into_iter().find(|c| c.id == id) else {
             return Ok(None);
         };
-        let mut tracks = self.conn.prepare(
+        let mut mb_tracks = self.conn.prepare(
             "SELECT t.disc, t.position, t.track_mbid, t.recording_mbid, t.title, t.length_ms, f.path, f.duration_ms,
                t.evidence, t.conflict
-             FROM candidate_track t JOIN file f ON f.id = t.file WHERE t.release = ?1 ORDER BY t.disc, t.position",
+             FROM candidate_mb_track t JOIN file f ON f.id = t.file WHERE t.release = ?1 ORDER BY t.disc, t.position",
         )?;
         let mut stmt = self.conn.prepare(
             "SELECT id, tier, release_mbid, group_mbid, title, artist, date, country, format, catalog_number
@@ -211,18 +211,18 @@ impl Collection {
         let mut rows = stmt.query([id])?;
         let mut editions = vec![];
         while let Some(r) = rows.next()? {
-            let of_release = tracks.query_map([r.get::<_, i64>(0)?], |t| {
+            let of_release = mb_tracks.query_map([r.get::<_, i64>(0)?], |t| {
                 let name: String = t.get(8)?;
-                Ok(CandidateTrack {
+                Ok(CandidateMbTrack {
                     disc: t.get(0)?,
                     position: t.get(1)?,
-                    track_id: t.get(2)?,
-                    recording_id: t.get(3)?,
+                    mb_track_id: t.get(2)?,
+                    mb_recording_id: t.get(3)?,
                     title: t.get(4)?,
                     length_ms: t.get(5)?,
                     file: t.get(6)?,
                     file_duration_ms: t.get(7)?,
-                    evidence: EVIDENCE.iter().find(|(_, n)| *n == name).map_or(Evidence::Recording, |(e, _)| *e),
+                    evidence: EVIDENCE.iter().find(|(_, n)| *n == name).map_or(Evidence::MbRecording, |(e, _)| *e),
                     conflict: t.get(9)?,
                 })
             })?;
@@ -237,7 +237,7 @@ impl Collection {
                 country: r.get(7)?,
                 format: r.get(8)?,
                 catalog_number: r.get(9)?,
-                tracks: of_release,
+                mb_tracks: of_release,
             });
         }
         Ok(Some(CandidateDetail { summary, editions }))
@@ -297,7 +297,7 @@ impl MatchRunner {
         let releases = all.iter().flat_map(|c| c.editions.iter().map(|e| e.release)).collect();
         c.store(&seen, &all, &mb.details(&releases)?)?;
 
-        let matched: HashSet<i64> = all.iter().flat_map(|c| c.editions[0].tracks.iter().map(|m| m.file)).collect();
+        let matched: HashSet<i64> = all.iter().flat_map(|c| c.editions[0].mb_tracks.iter().map(|m| m.file)).collect();
         let unknown = |ids: &BTreeSet<String>, known: &BTreeMap<String, i32>| {
             ids.iter().filter(|i| !known.contains_key(*i)).count() as u64
         };
@@ -308,8 +308,8 @@ impl MatchRunner {
             matched_files: matched.len() as u64,
             candidates: all.len() as u64,
             unknown_ids: unknown(&ids.releases, &data.release_ids)
-                + unknown(&ids.tracks, &data.track_ids)
-                + unknown(&ids.recordings, &data.recording_ids)
+                + unknown(&ids.mb_tracks, &data.mb_track_ids)
+                + unknown(&ids.mb_recordings, &data.mb_recording_ids)
                 + ids.discs.iter().filter(|d| !data.discs.contains_key(*d)).count() as u64,
         })
     }

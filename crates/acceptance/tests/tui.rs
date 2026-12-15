@@ -96,14 +96,14 @@ fn wp_all_by_keyboard() {
     type_text(&mut app, "concerto");
     pick(&mut app, Pill::Work(RACH_PC3.into()));
     assert_eq!(app.pills.len(), 2);
-    assert_eq!(app.lines.len(), 2, "the two owned PC3 performances update live");
+    assert_eq!(app.lines.len(), 2, "the two owned PC3 recordings update live");
     let s = screen(&app);
     assert!(s.contains("Sergei Rachmaninow") && s.contains("Argerich") && s.contains("Gilels"), "{s}");
 
     // Into the result list, expand the Argerich row in place.
     key(&mut app, KeyCode::Tab);
     assert_eq!(app.focus, Focus::Results);
-    select_row(&mut app, |r| matches!(r, Row::Performance(p) if p.performers().iter().any(|n| n.name.contains("Argerich"))));
+    select_row(&mut app, |r| matches!(r, Row::Recording(p) if p.performers().iter().any(|n| n.name.contains("Argerich"))));
     key(&mut app, KeyCode::Right);
     let k = app.selected().unwrap().path.clone();
     assert!(app.expanded.contains(&k));
@@ -133,9 +133,9 @@ fn rows_show_composers_but_not_the_pill_artist() {
     let s = screen(&app);
     let results = &s[s.find("Results").unwrap()..];
     assert!(results.contains("Sergei Rachmaninow: ") && results.contains("Maurice Ravel: "), "{s}");
-    let performances = || results.lines().filter(|l| l.contains("perf "));
-    assert!(performances().count() > 0, "{s}");
-    assert!(!performances().any(|l| l.contains("Argerich")), "the pill is not repeated in the rows:\n{s}");
+    let recordings = || results.lines().filter(|l| l.contains("rec  "));
+    assert!(recordings().count() > 0, "{s}");
+    assert!(!recordings().any(|l| l.contains("Argerich")), "the pill is not repeated in the rows:\n{s}");
 }
 
 #[test]
@@ -275,7 +275,7 @@ fn alb_artist_by_keyboard() {
     key(&mut app, KeyCode::Enter);
     assert!(!screen(&app).contains(" 1-1 "));
 
-    // Direct only: the box is hidden, the performances only on it stay.
+    // Direct only: the box is hidden, the recordings only on it stay.
     ctrl(&mut app, 'd');
     let s = screen(&app);
     assert!(s.contains("1 indirect hidden") && !s.contains("Klavier Kaiser") && s.contains("Scherzo"), "{s}");
@@ -295,7 +295,7 @@ fn pop_alb_grouped_by_album() {
     key(&mut app, KeyCode::Right);
     key(&mut app, KeyCode::Down);
     let first = app.selected().unwrap();
-    assert!(matches!(&first.item, Item::Result(r) if matches!(&r.row, Row::Performance(p) if p.work == "Come Together")), "{first:?}");
+    assert!(matches!(&first.item, Item::Result(r) if matches!(&r.row, Row::Recording(p) if p.work == "Come Together")), "{first:?}");
 }
 
 #[test]
@@ -303,14 +303,14 @@ fn artist_composer_by_keyboard() {
     let mut app = with_pill(Pill::Artist(ARGERICH.into()));
     group_by(&mut app, "c");
     let s = screen(&app);
-    assert!(s.contains("Sergei Rachmaninow") && s.contains("Chopin") && s.contains("1 performance"), "{s}");
+    assert!(s.contains("Sergei Rachmaninow") && s.contains("Chopin") && s.contains("1 recording"), "{s}");
 }
 
 #[test]
 fn works_composer_by_keyboard() {
     let mut app = with_pill(Pill::Artist(RACHMANINOV.into()));
     group_by(&mut app, "w");
-    assert!(screen(&app).contains("2 performances"), "{}", screen(&app));
+    assert!(screen(&app).contains("2 recordings"), "{}", screen(&app));
     key(&mut app, KeyCode::Tab);
     select_line(&mut app, |l| l.entity() == Some(Pill::Work(RACH_PC3.into()).key()));
     key(&mut app, KeyCode::Enter);
@@ -340,7 +340,7 @@ fn the_grouping_popup_replaces_nests_and_reverts() {
 fn changing_the_grouping_keeps_the_selected_entity() {
     let mut app = with_pill(Pill::Artist(ARGERICH.into()));
     key(&mut app, KeyCode::Tab);
-    select_row(&mut app, |r| matches!(r, Row::Performance(p) if p.work.contains("Scherzo")));
+    select_row(&mut app, |r| matches!(r, Row::Recording(p) if p.work.contains("Scherzo")));
     let selected = app.selected().unwrap().entity();
     for keys in ["a", "cw", "p", "n"] {
         group_by(&mut app, keys);
@@ -362,7 +362,7 @@ fn indirect_results_name_the_album_and_can_all_be_hidden() {
 }
 
 /// GROUP-LEAN: a narrow search under many keys is one line, the header with
-/// its only performance, and says each name once.
+/// its only recording, and says each name once.
 #[test]
 fn group_lean_by_keyboard() {
     let mut app = app();

@@ -9,7 +9,7 @@
       "358523a3-8165-4988-a0d3-86a57cbcfd9a": 3876,
       "f74c6da7-9238-464a-8ba8-26077026c31f": 3659
     },
-    "track_ids": {
+    "mb_track_ids": {
       "01241cca-331e-3d76-805d-0eeadabd3116": 13744808,
       "0f541e42-7738-4bb9-a872-af4041ed378a": 16579958,
       "1f13b0ea-3d42-3a99-90e1-e08c37ecde06": 5546089,
@@ -49,7 +49,7 @@
       "fbf25e05-9eb5-35e2-a9eb-7a775bea8939": 228758,
       "fcb825b6-89e9-4cb8-95d2-108c07bd1254": 16579961
     },
-    "recording_ids": {
+    "mb_recording_ids": {
       "0136d8e4-0353-4adc-9afe-76c22404a1c4": 11199790,
       "01477ac6-3581-4d4a-8708-9cb75f1e4e83": 1451108,
       "01fbb473-2b5d-4df7-bfcb-b46e430254d4": 6736186,
@@ -284,7 +284,7 @@
           "medium": 3659,
           "disc": 1,
           "position": 1,
-          "recording": 1390962,
+          "mb_recording": 1390962,
           "length_ms": 222293
         },
         {
@@ -292,7 +292,7 @@
           "medium": 3659,
           "disc": 1,
           "position": 2,
-          "recording": 1422373,
+          "mb_recording": 1422373,
           "length_ms": 148440
         }
       ],
@@ -302,7 +302,7 @@
           "medium": 3876,
           "disc": 1,
           "position": 1,
-          "recording": 1375078,
+          "mb_recording": 1375078,
           "length_ms": 618173
         },
         {
@@ -310,7 +310,7 @@
           "medium": 3876,
           "disc": 1,
           "position": 2,
-          "recording": 1375079,
+          "mb_recording": 1375079,
           "length_ms": 495333
         },
         {
@@ -318,7 +318,7 @@
           "medium": 3876,
           "disc": 1,
           "position": 3,
-          "recording": 1375080,
+          "mb_recording": 1375080,
           "length_ms": 254426
         },
         {
@@ -326,7 +326,7 @@
           "medium": 3876,
           "disc": 1,
           "position": 4,
-          "recording": 1375081,
+          "mb_recording": 1375081,
           "length_ms": 303106
         },
         {
@@ -334,7 +334,7 @@
           "medium": 3876,
           "disc": 1,
           "position": 5,
-          "recording": 1375082,
+          "mb_recording": 1375082,
           "length_ms": 271226
         },
         {
@@ -342,7 +342,7 @@
           "medium": 3876,
           "disc": 1,
           "position": 6,
-          "recording": 1375083,
+          "mb_recording": 1375083,
           "length_ms": 563200
         },
         {
@@ -350,7 +350,7 @@
           "medium": 3876,
           "disc": 1,
           "position": 7,
-          "recording": 1375084,
+          "mb_recording": 1375084,
           "length_ms": 325107
         },
         {
@@ -358,7 +358,7 @@
           "medium": 3843,
           "disc": 2,
           "position": 1,
-          "recording": 272153,
+          "mb_recording": 272153,
           "length_ms": 2640120
         }
       ],
@@ -368,7 +368,7 @@
           "medium": 245529,
           "disc": 1,
           "position": 1,
-          "recording": 6736186,
+          "mb_recording": 6736186,
           "length_ms": 396000
         },
         {
@@ -376,7 +376,7 @@
           "medium": 245529,
           "disc": 1,
           "position": 2,
-          "recording": 1001793,
+          "mb_recording": 1001793,
           "length_ms": 935000
         },
         {
@@ -384,7 +384,7 @@
           "medium": 245529,
           "disc": 1,
           "position": 3,
-          "recording": 387918,
+          "mb_recording": 387918,
           "length_ms": 660000
         },
         {
@@ -392,7 +392,7 @@
           "medium": 245529,
           "disc": 1,
           "position": 4,
-          "recording": 1001799,
+          "mb_recording": 1001799,
           "length_ms": 843000
         },
         {
@@ -400,7 +400,7 @@
           "medium": 245529,
           "disc": 1,
           "position": 5,
-          "recording": 11199788,
+          "mb_recording": 11199788,
           "length_ms": 425000
         },
         {
@@ -408,7 +408,7 @@
           "medium": 245529,
           "disc": 1,
           "position": 6,
-          "recording": 11199789,
+          "mb_recording": 11199789,
           "length_ms": 319000
         },
         {
@@ -416,7 +416,7 @@
           "medium": 245529,
           "disc": 1,
           "position": 7,
-          "recording": 11199790,
+          "mb_recording": 11199790,
           "length_ms": 220000
         },
         {
@@ -424,7 +424,7 @@
           "medium": 245529,
           "disc": 1,
           "position": 8,
-          "recording": 6736193,
+          "mb_recording": 6736193,
           "length_ms": 692000
         }
       ],
@@ -434,7 +434,7 @@
           "medium": 1256828,
           "disc": 1,
           "position": 1,
-          "recording": 6736186,
+          "mb_recording": 6736186,
           "length_ms": 391506
         },
         {
@@ -442,7 +442,7 @@
           "medium": 1256828,
           "disc": 1,
           "position": 2,
-          "recording": 14280933,
+          "mb_recording": 14280933,
           "length_ms": 900000
         },
         {
@@ -450,7 +450,7 @@
           "medium": 1256828,
           "disc": 1,
           "position": 3,
-          "recording": 1451106,
+          "mb_recording": 1451106,
           "length_ms": 249000
         },
         {
@@ -458,7 +458,7 @@
           "medium": 1256828,
           "disc": 1,
           "position": 4,
-          "recording": 11273465,
+          "mb_recording": 11273465,
           "length_ms": 327000
         },
         {
@@ -466,7 +466,7 @@
           "medium": 1256828,
           "disc": 1,
           "position": 5,
-          "recording": 1451108,
+          "mb_recording": 1451108,
           "length_ms": 486493
         },
         {
@@ -474,7 +474,7 @@
           "medium": 1256828,
           "disc": 1,
           "position": 6,
-          "recording": 11273454,
+          "mb_recording": 11273454,
           "length_ms": 383000
         }
       ],
@@ -484,7 +484,7 @@
           "medium": 1256834,
           "disc": 1,
           "position": 1,
-          "recording": 6736186,
+          "mb_recording": 6736186,
           "length_ms": 391506
         },
         {
@@ -492,7 +492,7 @@
           "medium": 1256834,
           "disc": 1,
           "position": 2,
-          "recording": 14280933,
+          "mb_recording": 14280933,
           "length_ms": 900000
         },
         {
@@ -500,7 +500,7 @@
           "medium": 1256834,
           "disc": 1,
           "position": 3,
-          "recording": 1451106,
+          "mb_recording": 1451106,
           "length_ms": 249000
         },
         {
@@ -508,7 +508,7 @@
           "medium": 1256834,
           "disc": 1,
           "position": 4,
-          "recording": 11273465,
+          "mb_recording": 11273465,
           "length_ms": 327000
         },
         {
@@ -516,7 +516,7 @@
           "medium": 1256834,
           "disc": 1,
           "position": 5,
-          "recording": 1451108,
+          "mb_recording": 1451108,
           "length_ms": 486493
         },
         {
@@ -524,7 +524,7 @@
           "medium": 1256834,
           "disc": 1,
           "position": 6,
-          "recording": 11273454,
+          "mb_recording": 11273454,
           "length_ms": 383000
         }
       ],
@@ -534,7 +534,7 @@
           "medium": 2162217,
           "disc": 1,
           "position": 1,
-          "recording": 323927,
+          "mb_recording": 323927,
           "length_ms": 1096000
         },
         {
@@ -542,7 +542,7 @@
           "medium": 2162217,
           "disc": 1,
           "position": 2,
-          "recording": 323928,
+          "mb_recording": 323928,
           "length_ms": 1192000
         }
       ],
@@ -552,7 +552,7 @@
           "medium": 5454950,
           "disc": 1,
           "position": 1,
-          "recording": 323927,
+          "mb_recording": 323927,
           "length_ms": 1082600
         },
         {
@@ -560,7 +560,7 @@
           "medium": 5454950,
           "disc": 1,
           "position": 2,
-          "recording": 323928,
+          "mb_recording": 323928,
           "length_ms": 1198226
         }
       ]
@@ -576,7 +576,7 @@
       "country": "United States",
       "format": "CD + DVD-Video",
       "catalog_number": "B0000938-00",
-      "tracks": {
+      "mb_tracks": {
         "1174252": [
           "70685936-2527-3a11-933b-e96ecb45b12c",
           "ea3ef997-2b26-427f-8ae5-553f9fd0d44a",
@@ -618,7 +618,7 @@
       "country": "United States",
       "format": "2×CD",
       "catalog_number": "843 260-2",
-      "tracks": {
+      "mb_tracks": {
         "228758": [
           "fbf25e05-9eb5-35e2-a9eb-7a775bea8939",
           "a453f10e-0d6f-4597-ac4e-9946408c28cd",
@@ -670,7 +670,7 @@
       "country": "Germany",
       "format": "CD",
       "catalog_number": null,
-      "tracks": {
+      "mb_tracks": {
         "5546085": [
           "c65d9624-c82e-389d-a198-3e248c989377",
           "17721f18-c6bf-4ce4-a87e-6bd1711a0cea",
@@ -722,7 +722,7 @@
       "country": "Germany",
       "format": "Vinyl",
       "catalog_number": "138 672",
-      "tracks": {
+      "mb_tracks": {
         "13744806": [
           "4ebe7042-cde0-34b9-b43e-bbbcfa121547",
           "17721f18-c6bf-4ce4-a87e-6bd1711a0cea",
@@ -764,7 +764,7 @@
       "country": "Germany",
       "format": "Vinyl",
       "catalog_number": "138 672",
-      "tracks": {
+      "mb_tracks": {
         "13745029": [
           "a28381e1-593f-31d2-852f-aaafd6dee256",
           "17721f18-c6bf-4ce4-a87e-6bd1711a0cea",
@@ -806,7 +806,7 @@
       "country": "United States",
       "format": "CD",
       "catalog_number": "CK 86556",
-      "tracks": {
+      "mb_tracks": {
         "23595558": [
           "8d0e30eb-8c91-4c31-93bc-d9fcc1aba3b8",
           "7138dbae-f073-47bd-866d-48bdf214ec2b",
@@ -828,7 +828,7 @@
       "country": "Europe",
       "format": "CD",
       "catalog_number": "CBS 450982 2",
-      "tracks": {
+      "mb_tracks": {
         "52193530": [
           "c7796a3d-a6ec-42fa-8bbd-5f84ca8196b0",
           "7138dbae-f073-47bd-866d-48bdf214ec2b",

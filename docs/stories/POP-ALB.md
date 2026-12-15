@@ -6,7 +6,7 @@ summary: Albums of a pop artist, each once, as in any other music player.
 missing: grouped by album, the songs are expandable rows with details as children (D53)
 ---
 
-I want to list all my Beatles albums. I want each to appear exactly once; for non-classical music, the distinction between a "performance" and an "owned product" should not be visible in the UI. This baseline case should work very similar to any other music player app.
+I want to list all my Beatles albums. I want each to appear exactly once; for non-classical music, the distinction between a "recording" and an "owned product" should not be visible in the UI. This baseline case should work very similar to any other music player app.
 **Related data**:
 
 - MB artist `b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d`,The Beatles

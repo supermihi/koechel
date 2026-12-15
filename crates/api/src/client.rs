@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, PerformanceDetail, Pill, Query, Results,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, RecordingDetail, Pill, Query, Results,
     ScanRequest, ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
 };
 
@@ -58,8 +58,8 @@ impl Client {
         self.post("results", query)
     }
 
-    pub fn performance(&self, id: &str) -> Result<PerformanceDetail> {
-        self.get(&format!("performances/{id}"))
+    pub fn recording(&self, id: &str) -> Result<RecordingDetail> {
+        self.get(&format!("recordings/{id}"))
     }
 
     pub fn album(&self, id: &str) -> Result<AlbumDetail> {

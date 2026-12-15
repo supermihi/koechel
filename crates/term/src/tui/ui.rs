@@ -1,7 +1,7 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
-use crate::display::{by, listed_recordings, names, track_ranges};
+use crate::display::{by, listed_tracks, names, track_ranges};
 use crate::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary, year};
 use koechel_api::{Entity, EntityKind, GroupKey, Pill, Row};
 use ratatui::Frame;
@@ -37,7 +37,7 @@ fn focused_border(focused: bool) -> Style {
 fn kind_style(kind: EntityKind) -> Style {
     match kind {
         EntityKind::Artist => Style::new().fg(Color::Cyan),
-        EntityKind::Work | EntityKind::Album | EntityKind::Performance => Style::new().fg(Color::Yellow),
+        EntityKind::Work | EntityKind::Album | EntityKind::Recording => Style::new().fg(Color::Yellow),
     }
 }
 
@@ -244,7 +244,7 @@ fn group_spans(h: &Header, known: &Known) -> Vec<Span<'static>> {
 
 fn row_spans(row: &Row, known: &Known) -> Vec<Span<'static>> {
     match row {
-        Row::Performance(p) => {
+        Row::Recording(p) => {
             let shown = known.credits(p);
             let mut parts: Vec<Vec<Span>> = vec![];
             if shown.title {
@@ -270,7 +270,7 @@ fn row_spans(row: &Row, known: &Known) -> Vec<Span<'static>> {
             if let Some(l) = p.length_ms {
                 parts.push(vec![dim(duration(l))]);
             }
-            let mut s = vec![kind_span("perf ")];
+            let mut s = vec![kind_span("rec  ")];
             for (i, part) in parts.into_iter().enumerate() {
                 if i > 0 {
                     s.push(sep());
@@ -315,12 +315,12 @@ fn expansion_lines(e: &Expansion, known: &Known) -> Vec<Line<'static>> {
     let mut out = vec![];
     let len = |ms: Option<i64>| ms.map_or(String::new(), duration);
     match e {
-        Expansion::Performance(p) => {
+        Expansion::Recording(p) => {
             let side = p.summary.side_performers();
             if !side.is_empty() {
                 out.push(Line::from(vec![Span::raw("      "), dim("with "), Span::raw(names(&side, ", "))]));
             }
-            for r in listed_recordings(p) {
+            for r in listed_tracks(p) {
                 out.push(Line::from(vec![Span::raw("        "), Span::raw(r.title.clone()), Span::raw("  "), dim(len(r.length_ms))]));
             }
             for c in &p.owned_on {

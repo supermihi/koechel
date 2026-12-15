@@ -7,19 +7,19 @@ import * as api from "./client.ts";
 import { entityName, entityPill, pillKey } from "./display.ts";
 import { contents, headerAlbum, lineEntity, lineIs, outline, type Line } from "./outline.ts";
 import { fromSearch, toQuery, toSearch, type Selection } from "./selection.ts";
-import type { AlbumDetail, GroupKey, PerformanceDetail, Pill, Results, Suggestion } from "./types.ts";
+import type { AlbumDetail, GroupKey, RecordingDetail, Pill, Results, Suggestion } from "./types.ts";
 
 /** The typing pause after which the suggestion list opens (ui.md, *Suggestion list*). */
 export const SUGGEST_DELAY_MS = 250;
 
-export type Expansion = { type: "performance"; detail: PerformanceDetail } | { type: "album"; detail: AlbumDetail };
+export type Expansion = { type: "recording"; detail: RecordingDetail } | { type: "album"; detail: AlbumDetail };
 
 export interface Message {
   kind: "info" | "error";
   text: string;
 }
 
-const EMPTY: Results = { nodes: [], counts: { groups: 0, albums: 0, performances: 0, indirect: 0 } };
+const EMPTY: Results = { nodes: [], counts: { groups: 0, albums: 0, recordings: 0, indirect: 0 } };
 
 export class AppState {
   pills = $state<Pill[]>([]);
@@ -259,8 +259,8 @@ export class AppState {
     if (!this.details.has(key)) {
       try {
         const it = l.item;
-        if (it.type === "result" && it.result.row.type === "performance") {
-          this.details.set(key, { type: "performance", detail: await api.performance(it.result.row.id) });
+        if (it.type === "result" && it.result.row.type === "recording") {
+          this.details.set(key, { type: "recording", detail: await api.recording(it.result.row.id) });
         } else if (it.type === "result") {
           this.details.set(key, { type: "album", detail: await api.album(it.result.row.id) });
         } else if (it.type === "group") {

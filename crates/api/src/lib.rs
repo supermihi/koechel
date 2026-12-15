@@ -58,18 +58,18 @@ pub enum EntityKind {
     Artist,
     Work,
     Album,
-    Performance,
+    Recording,
 }
 
 impl EntityKind {
-    pub const ALL: [EntityKind; 4] = [EntityKind::Artist, EntityKind::Work, EntityKind::Album, EntityKind::Performance];
+    pub const ALL: [EntityKind; 4] = [EntityKind::Artist, EntityKind::Work, EntityKind::Album, EntityKind::Recording];
 
     pub fn as_str(self) -> &'static str {
         match self {
             EntityKind::Artist => "artist",
             EntityKind::Work => "work",
             EntityKind::Album => "album",
-            EntityKind::Performance => "performance",
+            EntityKind::Recording => "recording",
         }
     }
 }
@@ -125,13 +125,13 @@ impl Pill {
         EntityKey { kind: self.kind(), id: self.id().to_string() }
     }
 
-    /// The pill for an entity; `None` for a performance, which is no pill.
+    /// The pill for an entity; `None` for a recording, which is no pill.
     pub fn new(kind: EntityKind, id: String) -> Option<Self> {
         match kind {
             EntityKind::Artist => Some(Pill::Artist(id)),
             EntityKind::Work => Some(Pill::Work(id)),
             EntityKind::Album => Some(Pill::Album(id)),
-            EntityKind::Performance => None,
+            EntityKind::Recording => None,
         }
     }
 }
@@ -162,7 +162,7 @@ pub struct Query {
     pub pills: Vec<Pill>,
     /// The search field's text: words not turned into pills. Every word
     /// (run of letters and digits) acts as a pill for any entity (artist,
-    /// work, album or performance) with a name containing a word that starts
+    /// work, album or recording) with a name containing a word that starts
     /// with it. A word of digits only must match a whole word. Suggestions
     /// complete its trailing words.
     pub text: Option<String>,
@@ -170,7 +170,7 @@ pub struct Query {
     /// empty for an ungrouped list. Within an album, results are in track
     /// order. No effect on suggestions.
     pub grouping: Vec<GroupKey>,
-    /// Leave out indirect results: performances that match a word only by the
+    /// Leave out indirect results: recordings that match a word only by the
     /// title of an album, and albums that only contain matches. Never loses a
     /// direct result. No effect on suggestions.
     pub hide_indirect: bool,
@@ -240,11 +240,11 @@ pub enum Role {
     Conductor,
     Ensemble,
     Soloist,
-    /// An individual performer of a performance without a main conductor or
+    /// An individual performer of a recording without a main conductor or
     /// ensemble, or a performer named in the artist credit without a more
     /// specific role (a band, a leader).
     Performer,
-    /// A performer of a recording who is neither in its artist credit nor a
+    /// A performer of a track who is neither in its artist credit nor a
     /// member of a group in it (a guest, session player or sideman).
     Side,
 }
@@ -317,9 +317,9 @@ pub struct Counts {
     pub groups: u32,
     /// The album results; albums that are only group keys do not count.
     pub albums: u32,
-    /// The performance results.
-    pub performances: u32,
-    /// The indirect albums and performances, including those that
+    /// The recording results.
+    pub recordings: u32,
+    /// The indirect albums and recordings, including those that
     /// `hide_indirect` leaves out.
     pub indirect: u32,
 }
@@ -361,16 +361,16 @@ pub struct Group {
     /// the level that are not groups by it.
     pub by: GroupKey,
     /// The entities it is a group of: one, or for a group by composer or
-    /// performer several artists with the same performances. An album that
+    /// performer several artists with the same recordings. An album that
     /// is a result itself is not repeated among the nodes.
     pub keys: Vec<Entity>,
     /// Whether the key is an album that is not a result itself and only
     /// contains results. Does not depend on the enclosing groups.
     pub indirect: bool,
-    /// The number of distinct matching performances in this group. For an
-    /// album, "contains `matches` of `performances`".
+    /// The number of distinct matching recordings in this group. For an
+    /// album, "contains `matches` of `recordings`".
     pub matches: u32,
-    /// Empty for an album that is a result although none of its performances
+    /// Empty for an album that is a result although none of its recordings
     /// is.
     #[cfg_attr(feature = "openapi", schema(no_recursion))]
     pub nodes: Vec<Node>,
@@ -380,7 +380,7 @@ pub struct Group {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ResultNode {
     pub row: Row,
-    /// The albums that a performance matches some word by only because of
+    /// The albums that a recording matches some word by only because of
     /// their titles; empty for a direct result.
     pub via: Vec<AlbumRef>,
 }
@@ -398,14 +398,14 @@ pub struct AlbumRef {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum Row {
-    Performance(PerformanceRow),
+    Recording(RecordingRow),
     Album(AlbumRow),
 }
 
 impl Row {
     pub fn id(&self) -> &str {
         match self {
-            Row::Performance(p) => &p.id,
+            Row::Recording(p) => &p.id,
             Row::Album(a) => &a.id,
         }
     }
@@ -413,18 +413,18 @@ impl Row {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct PerformanceRow {
+pub struct RecordingRow {
     pub id: String,
-    /// The work's display name; the first recording's name if it has no work.
+    /// The work's display name; the first track's name if it has no work.
     pub work: String,
-    /// Everyone the performance credits, composers included, in display
+    /// Everyone the recording credits, composers included, in display
     /// order: show them as they come. The client chooses whom to show.
     pub credits: Vec<Credit>,
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub year: Option<i32>,
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub length_ms: Option<i64>,
-    /// Titles of the albums the performance is owned on.
+    /// Titles of the albums the recording is owned on.
     pub owned_on: Vec<String>,
 }
 
@@ -439,8 +439,8 @@ pub struct AlbumRow {
     pub artists: Vec<ArtistRef>,
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub year: Option<i32>,
-    /// How many performances the album contains.
-    pub performances: u32,
+    /// How many recordings the album contains.
+    pub recordings: u32,
     /// Set when the album is owned only as part of a box set.
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub owned_via: Option<String>,
@@ -470,21 +470,21 @@ pub struct WorkDetail {
     pub name: String,
 }
 
-/// A performance: its summary, its recordings (once each, however many
+/// A recording: its summary, its tracks (once each, however many
 /// copies are owned) and the albums it is owned on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct PerformanceDetail {
-    pub summary: PerformanceRow,
-    pub recordings: Vec<PerformanceRecording>,
+pub struct RecordingDetail {
+    pub summary: RecordingRow,
+    pub tracks: Vec<RecordingTrack>,
     pub owned_on: Vec<OwnedCopy>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct PerformanceRecording {
-    /// Its work's name relative to the performance's work ("I. Allegro ma
-    /// non tanto"); the recording name if it has no work.
+pub struct RecordingTrack {
+    /// Its work's name relative to the recording's work ("I. Allegro ma
+    /// non tanto"); the track name if it has no work.
     pub title: String,
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub length_ms: Option<i64>,
@@ -495,13 +495,14 @@ pub struct PerformanceRecording {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct AlbumDetail {
     pub summary: AlbumRow,
-    pub tracks: Vec<Track>,
+    pub tracks: Vec<AlbumTrack>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// A track at its position on the album.
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct Track {
-    pub position: TrackPosition,
+pub struct AlbumTrack {
+    pub position: Position,
     /// As printed on the album.
     pub title: String,
     #[cfg_attr(feature = "openapi", schema(required = true))]
@@ -510,7 +511,7 @@ pub struct Track {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct TrackPosition {
+pub struct Position {
     pub disc: i32,
     pub position: i32,
 }
@@ -519,10 +520,10 @@ pub struct TrackPosition {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct OwnedCopy {
     pub album: AlbumRef,
-    pub tracks: Vec<TrackPosition>,
+    pub positions: Vec<Position>,
 }
 
-impl PerformanceRow {
+impl RecordingRow {
     /// Artists credited in any of `roles`, ordered by `roles` first, each once.
     pub fn artists(&self, roles: &[Role]) -> Vec<&ArtistRef> {
         let mut out: Vec<&ArtistRef> = vec![];
@@ -663,8 +664,8 @@ pub struct CoverageCounts {
     /// Parked files. The other counts leave them out.
     pub parked: u64,
     pub release_id: u64,
-    pub track_id: u64,
-    pub recording_id: u64,
+    pub mb_track_id: u64,
+    pub mb_recording_id: u64,
     pub disc_id: u64,
     /// Files without any of these.
     pub unidentified: u64,
@@ -696,11 +697,11 @@ pub struct Coverage {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub enum Tier {
-    /// Release or track IDs.
+    /// Release or MB track IDs.
     A,
-    /// Disc IDs, confirmed by recording IDs or durations.
+    /// Disc IDs, confirmed by MB recording IDs or durations.
     B,
-    /// Recording IDs.
+    /// MB recording IDs.
     C,
     /// Several releases fit equally well.
     D,
@@ -710,15 +711,15 @@ impl Tier {
     pub const ALL: [Tier; 4] = [Tier::A, Tier::B, Tier::C, Tier::D];
 }
 
-/// Why a file is taken for a track.
+/// Why a file is taken for an MB track.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "snake_case")]
 pub enum Evidence {
-    /// It has its track ID.
-    Track,
-    /// It has its recording ID.
-    Recording,
+    /// It has its MB track ID.
+    MbTrack,
+    /// It has its MB recording ID.
+    MbRecording,
     /// It is at its position on a disc with the disc ID, and as long.
     Duration,
 }
@@ -740,7 +741,7 @@ pub struct MatchStatus {
     pub unknown_ids: u64,
 }
 
-/// A set of files that make up a release. All its audio tracks have a file.
+/// A set of files that make up a release. All its audio MB tracks have a file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CandidateSummary {
@@ -757,7 +758,7 @@ pub struct CandidateSummary {
     pub files: u64,
     /// Number of directories with these files.
     pub directories: u64,
-    /// Files with a recording ID other than the track's.
+    /// Files with an MB recording ID other than the MB track's.
     pub conflicts: u64,
 }
 
@@ -796,25 +797,23 @@ pub struct CandidateEdition {
     pub country: Option<String>,
     pub format: Option<String>,
     pub catalog_number: Option<String>,
-    /// All audio tracks, in order.
-    pub tracks: Vec<CandidateTrack>,
+    /// All audio MB tracks, in order.
+    pub mb_tracks: Vec<CandidateMbTrack>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct CandidateTrack {
+pub struct CandidateMbTrack {
     pub disc: i32,
     pub position: i32,
-    /// Track MBID.
-    pub track_id: String,
-    /// Recording MBID.
-    pub recording_id: String,
+    pub mb_track_id: String,
+    pub mb_recording_id: String,
     pub title: String,
     pub length_ms: Option<i64>,
     /// Path of the file.
     pub file: String,
     pub file_duration_ms: Option<i64>,
     pub evidence: Evidence,
-    /// The file has a recording ID, but not the track's.
+    /// The file has an MB recording ID, but not the MB track's.
     pub conflict: bool,
 }

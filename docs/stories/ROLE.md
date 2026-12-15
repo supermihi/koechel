@@ -6,7 +6,7 @@ summary: Restrict an artist to a role, e.g. Barenboim as pianist.
 missing:
 ---
 
-I want to find all performances featuring Daniel Barenboim as pianist, not as conductor. 
+I want to find all recordings featuring Daniel Barenboim as pianist, not as conductor. 
 
 How exactly I express that intent is open, as long as it doesn't require much clicking/typing and is discoverable from the UI. Perhaps a detail expander on the search pill for the artist? In any case the _default_ should be to _not_ specify the role.
 

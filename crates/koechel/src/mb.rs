@@ -100,7 +100,7 @@ pub struct Work {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct Recording {
+pub struct MbRecording {
     pub mbid: String,
     pub name: String,
     #[serde(default)]
@@ -128,7 +128,7 @@ pub struct Event {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-pub struct Track {
+pub struct MbTrack {
     pub mbid: String,
     pub position: i32,
     pub name: String,
@@ -143,7 +143,7 @@ pub struct Track {
 pub struct Medium {
     pub position: i32,
     #[serde(default)]
-    pub tracks: Vec<Track>,
+    pub tracks: Vec<MbTrack>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

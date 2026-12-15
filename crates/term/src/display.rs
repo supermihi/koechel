@@ -1,6 +1,6 @@
 //! Display helpers shared by the terminal clients.
 
-use koechel_api::{ArtistRef, Entity, OwnedCopy, PerformanceDetail, PerformanceRecording, PerformanceRow, Pill};
+use koechel_api::{ArtistRef, Entity, OwnedCopy, RecordingDetail, RecordingTrack, RecordingRow, Pill};
 
 /// Names joined with `sep`.
 pub fn names(artists: &[&ArtistRef], sep: &str) -> String {
@@ -25,15 +25,15 @@ pub fn by(e: &Entity, pills: &[Pill]) -> String {
 }
 
 /// "Composer: work".
-pub fn title(p: &PerformanceRow) -> String {
+pub fn title(p: &RecordingRow) -> String {
     let composers = p.composers();
     if composers.is_empty() { p.work.clone() } else { format!("{}: {}", names(&composers, ", "), p.work) }
 }
 
-/// The recordings worth listing: none if it is a single one named like
+/// The tracks worth listing: none if it is a single one named like
 /// the work, which its row already says.
-pub fn listed_recordings(d: &PerformanceDetail) -> &[PerformanceRecording] {
-    match &d.recordings[..] {
+pub fn listed_tracks(d: &RecordingDetail) -> &[RecordingTrack] {
+    match &d.tracks[..] {
         [r] if r.title == d.summary.work => &[],
         all => all,
     }
@@ -42,7 +42,7 @@ pub fn listed_recordings(d: &PerformanceDetail) -> &[PerformanceRecording] {
 /// Track positions as consecutive ranges per disc: "5-2–4, 6-1".
 pub fn track_ranges(c: &OwnedCopy) -> String {
     let mut ranges: Vec<(i32, i32, i32)> = vec![];
-    for t in &c.tracks {
+    for t in &c.positions {
         match ranges.last_mut() {
             Some((disc, _, end)) if *disc == t.disc && *end + 1 == t.position => *end = t.position,
             _ => ranges.push((t.disc, t.position, t.position)),

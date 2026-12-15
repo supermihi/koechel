@@ -21,7 +21,7 @@ use axum::routing::get;
 use axum::Router;
 use koechel_api::client::Client;
 use koechel_api::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, PerformanceDetail, Query, Results, ScanRequest,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, RecordingDetail, Query, Results, ScanRequest,
     ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
 };
 use tokio::net::TcpListener;
@@ -175,25 +175,25 @@ async fn suggest(
 
 /// The results of a query.
 ///
-/// The performances and albums that match every pill and every word of the
+/// The recordings and albums that match every pill and every word of the
 /// text. A pill or word matches
-/// - by an artist: the performances and albums crediting them, including as
+/// - by an artist: the recordings and albums crediting them, including as
 ///   composer or lyricist of what is performed (an album credits whom its own
-///   credit names and whoever is credited on all its performances);
-/// - by a work: the performances of it or of works that are part of it;
-/// - by an album: the album, and the performances it contains;
-/// - by a performance (words only): the performance.
+///   credit names and whoever is credited on all its recordings);
+/// - by a work: the recordings of it or of works that are part of it;
+/// - by an album: the album, and the recordings it contains;
+/// - by a recording (words only): the recording.
 ///
 /// They are grouped by the keys of `grouping`; a repeated key is an error. A
-/// performance's performers are the main ones, without pills. Direct results
+/// recording's performers are the main ones, without pills. Direct results
 /// come before indirect ones, and results without a key at the end of their
 /// level, grouped by the remaining keys. An album has only the album key;
 /// without it in the grouping, an album is listed only if none of its
-/// performances is listed as a direct result. Grouped by album with an album pill, only that album is a group.
+/// recordings is listed as a direct result. Grouped by album with an album pill, only that album is a group.
 ///
-/// Ungrouped, a matching album stands for a performance on it, which is not
-/// listed, if the performance matches some word only by an album's title, if
-/// the album is a pill, or if it is a single recording and everything on the
+/// Ungrouped, a matching album stands for a recording on it, which is not
+/// listed, if the recording matches some word only by an album's title, if
+/// the album is a pill, or if it is a single track and everything on the
 /// album matches.
 #[utoipa::path(
     post,
@@ -221,22 +221,22 @@ fn found<T>(kind: &str, id: &str, entity: Option<T>) -> ApiResult<T> {
     entity.map(Json).ok_or_else(|| ApiError(StatusCode::NOT_FOUND, format!("no {kind} with id {id}")))
 }
 
-/// A performance by id.
+/// A recording by id.
 ///
-/// Its recordings and the albums it is owned on.
+/// Its tracks and the albums it is owned on.
 #[utoipa::path(
     get,
-    path = "/api/performances/{id}",
-    params(("id" = String, Path, description = "Performance id, as in its result row")),
+    path = "/api/recordings/{id}",
+    params(("id" = String, Path, description = "Recording id, as in its result row")),
     responses(
-        (status = 200, body = PerformanceDetail),
-        (status = 404, description = "No such performance", body = ErrorBody),
+        (status = 200, body = RecordingDetail),
+        (status = 404, description = "No such recording", body = ErrorBody),
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
-async fn performance(State(app): State<App>, UrlPath(id): UrlPath<String>) -> ApiResult<PerformanceDetail> {
+async fn recording(State(app): State<App>, UrlPath(id): UrlPath<String>) -> ApiResult<RecordingDetail> {
     let key = id.clone();
-    found("performance", &id, with_engine(app, move |e| e.performance(&key)).await?)
+    found("recording", &id, with_engine(app, move |e| e.recording(&key)).await?)
 }
 
 /// An album by MBID.
@@ -557,7 +557,7 @@ fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(suggest))
         .routes(routes!(results))
-        .routes(routes!(performance))
+        .routes(routes!(recording))
         .routes(routes!(album))
         .routes(routes!(artist))
         .routes(routes!(work))

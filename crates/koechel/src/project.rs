@@ -2,8 +2,8 @@
 //! stored in SQLite. Deterministic: same snapshot + settings ⇒ same database.
 //!
 //! Layers (see `schema.sql` and docs/reference/data-model.md):
-//! - source: artists, works, albums/releases/tracks, recordings, close to MB
-//! - derived: work closure, performances, credits
+//! - source: artists, works, albums/releases/positions, tracks, close to MB
+//! - derived: work closure, recordings, credits
 //! - query bridge: `path`, which term entities lead to which result
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -29,7 +29,7 @@ pub struct Settings {
 pub struct Stats {
     pub owned_releases: usize,
     pub snapshot_entities: usize,
-    pub performances: usize,
+    pub recordings: usize,
     pub albums: usize,
 }
 
@@ -111,17 +111,17 @@ pub fn project(snapshot: &Snapshot, settings: &Settings, db_path: &Path) -> Resu
         put.execute(("settings", serde_json::to_string(settings)?))?;
         put.execute(("snapshot_manifest", serde_json::to_string(&manifest)?))?;
     }
-    let (performances, albums) = Projection::new(&src, settings).write(&tx)?;
+    let (recordings, albums) = Projection::new(&src, settings).write(&tx)?;
     tx.commit()?;
 
-    Ok(Stats { owned_releases: manifest.owned_releases.len(), snapshot_entities, performances, albums })
+    Ok(Stats { owned_releases: manifest.owned_releases.len(), snapshot_entities, recordings, albums })
 }
 
 /// The snapshot, parsed.
 struct Source {
     artists: BTreeMap<String, mb::Artist>,
     works: BTreeMap<String, mb::Work>,
-    recordings: BTreeMap<String, mb::Recording>,
+    tracks: BTreeMap<String, mb::MbRecording>,
     releases: BTreeMap<String, mb::Release>,
 }
 
@@ -133,14 +133,14 @@ impl Source {
         Ok(Self {
             artists: load(snapshot, "artist")?,
             works: load(snapshot, "work")?,
-            recordings: load(snapshot, "recording")?,
+            tracks: load(snapshot, "recording")?,
             releases: load(snapshot, "release")?,
         })
     }
 }
 
-/// How a recording-level performer relationship contributes, before the
-/// performance context decides soloist vs. performer.
+/// How a track-level performer relationship contributes, before the
+/// recording context decides soloist vs. performer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum PerformerKind {
     Conductor,
@@ -165,7 +165,7 @@ impl PartKind {
     }
 }
 
-/// A performer's standing on a recording (D32).
+/// A performer's standing on a track (D32).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Standing {
     /// In the artist credit, or every performer if the credit names none.
@@ -176,7 +176,7 @@ enum Standing {
     Side,
 }
 
-/// A recording-level performer relationship.
+/// A track-level performer relationship.
 struct Performer {
     artist: String,
     kind: PerformerKind,
@@ -184,7 +184,7 @@ struct Performer {
     standing: Standing,
 }
 
-/// Main and side performers (D32): the recording's artist credit decides.
+/// Main and side performers (D32): the track's artist credit decides.
 /// A performer named in `credited` is main; one who is a member of a group
 /// named there is folded into it; anyone else is a side performer. If the
 /// credit names none of the performers, directly or by membership (e.g. only
@@ -209,10 +209,10 @@ fn standings(performers: &[(&str, &mb::Artist)], credited: &[String]) -> Vec<Sta
     }
 }
 
-/// The artists of a performance's artist credits who perform without a main
+/// The artists of a recording's artist credits who perform without a main
 /// performing relationship of their own (a band whose members are folded, a
 /// leader), and so are credited as `performer`: all of them but those who
-/// only wrote the work, unless that leaves the performance without main
+/// only wrote the work, unless that leaves the recording without main
 /// performers (a singer-songwriter). `performs` are the main performers by
 /// relationship, `writers` the composers and lyricists of its works.
 fn performers_by_credit<'s>(credited: &[&'s str], performs: &BTreeSet<&str>, writers: &BTreeSet<&str>) -> BTreeSet<&'s str> {
@@ -221,10 +221,10 @@ fn performers_by_credit<'s>(credited: &[&'s str], performs: &BTreeSet<&str>, wri
     if performing.is_empty() && performs.is_empty() { without.into_iter().collect() } else { performing }
 }
 
-/// What a recording contributes to performance detection and credits.
-struct Rec {
+/// What a track contributes to recording detection and credits.
+struct TrackFacts {
     works: Vec<String>,
-    /// The root work, if the recording's works have exactly one.
+    /// The root work, if the track's works have exactly one.
     root: Option<String>,
     year: Option<i32>,
     /// The artists of its artist credit, in credit order (known artists only).
@@ -244,7 +244,7 @@ struct Projection<'a> {
     ancestors: BTreeMap<String, BTreeMap<String, i32>>,
     /// work → own and inherited composer/lyricist credits.
     work_credits: BTreeMap<String, BTreeSet<(String, Role)>>,
-    recs: BTreeMap<String, Rec>,
+    tracks: BTreeMap<String, TrackFacts>,
 }
 
 impl<'a> Projection<'a> {
@@ -255,10 +255,10 @@ impl<'a> Projection<'a> {
             parts: BTreeMap::new(),
             ancestors: BTreeMap::new(),
             work_credits: BTreeMap::new(),
-            recs: BTreeMap::new(),
+            tracks: BTreeMap::new(),
         };
         p.derive_works();
-        p.derive_recordings();
+        p.derive_tracks();
         p
     }
 
@@ -346,17 +346,17 @@ impl<'a> Projection<'a> {
         current
     }
 
-    fn derive_recordings(&mut self) {
-        const PERFORMANCE_RELS: [&str; 6] =
+    fn derive_tracks(&mut self) {
+        const PERFORMING_RELS: [&str; 6] =
             ["performance", "instrument", "vocal", "performer", "conductor", "performing orchestra"];
         const FLAGS: [&str; 4] = ["guest", "solo", "additional", "minor"];
-        let mut recs = BTreeMap::new();
-        for r in self.src.recordings.values() {
+        let mut tracks = BTreeMap::new();
+        for r in self.src.tracks.values() {
             let mut works = vec![];
             let mut performers = vec![];
             let mut year: Option<i32> = None;
             for rel in &r.relationships {
-                if PERFORMANCE_RELS.contains(&rel.kind.as_str())
+                if PERFORMING_RELS.contains(&rel.kind.as_str())
                     && let Some(y) = rel.begin.as_deref().and_then(mb::year)
                 {
                     year = Some(year.map_or(y, |old| old.min(y)));
@@ -420,33 +420,33 @@ impl<'a> Projection<'a> {
                     standing,
                 })
                 .collect();
-            recs.insert(r.mbid.clone(), Rec { works, root, year, credited, performers, key_performers });
+            tracks.insert(r.mbid.clone(), TrackFacts { works, root, year, credited, performers, key_performers });
         }
-        self.recs = recs;
+        self.tracks = tracks;
     }
 
-    /// A performance's credits, in the display order (D32; see *Credits* in
+    /// A recording's credits, in the display order (D32; see *Credits* in
     /// docs/reference/data-model.md). Artists of the artist credit come in
     /// its order, with their relationship roles or as performers by credit
     /// ([`performers_by_credit`]); main performers outside the credit (the
     /// fallback of [`standings`]) come by role.
-    fn performance_credits<'s>(&'s self, recs: &'s [String]) -> Vec<(&'s str, Role, Option<&'s str>)> {
-        let recs: Vec<&Rec> = recs.iter().map(|r| &self.recs[r]).collect();
-        let main = |r: &'s Rec| r.performers.iter().filter(|p| p.standing == Standing::Main);
-        let has_ensemble = recs.iter().any(|r| main(r).any(|p| p.kind != PerformerKind::Individual));
+    fn recording_credits<'s>(&'s self, tracks: &'s [String]) -> Vec<(&'s str, Role, Option<&'s str>)> {
+        let tracks: Vec<&TrackFacts> = tracks.iter().map(|r| &self.tracks[r]).collect();
+        let main = |r: &'s TrackFacts| r.performers.iter().filter(|p| p.standing == Standing::Main);
+        let has_ensemble = tracks.iter().any(|r| main(r).any(|p| p.kind != PerformerKind::Individual));
         let role = |p: &Performer| match p.kind {
             PerformerKind::Conductor => Role::Conductor,
             PerformerKind::Ensemble => Role::Ensemble,
             PerformerKind::Individual if has_ensemble => Role::Soloist,
             PerformerKind::Individual => Role::Performer,
         };
-        let credited: Vec<&str> = recs.iter().flat_map(|r| r.credited.iter().map(String::as_str)).collect();
-        let performs: BTreeSet<&str> = recs.iter().flat_map(|r| main(r).map(|p| p.artist.as_str())).collect();
+        let credited: Vec<&str> = tracks.iter().flat_map(|r| r.credited.iter().map(String::as_str)).collect();
+        let performs: BTreeSet<&str> = tracks.iter().flat_map(|r| main(r).map(|p| p.artist.as_str())).collect();
         let writers: BTreeSet<&str> =
-            recs.iter().flat_map(|r| &r.works).flat_map(|w| self.work_credits[w].iter().map(|(a, _)| a.as_str())).collect();
+            tracks.iter().flat_map(|r| &r.works).flat_map(|w| self.work_credits[w].iter().map(|(a, _)| a.as_str())).collect();
         let mut by_credit = performers_by_credit(&credited, &performs, &writers);
         let mut out: Vec<(&str, Role, Option<&str>)> = vec![];
-        for r in &recs {
+        for r in &tracks {
             for a in &r.credited {
                 if by_credit.remove(a.as_str()) {
                     out.push((a, Role::Performer, None));
@@ -457,21 +457,21 @@ impl<'a> Projection<'a> {
             }
         }
         for wanted in Role::PERFORMING {
-            for r in &recs {
+            for r in &tracks {
                 for p in main(r).filter(|p| role(p) == wanted && !r.credited.contains(&p.artist)) {
                     out.push((&p.artist, wanted, p.instrument.as_deref()));
                 }
             }
         }
         let main_artists: BTreeSet<&str> = out.iter().map(|(a, ..)| *a).collect();
-        for r in &recs {
+        for r in &tracks {
             for p in r.performers.iter().filter(|p| p.standing == Standing::Side) {
                 if !main_artists.contains(p.artist.as_str()) {
                     out.push((&p.artist, Role::Side, p.instrument.as_deref()));
                 }
             }
         }
-        for r in &recs {
+        for r in &tracks {
             for w in &r.works {
                 for (a, role) in &self.work_credits[w] {
                     out.push((a, *role, None));
@@ -497,9 +497,9 @@ impl<'a> Projection<'a> {
             .map(|a| a.name.as_str())
     }
 
-    /// Group owned recordings into performances (D12). Returns the
-    /// performances as ordered recording lists, sorted by id.
-    fn detect_performances(&self) -> BTreeMap<String, Vec<String>> {
+    /// Group owned tracks into recordings (D12). Returns the
+    /// recordings as ordered track lists, sorted by id.
+    fn detect_recordings(&self) -> BTreeMap<String, Vec<String>> {
         let mut uf = UnionFind::default();
         let mut first_seen: HashMap<String, usize> = HashMap::new();
         for release in self.src.releases.values() {
@@ -507,15 +507,15 @@ impl<'a> Projection<'a> {
             let mut run_leaves: BTreeSet<&str> = BTreeSet::new();
             for t in tracks_in_order(release) {
                 let id = t.recording.as_str();
-                let Some(rec) = self.recs.get(id) else { continue };
+                let Some(rec) = self.tracks.get(id) else { continue };
                 let n = first_seen.len();
                 first_seen.entry(id.to_string()).or_insert(n);
                 uf.add(id);
                 // A work repeated from the previous track is one movement
                 // split over tracks; repeated from further back, it starts a
-                // new performance.
+                // new recording.
                 let continues = run.last().is_some_and(|&last| {
-                    let prev = &self.recs[last];
+                    let prev = &self.tracks[last];
                     rec.root.is_some()
                         && rec.root == prev.root
                         && rec.key_performers == prev.key_performers
@@ -538,11 +538,11 @@ impl<'a> Projection<'a> {
         }
         groups
             .into_values()
-            .map(|mut recs| {
-                recs.sort_by_key(|r| first_seen[r]);
-                let mut sorted = recs.clone();
+            .map(|mut tracks| {
+                tracks.sort_by_key(|r| first_seen[r]);
+                let mut sorted = tracks.clone();
                 sorted.sort();
-                (format!("p{:016x}", fnv1a(sorted.join(",").as_bytes())), recs)
+                (format!("p{:016x}", fnv1a(sorted.join(",").as_bytes())), tracks)
             })
             .collect()
     }
@@ -606,15 +606,15 @@ impl<'a> Projection<'a> {
             }
         }
 
-        // --- recordings
+        // --- tracks
         {
             let mut ins =
-                tx.prepare("INSERT INTO recording (id, name, length_ms, year) VALUES (?1, ?2, ?3, ?4)")?;
+                tx.prepare("INSERT INTO track (id, name, length_ms, year) VALUES (?1, ?2, ?3, ?4)")?;
             let mut ins_w = tx.prepare(
-                "INSERT OR IGNORE INTO recording_work (recording, work, partial, live) VALUES (?1, ?2, ?3, ?4)",
+                "INSERT OR IGNORE INTO track_work (track, work, partial, live) VALUES (?1, ?2, ?3, ?4)",
             )?;
-            for r in src.recordings.values() {
-                ins.execute((&r.mbid, &r.name, r.length_ms, self.recs[&r.mbid].year))?;
+            for r in src.tracks.values() {
+                ins.execute((&r.mbid, &r.name, r.length_ms, self.tracks[&r.mbid].year))?;
                 for rel in &r.relationships {
                     if rel.kind == "performance" && rel.target_type == "work" && src.works.contains_key(&rel.target)
                     {
@@ -640,7 +640,7 @@ impl<'a> Projection<'a> {
             )?;
             let mut ins_r = tx.prepare("INSERT INTO release (id, album, title, date) VALUES (?1, ?2, ?3, ?4)")?;
             let mut ins_t = tx.prepare(
-                "INSERT INTO track (id, release, disc, position, recording, title, length_ms)
+                "INSERT INTO mb_track (id, release, disc, position, track, title, length_ms)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             )?;
             for rel in src.releases.values() {
@@ -670,7 +670,7 @@ impl<'a> Projection<'a> {
             }
         }
 
-        // --- performances and their credits
+        // --- recordings and their credits
         let mut ins_credit = tx.prepare(
             "INSERT OR IGNORE INTO credit (subject_kind, subject_id, artist, role, instrument)
              VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -678,59 +678,59 @@ impl<'a> Projection<'a> {
         let mut ins_path = tx.prepare(
             "INSERT OR IGNORE INTO path (result_kind, result_id, term_kind, term_id) VALUES (?1, ?2, ?3, ?4)",
         )?;
-        let performances = self.detect_performances();
-        let mut perf_of_rec: HashMap<&str, &str> = HashMap::new();
-        let mut perf_root: BTreeMap<&str, Option<&str>> = BTreeMap::new();
-        let mut perf_artists: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+        let recordings = self.detect_recordings();
+        let mut recording_of_track: HashMap<&str, &str> = HashMap::new();
+        let mut recording_root: BTreeMap<&str, Option<&str>> = BTreeMap::new();
+        let mut recording_artists: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
         {
             let mut ins_p =
-                tx.prepare("INSERT INTO performance (id, work, year, length_ms) VALUES (?1, ?2, ?3, ?4)")?;
+                tx.prepare("INSERT INTO recording (id, work, year, length_ms) VALUES (?1, ?2, ?3, ?4)")?;
             let mut ins_pr = tx
-                .prepare("INSERT INTO performance_recording (performance, recording, ord) VALUES (?1, ?2, ?3)")?;
-            for (pid, recs) in &performances {
-                let root = self.recs[&recs[0]].root.as_deref();
-                let year = recs.iter().filter_map(|r| self.recs[r].year).min();
-                let lengths: Vec<i64> = recs.iter().filter_map(|r| src.recordings[r].length_ms).collect();
+                .prepare("INSERT INTO recording_track (recording, track, ord) VALUES (?1, ?2, ?3)")?;
+            for (pid, tracks) in &recordings {
+                let root = self.tracks[&tracks[0]].root.as_deref();
+                let year = tracks.iter().filter_map(|r| self.tracks[r].year).min();
+                let lengths: Vec<i64> = tracks.iter().filter_map(|r| src.tracks[r].length_ms).collect();
                 let length = (!lengths.is_empty()).then(|| lengths.iter().sum::<i64>());
                 ins_p.execute((pid, root, year, length))?;
-                for (i, r) in recs.iter().enumerate() {
+                for (i, r) in tracks.iter().enumerate() {
                     ins_pr.execute((pid, r, i as i64))?;
-                    perf_of_rec.insert(r, pid);
+                    recording_of_track.insert(r, pid);
                 }
-                perf_root.insert(pid, root);
-                // A work-less performance's own name is its recording's
+                recording_root.insert(pid, root);
+                // A work-less recording's own name is its track's
                 // (D29); others are named only by their works.
-                ins_path.execute(("performance", pid, "performance", pid))?;
+                ins_path.execute(("recording", pid, "recording", pid))?;
                 if root.is_none() {
-                    for r in recs {
-                        names.insert(("performance", pid.to_string(), src.recordings[r].name.clone()));
+                    for r in tracks {
+                        names.insert(("recording", pid.to_string(), src.tracks[r].name.clone()));
                     }
                 }
 
-                let credits = self.performance_credits(recs);
-                let artists = perf_artists.entry(pid).or_default();
+                let credits = self.recording_credits(tracks);
+                let artists = recording_artists.entry(pid).or_default();
                 for (a, role, instrument) in credits {
-                    ins_credit.execute(("performance", pid, a, role.as_str(), instrument))?;
-                    ins_path.execute(("performance", pid, "artist", a))?;
+                    ins_credit.execute(("recording", pid, a, role.as_str(), instrument))?;
+                    ins_path.execute(("recording", pid, "artist", a))?;
                     artists.insert(a);
                 }
                 if let Some(root) = root {
                     for anc in self.ancestors[root].keys() {
-                        ins_path.execute(("performance", pid, "work", anc))?;
+                        ins_path.execute(("recording", pid, "work", anc))?;
                     }
                 }
             }
         }
 
         // --- albums: their album artists, and paths from them and from
-        // what all their performances share (D15)
+        // what all their recordings share (D15)
         let mut ins_album_artist =
             tx.prepare("INSERT OR IGNORE INTO album_artist (album, artist, ord) VALUES (?1, ?2, ?3)")?;
         for (album, releases) in &album_releases {
-            let perfs: BTreeSet<&str> = releases
+            let on_album: BTreeSet<&str> = releases
                 .iter()
                 .flat_map(|r| r.media.iter().flat_map(|m| &m.tracks))
-                .filter_map(|t| perf_of_rec.get(t.recording.as_str()).copied())
+                .filter_map(|t| recording_of_track.get(t.recording.as_str()).copied())
                 .collect();
             let mut artists: BTreeSet<&str> = BTreeSet::new();
             for (i, c) in releases[0].release_group.artist_credit.iter().enumerate() {
@@ -739,14 +739,14 @@ impl<'a> Projection<'a> {
                     artists.insert(&c.artist);
                 }
             }
-            let shared_artists = intersect(perfs.iter().map(|p| perf_artists[p].clone()));
+            let shared_artists = intersect(on_album.iter().map(|p| recording_artists[p].clone()));
             artists.extend(shared_artists);
             for a in artists {
                 ins_path.execute(("album", album, "artist", a))?;
             }
             ins_path.execute(("album", album, "album", album))?;
-            for p in perfs {
-                ins_path.execute(("performance", p, "album", album))?;
+            for p in on_album {
+                ins_path.execute(("recording", p, "album", album))?;
             }
         }
 
@@ -775,7 +775,7 @@ impl<'a> Projection<'a> {
             }
         }
 
-        Ok((performances.len(), album_releases.len()))
+        Ok((recordings.len(), album_releases.len()))
     }
 }
 
@@ -802,13 +802,13 @@ fn relative_name(title: &str, ancestor_names: &[String]) -> String {
     title.to_string()
 }
 
-fn tracks_in_order(release: &mb::Release) -> Vec<&mb::Track> {
+fn tracks_in_order(release: &mb::Release) -> Vec<&mb::MbTrack> {
     let mut media: Vec<&mb::Medium> = release.media.iter().collect();
     media.sort_by_key(|m| m.position);
     media
         .into_iter()
         .flat_map(|m| {
-            let mut ts: Vec<&mb::Track> = m.tracks.iter().collect();
+            let mut ts: Vec<&mb::MbTrack> = m.tracks.iter().collect();
             ts.sort_by_key(|t| t.position);
             ts
         })

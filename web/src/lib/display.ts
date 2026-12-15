@@ -1,5 +1,5 @@
 // Display rules: which credits a row shows, and how values are written.
-import type { ArtistRef, Entity, GroupKey, OwnedCopy, PerformanceDetail, PerformanceRecording, PerformanceRow, PerformingRole, Pill, Role } from "./types.ts";
+import type { ArtistRef, Entity, GroupKey, OwnedCopy, RecordingDetail, RecordingTrack, RecordingRow, PerformingRole, Pill, Role } from "./types.ts";
 import { isPerforming, isPillKind } from "./types.ts";
 
 export function pillKey(p: Pill): string {
@@ -37,7 +37,7 @@ export function entityBy(e: Entity, pills: Pill[]): string {
 }
 
 /** Artists credited in any of `roles`, ordered by `roles` first, each once. */
-export function artists(p: PerformanceRow, roles: Role[]): ArtistRef[] {
+export function artists(p: RecordingRow, roles: Role[]): ArtistRef[] {
   const out: ArtistRef[] = [];
   for (const role of roles) {
     for (const c of p.credits) {
@@ -47,13 +47,13 @@ export function artists(p: PerformanceRow, roles: Role[]): ArtistRef[] {
   return out;
 }
 
-export function composers(p: PerformanceRow): ArtistRef[] {
+export function composers(p: RecordingRow): ArtistRef[] {
   return artists(p, ["composer"]);
 }
 
 /** The main performers (D32): those with a performing role, in the
  * server's order (artist-credit order), each once. */
-export function performers(p: PerformanceRow): ArtistRef[] {
+export function performers(p: RecordingRow): ArtistRef[] {
   const out: ArtistRef[] = [];
   for (const c of p.credits) {
     if (isPerforming(c.role) && !out.some((o) => o.id === c.artist.id)) out.push(c.artist);
@@ -63,19 +63,19 @@ export function performers(p: PerformanceRow): ArtistRef[] {
 
 /** The role a main performer is shown with: the first of conductor,
  * ensemble, soloist they are credited in, else performer. */
-export function performerRole(p: PerformanceRow, a: ArtistRef): PerformingRole {
+export function performerRole(p: RecordingRow, a: ArtistRef): PerformingRole {
   const roles = p.credits.filter((c) => c.artist.id === a.id).map((c) => c.role);
   const order = ["conductor", "ensemble", "soloist"] satisfies Exclude<PerformingRole, "performer">[];
   return order.find((r) => roles.includes(r)) ?? "performer";
 }
 
 /** The side performers (D32): guests, session players, sidemen. */
-export function sidePerformers(p: PerformanceRow): ArtistRef[] {
+export function sidePerformers(p: RecordingRow): ArtistRef[] {
   return artists(p, ["side"]);
 }
 
 /** "Composer: work", leaving out composers that are `pills`. */
-export function title(p: PerformanceRow, pills: Pill[]): string {
+export function title(p: RecordingRow, pills: Pill[]): string {
   const c = withoutPills(composers(p), pills);
   return c.length ? `${names(c, ", ")}: ${p.work}` : p.work;
 }
@@ -88,17 +88,17 @@ export function names(list: ArtistRef[], sep: string): string {
   return list.map((a) => a.name).join(sep);
 }
 
-/** The recordings worth listing: none if it is a single one named like the
+/** The tracks worth listing: none if it is a single one named like the
  * work, which its row already says. */
-export function listedRecordings(p: PerformanceDetail): PerformanceRecording[] {
-  const [only, ...more] = p.recordings;
-  return only && more.length === 0 && only.title === p.summary.work ? [] : p.recordings;
+export function listedTracks(p: RecordingDetail): RecordingTrack[] {
+  const [only, ...more] = p.tracks;
+  return only && more.length === 0 && only.title === p.summary.work ? [] : p.tracks;
 }
 
 /** Track positions as consecutive ranges per disc: "5-2–4, 6-1". */
 export function trackRanges(c: OwnedCopy): string {
   const ranges: [number, number, number][] = [];
-  for (const t of c.tracks) {
+  for (const t of c.positions) {
     const last = ranges.at(-1);
     if (last && last[0] === t.disc && last[2] + 1 === t.position) last[2] = t.position;
     else ranges.push([t.disc, t.position, t.position]);

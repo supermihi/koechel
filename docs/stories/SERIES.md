@@ -1,13 +1,13 @@
 ---
-title: Performances of a series
+title: Recordings of a series
 tags: "#model #search"
 status: planned
-summary: Performances of the works of a series, grouped by work or by performer.
+summary: Recordings of the works of a series, grouped by work or by performer.
 missing:
 ---
 
-I want to explore which performances of choral preludes from Bach's _Leipziger Choräle for Organ_ I I own. After having identified both the composer and the series through usual search, I want to be able to switch between two views:
-- group by work; for each work, show all performances, sorted by organist name
+I want to explore which recordings of choral preludes from Bach's _Leipziger Choräle for Organ_ I I own. After having identified both the composer and the series through usual search, I want to be able to switch between two views:
+- group by work; for each work, show all recordings, sorted by organist name
 - group by organist; for each, show all preludes in the series recorded by them.
 
 

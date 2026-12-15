@@ -19,7 +19,7 @@ Use only these, as many as apply:
 
 - `#files`: from audio files to owned releases (inventory, matching, review, parking)
 - `#projection`: from owned releases to the database (fetch, project)
-- `#model`: entities, performances, credits
+- `#model`: entities, recordings, credits
 - `#search`: matching, names, grouping, ranking
 - `#api`: endpoints, wire types
 - `#ui`: any client; add `#web`, `#tui` or `#repl` if it concerns that one in particular
@@ -28,7 +28,7 @@ Use only these, as many as apply:
 Then read what the increment concerns: its stories, the decisions with its tags, and the page of `docs/reference/`:
 
 - `search.md`: search model, names, matching, suggestions
-- `data-model.md`: entities, performance detection, credits, `about`
+- `data-model.md`: entities, recording detection, credits, `about`
 - `ui.md`: UI vocabulary (search field, pill, result row, …)
 - `architecture.md`: principles and scope, data flow, crates, API, clients, test instances
 - `musicbrainz.md`: how MB data behaves

@@ -7,7 +7,7 @@
      marker opens
      a group, or shows a row's details; an album header has a separate
      tracklist action (D46). The marker is a chevron that turns down when
-     open. Indirect lines are dimmed and italic. A performance row has two lines, composer and work over
+     open. Indirect lines are dimmed and italic. A recording row has two lines, composer and work over
      the performers, each with an icon for their role; names wrap rather
      than being cut off. The year ends the first line of every kind of line;
      only the length, a fact about the audio, has a column at the right. -->
@@ -96,7 +96,7 @@
     </span>
 
     <div class="min-w-0 flex-1 space-y-0.5 leading-6">
-      {#if line.heading && line.item.type === "result" && line.item.result.row.type === "performance"}
+      {#if line.heading && line.item.type === "result" && line.item.result.row.type === "recording"}
         {@const side = knows.credits(line.item.result.row).side}
         {@render steps(line.heading, knownOutside(line, app.pills), side, false)}
       {:else if line.item.type === "group"}
@@ -104,7 +104,7 @@
         {@render steps(h, knows, 0, headerAlbum(h) !== null && hasMembers)}
       {:else}
         {@const row = line.item.result.row}
-        {#if row.type === "performance"}
+        {#if row.type === "recording"}
           {@const c = knows.credits(row)}
           {#if c.title}
             <div>
@@ -138,7 +138,7 @@
       {#if via(line)}<div class="text-sm">{via(line)}</div>{/if}
     </div>
 
-    {#if line.item.type === "result" && line.item.result.row.type === "performance"}
+    {#if line.item.type === "result" && line.item.result.row.type === "recording"}
       <span class="w-16 shrink-0 text-right font-mono text-[13px] leading-6 text-faint tabular-nums"
         >{duration(line.item.result.row.length_ms)}</span
       >

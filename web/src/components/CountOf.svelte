@@ -1,4 +1,4 @@
-<!-- A count as number and icon, "12 ♫" for 12 performances, in the colour of
+<!-- A count as number and icon, "12 ♫" for 12 recordings, in the colour of
      what it counts; the words are the tooltip and what screen readers say. The icon is sized
      to the font and sits on the baseline, like the digits. -->
 <script lang="ts">
@@ -13,7 +13,7 @@
     work: ["work", "text-work"],
     album: ["album", "text-album"],
     "ungrouped album": ["album", "text-album"],
-    performance: ["performance", "text-performance"],
+    recording: ["recording", "text-recording"],
   };
   const [name, color] = $derived(icon[count.what]);
 </script>

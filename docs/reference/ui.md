@@ -8,11 +8,11 @@ Each term is a control or display element, not a data-model entity.
 
 **Pill** — A constraint in the selection state, shown inside the search field. Created by picking a suggestion; removable.
 
-**Result list** — The results for the current pills and free-text words, as a flat list or, with a grouping, as a tree of group headers and rows. Updates live as they change. Order, groups and subsumption: [search model](search.md). Its title counts the groups, the performances and the indirect results.
+**Result list** — The results for the current pills and free-text words, as a flat list or, with a grouping, as a tree of group headers and rows. Updates live as they change. Order, groups and subsumption: [search model](search.md). Its title counts the groups, the recordings and the indirect results.
 
 **Grouping switch** — Sets the list of group keys, outermost first. It and the direct-only toggle last for the session, whatever the pills and words; initially there is no grouping (D46).
 
-**Group header** — One group in the result list: an album (title, artist credit, year), a work (title, composer) or an artist. Sibling groups by composer or by performer with the same performances are one group naming all of them (*John Lennon, Paul McCartney*; D48), and a group whose only member is a group shares its header with it (*Abbey Road › Maxwell's Silver Hammer*), on every level (D46); each step of such a header shows its kind. An album of which only some performances match says how many (n of m), the others show their number of performances. Headers can be opened and closed, independently in each place where they appear; they start closed, except a single one at the top level. Changing the grouping keeps the selected entity and opens its parents.
+**Group header** — One group in the result list: an album (title, artist credit, year), a work (title, composer) or an artist. Sibling groups by composer or by performer with the same recordings are one group naming all of them (*John Lennon, Paul McCartney*; D48), and a group whose only member is a group shares its header with it (*Abbey Road › Maxwell's Silver Hammer*), on every level (D46); each step of such a header shows its kind. An album of which only some recordings match says how many (n of m), the others show their number of recordings. Headers can be opened and closed, independently in each place where they appear; they start closed, except a single one at the top level. Changing the grouping keeps the selected entity and opens its parents.
 
 **Divider** — Precedes the results of a level that lack its key and says so ("no work"; "no other performer", since pills are no keys).
 
@@ -21,7 +21,7 @@ Each term is a control or display element, not a data-model entity.
 **Indirect result** — Looks weaker than a direct one, and not by colour alone. A row that matches a word only by the title of an album says "via album …".
 
 **Result row** — One entry in the result list. Its layout depends on the kind of result:
-- *performance row*: composer and work title, main performers in artist-credit order, side performers at most as a count "+N" (D32), year, total length.
+- *recording row*: composer and work title, main performers in artist-credit order, side performers at most as a count "+N" (D32), year, total length.
 - *album row*: title, artist credit, year.
 
 A line does not repeat what the pills and its enclosing headers say (D46):
@@ -32,5 +32,5 @@ A line does not repeat what the pills and its enclosing headers say (D46):
 
 How many names fit is up to the client (screen size, configuration).
 
-**Row expander** — Expands a result row or album header in place to show its details: tracks (for a performance: the movement recordings, unless it is a single one named like the work, and the albums it is owned on with track positions, the enclosing album by its positions only) and further metadata. One performance owned on several albums still yields one row. On an album header it is independent of opening the group, which shows only the matches (D42).
+**Row expander** — Expands a result row or album header in place to show its details: tracks (for a recording: the movement tracks, unless it is a single one named like the work, and the albums it is owned on with track positions, the enclosing album by its positions only) and further metadata. One recording owned on several albums still yields one row. On an album header it is independent of opening the group, which shows only the matches (D42).
 

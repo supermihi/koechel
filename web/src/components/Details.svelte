@@ -1,11 +1,11 @@
-<!-- A line's details, in place below it: a performance's recordings and the
+<!-- A line's details, in place below it: a recording's tracks and the
      albums it is on, an album's tracklist. A track's length follows its
      title, small and italic, so it is not mistaken for the column of
-     performance lengths. The albums a performance is on have the album
+     recording lengths. The albums a recording is on have the album
      icon and colour. What the line and its headers say is not repeated: a
-     single recording named like the work, the enclosing album (D46). -->
+     single track named like the work, the enclosing album (D46). -->
 <script lang="ts">
-  import { duration, listedRecordings, names, sidePerformers, trackRanges } from "../lib/display.ts";
+  import { duration, listedTracks, names, sidePerformers, trackRanges } from "../lib/display.ts";
   import type { Known } from "../lib/outline.ts";
   import type { Expansion } from "../lib/state.svelte.ts";
   import Icon from "./Icon.svelte";
@@ -14,14 +14,14 @@
 </script>
 
 <div class="pb-2 pl-14 text-sm">
-  {#if expansion.type === "performance"}
+  {#if expansion.type === "recording"}
     {@const p = expansion.detail}
     {@const side = sidePerformers(p.summary)}
     {#if side.length}
       <div class="py-0.5 text-muted"><span class="text-faint">with</span> {names(side, ", ")}</div>
     {/if}
     <ol class="max-w-2xl">
-      {#each listedRecordings(p) as r}
+      {#each listedTracks(p) as r}
         <li class="py-0.5 pl-4">
           {r.title}<span class="ml-2 text-xs text-faint italic tabular-nums">{duration(r.length_ms)}</span>
         </li>

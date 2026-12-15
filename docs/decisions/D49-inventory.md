@@ -17,6 +17,6 @@ summary: A file is identified by its path for now; all its tags are stored raw, 
 **Rejected:**
 - *A hash of the audio as identity:* deferred, not excluded. Reading everything once takes hours, and files are not being renamed. ffmpeg's hash of the encoded packets survived retagging in all seven formats tried. Adding it later is a migration; copies of the same audio then share a hash.
 - *lofty's generic tag:* drops keys it does not know, among them most disc IDs.
-- *ffprobe:* hides ID3 `UFID` frames, the home of the recording ID.
+- *ffprobe:* hides ID3 `UFID` frames, the home of the MB recording ID.
 
-**Why:** The simplest inventory that matching (D43) can build on. Recording IDs that tags lack can later be guessed by AcoustID fingerprints, which is independent of the identity of files.
+**Why:** The simplest inventory that matching (D43) can build on. MB recording IDs that tags lack can later be guessed by AcoustID fingerprints, which is independent of the identity of files.

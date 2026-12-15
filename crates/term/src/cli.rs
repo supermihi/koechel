@@ -52,8 +52,8 @@ pub enum Command {
         #[command(flatten)]
         query: QueryArgs,
     },
-    /// A performance by id: its recordings and the albums it is owned on.
-    Performance { id: String },
+    /// A recording by id: its tracks and the albums it is owned on.
+    Recording { id: String },
     /// An album by id: its tracklist.
     Album { id: String },
     /// An artist by MBID: its display name.
@@ -236,12 +236,12 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
                 out
             })
         }
-        Command::Performance { id } => {
-            let p = connect()?.performance(&id)?;
+        Command::Recording { id } => {
+            let p = connect()?.recording(&id)?;
             emit(json, &p, |p| {
                 let side = p.summary.side_performers();
                 let side = (!side.is_empty()).then(|| format!("  with: {}", names(&side, ", ")));
-                let recs = p.recordings.iter().map(|r| format!("  {}", r.title));
+                let recs = p.tracks.iter().map(|r| format!("  {}", r.title));
                 let owned = p.owned_on.iter().map(|c| format!("  owned on: {} ({})", c.album.title, track_ranges(c)));
                 side.into_iter().chain(recs).chain(owned).collect()
             })
@@ -335,13 +335,13 @@ fn inventory(client: &Client, command: InventoryCommand, json: bool) -> Result<(
                 let line = |counts: &CoverageCounts, name: &str| {
                     let c = counts;
                     format!(
-                        "{:>7} {:>7} {:>8} {:>7} {:>10} {:>7} {:>6} {:>11} {:>9}  {name}",
-                        c.files, c.parked, c.release_id, c.track_id, c.recording_id, c.disc_id, c.unidentified, c.unreadable, c.resolved
+                        "{:>7} {:>7} {:>8} {:>8} {:>12} {:>7} {:>6} {:>11} {:>9}  {name}",
+                        c.files, c.parked, c.release_id, c.mb_track_id, c.mb_recording_id, c.disc_id, c.unidentified, c.unreadable, c.resolved
                     )
                 };
                 let header = format!(
-                    "{:>7} {:>7} {:>8} {:>7} {:>10} {:>7} {:>6} {:>11} {:>9}",
-                    "files", "parked", "release", "track", "recording", "disc", "none", "unreadable", "resolved"
+                    "{:>7} {:>7} {:>8} {:>8} {:>12} {:>7} {:>6} {:>11} {:>9}",
+                    "files", "parked", "release", "mb track", "mb recording", "disc", "none", "unreadable", "resolved"
                 );
                 let children = c.children.iter().map(|d| line(&d.counts, &d.path));
                 let total = line(&c.total, c.path.as_deref().unwrap_or("total"));
@@ -409,13 +409,13 @@ fn candidate_detail_lines(c: &CandidateDetail, all: bool) -> Vec<String> {
         if i > 0 && !all {
             continue;
         }
-        for t in &e.tracks {
+        for t in &e.mb_tracks {
             let evidence = match t.evidence {
-                Evidence::Track => "track ID",
-                Evidence::Recording => "recording ID",
+                Evidence::MbTrack => "MB track ID",
+                Evidence::MbRecording => "MB recording ID",
                 Evidence::Duration => "duration",
             };
-            let conflict = if t.conflict { ", other recording ID" } else { "" };
+            let conflict = if t.conflict { ", other MB recording ID" } else { "" };
             let times = format!("{}, file {}", time(t.length_ms), time(t.file_duration_ms));
             lines.push(format!("   {}-{} {} ({times}; {evidence}{conflict})", t.disc, t.position, t.title));
             lines.push(format!("       {}", t.file));
@@ -467,7 +467,7 @@ fn header_line(h: &Header) -> String {
 
 fn row_line(r: &Row) -> String {
     match r {
-        Row::Performance(p) => format!(
+        Row::Recording(p) => format!(
             "{} — {}{} — {} — owned on {} album(s)  [{}]",
             title(p),
             names(&p.performers(), " / "),

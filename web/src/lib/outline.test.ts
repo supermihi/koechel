@@ -1,15 +1,15 @@
 import { deepStrictEqual as eq } from "node:assert/strict";
-import { album, concerto, group, NO_COUNTS, perf, pollini, result, schoenberg } from "./fixtures.ts";
+import { album, concerto, group, NO_COUNTS, rec, pollini, result, schoenberg } from "./fixtures.ts";
 import { names } from "./display.ts";
 import { countText, dividerText, headerCount, Known, lineEntity, lineIs, outline, shown, summary } from "./outline.ts";
-import type { ArtistRef, Counts, Group, PerformanceRow } from "./types.ts";
+import type { ArtistRef, Counts, Group, RecordingRow } from "./types.ts";
 import type { Results } from "./types.ts";
 
 const composer = { type: "artist" as const, ...schoenberg };
-const other = perf("p2", [[pollini, "soloist"]]);
+const other = rec("p2", [[pollini, "soloist"]]);
 
 // Grouped by composer › work: one composer group with a single work, so one
-// header for both, then a performance with neither key.
+// header for both, then a recording with neither key.
 const tree: Results = {
   counts: NO_COUNTS,
   nodes: [
@@ -22,13 +22,13 @@ const tree: Results = {
 
 Deno.test("outline: closed groups, divider before keyless results", () => {
   const lines = outline(tree, ["composer", "work"], [], () => false);
-  eq(lines.map((l) => l.path), [`composer=artist:${schoenberg.id} › work=work:w1`, "no composer", "no work", "performance:p2"]);
+  eq(lines.map((l) => l.path), [`composer=artist:${schoenberg.id} › work=work:w1`, "no composer", "no work", "recording:p2"]);
 });
 
 Deno.test("outline: open headers nest, with paths, depth and enclosing keys", () => {
   const lines = outline(tree, ["composer", "work"], [], () => true);
   const h = `composer=artist:${schoenberg.id} › work=work:w1`;
-  eq(lines.map((l) => l.path), [h, `${h}/performance:p1`, "no composer", "no work", "performance:p2"]);
+  eq(lines.map((l) => l.path), [h, `${h}/recording:p1`, "no composer", "no work", "recording:p2"]);
   eq(lines.map((l) => l.depth), [0, 1, 0, 0, 0]);
   eq(lines[1]!.within.map((e) => e.id), [schoenberg.id, "w1"]);
   eq(lines[1]!.parent, h);
@@ -36,8 +36,8 @@ Deno.test("outline: open headers nest, with paths, depth and enclosing keys", ()
 
 Deno.test("summary: top-level groups, then what is not grouped", () => {
   const text = (c: Partial<Counts>, keys: Parameters<typeof summary>[1]) => summary({ ...NO_COUNTS, ...c }, keys).map(countText).join(" · ");
-  eq(text({ groups: 1, performances: 2 }, ["composer", "work"]), "1 composer · 2 performances");
-  eq(text({}, []), "0 performances");
+  eq(text({ groups: 1, recordings: 2 }, ["composer", "work"]), "1 composer · 2 recordings");
+  eq(text({}, []), "0 recordings");
   eq(text({ albums: 1 }, []), "1 album");
   eq(text({ groups: 2, albums: 1 }, ["work"]), "2 works · 1 ungrouped album");
 });
@@ -48,9 +48,9 @@ Deno.test("group notes and dividers", () => {
     const c = headerCount({ steps: [g] });
     return c ? countText(c) : "";
   };
-  eq(note({ by: "album", keys: [{ type: "album", ...a }], indirect: false, matches: 2, nodes: [] }), "2 of 5 performances");
+  eq(note({ by: "album", keys: [{ type: "album", ...a }], indirect: false, matches: 2, nodes: [] }), "2 of 5 recordings");
   eq(note({ by: "album", keys: [{ type: "album", ...a }], indirect: false, matches: 5, nodes: [] }), "");
-  eq(note({ by: "composer", keys: [composer], indirect: false, matches: 1, nodes: [] }), "1 performance");
+  eq(note({ by: "composer", keys: [composer], indirect: false, matches: 1, nodes: [] }), "1 recording");
   eq(dividerText("performer", [{ kind: "artist", id: "x" }]), "no other performer");
   eq(dividerText("album", []), "not on a matching album");
 });
@@ -59,11 +59,11 @@ Deno.test("group notes and dividers", () => {
 const beatles: ArtistRef = { id: "a-beatles", name: "The Beatles" };
 const lennon: ArtistRef = { id: "a-lennon", name: "John Lennon" };
 const mccartney: ArtistRef = { id: "a-mccartney", name: "Paul McCartney" };
-const maxwell = perf("p-maxwell", [[beatles, "performer"], [lennon, "composer"], [mccartney, "composer"]], { work: "Maxwell", year: 1969 });
+const maxwell = rec("p-maxwell", [[beatles, "performer"], [lennon, "composer"], [mccartney, "composer"]], { work: "Maxwell", year: 1969 });
 const abbey = { type: "album" as const, ...album("abbey", 17), title: "Abbey Road", artist: "The Beatles", artists: [beatles], year: 1969 };
 const maxwellWork = { type: "work" as const, id: "w-maxwell", title: "Maxwell", composers: [lennon, mccartney] };
 /** A group of the composers, as the server merges them. */
-const byComposers = (as: ArtistRef[], ...ps: PerformanceRow[]) =>
+const byComposers = (as: ArtistRef[], ...ps: RecordingRow[]) =>
   group("composer", as.map((a) => ({ type: "artist" as const, ...a })), (ps.length ? ps : [maxwell]).map((p) => result(p)));
 
 Deno.test("a single child shares the header", () => {
@@ -94,7 +94,7 @@ Deno.test("a lone row that would say nothing shares the header", () => {
   if (l.item.type !== "result" || l.heading === null) throw new Error("a row with a heading");
   eq(l.heading.steps.length, 3);
   eq(new Known([], l.within).credits(side).side, 1);
-  eq(lineEntity(l), "performance:p-maxwell");
+  eq(lineEntity(l), "recording:p-maxwell");
   eq(lineIs(l, "album:abbey"), true);
 });
 
@@ -116,8 +116,8 @@ Deno.test("a row does not repeat its album's credit and year", () => {
 Deno.test("a duo album does not hide a solo performer", () => {
   const freire: ArtistRef = { id: "a-freire", name: "Nelson Freire" };
   const duo = { type: "album" as const, ...album("duo", 2), artists: [pollini, freire] };
-  const solo = perf("s", [[pollini, "soloist"], [schoenberg, "composer"]]);
+  const solo = rec("s", [[pollini, "soloist"], [schoenberg, "composer"]]);
   const known = new Known([], [duo]);
   eq(names(known.credits(solo).performers, ""), pollini.name);
-  eq(known.credits(perf("d", [[pollini, "soloist"], [freire, "soloist"]])).performers, []);
+  eq(known.credits(rec("d", [[pollini, "soloist"], [freire, "soloist"]])).performers, []);
 });

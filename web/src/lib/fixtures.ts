@@ -1,5 +1,5 @@
 // Hand-made wire values for the unit tests.
-import type { AlbumRow, ArtistRef, Counts, Group, Node, PerformanceRow, Role } from "./types.ts";
+import type { AlbumRow, ArtistRef, Counts, Group, Node, RecordingRow, Role } from "./types.ts";
 
 export const pollini: ArtistRef = { id: "a-pollini", name: "Maurizio Pollini" };
 export const bpo: ArtistRef = { id: "a-bpo", name: "Berliner Philharmoniker" };
@@ -7,7 +7,7 @@ export const abbado: ArtistRef = { id: "a-abbado", name: "Claudio Abbado" };
 export const schoenberg: ArtistRef = { id: "a-schoenberg", name: "Arnold Schönberg" };
 export const guest: ArtistRef = { id: "a-guest", name: "A Guest" };
 
-export function perf(id: string, credits: [ArtistRef, Role][], extra: Partial<PerformanceRow> = {}): PerformanceRow {
+export function rec(id: string, credits: [ArtistRef, Role][], extra: Partial<RecordingRow> = {}): RecordingRow {
   return {
     id,
     work: "Concerto",
@@ -19,7 +19,7 @@ export function perf(id: string, credits: [ArtistRef, Role][], extra: Partial<Pe
   };
 }
 
-export const concerto = perf("p1", [
+export const concerto = rec("p1", [
   [pollini, "soloist"],
   [bpo, "ensemble"],
   [abbado, "conductor"],
@@ -27,12 +27,12 @@ export const concerto = perf("p1", [
   [schoenberg, "composer"],
 ]);
 
-export function album(id: string, performances: number): AlbumRow {
-  return { id, title: `Album ${id}`, artist: "Various", artists: [], year: 2000, performances, owned_via: null };
+export function album(id: string, recordings: number): AlbumRow {
+  return { id, title: `Album ${id}`, artist: "Various", artists: [], year: 2000, recordings, owned_via: null };
 }
 
-export function result(p: PerformanceRow, via: string[] = []): Node {
-  return { type: "result", row: { type: "performance", ...p }, via: via.map((id) => ({ id, title: `Album ${id}` })) };
+export function result(p: RecordingRow, via: string[] = []): Node {
+  return { type: "result", row: { type: "recording", ...p }, via: via.map((id) => ({ id, title: `Album ${id}` })) };
 }
 
 /** A group of one key, or of several artists, as the server merges them. */
@@ -40,4 +40,4 @@ export function group(by: Group["by"], keys: Group["keys"][number] | Group["keys
   return { type: "group", by, keys: Array.isArray(keys) ? keys : [keys], indirect: false, matches, nodes };
 }
 
-export const NO_COUNTS: Counts = { groups: 0, albums: 0, performances: 0, indirect: 0 };
+export const NO_COUNTS: Counts = { groups: 0, albums: 0, recordings: 0, indirect: 0 };

@@ -1,5 +1,5 @@
 import { deepStrictEqual as eq } from "node:assert/strict";
-import { abbado, bpo, concerto, perf, pollini, schoenberg } from "./fixtures.ts";
+import { abbado, bpo, concerto, rec, pollini, schoenberg } from "./fixtures.ts";
 import { duration, entityBy, parsePill, performerRole, performers, sidePerformers, title, trackRanges } from "./display.ts";
 
 const ids = (l: { id: string }[]) => l.map((a) => a.id);
@@ -10,13 +10,13 @@ Deno.test("performers: credit order, no side performers, no composer", () => {
 });
 
 Deno.test("performers: a composer who also performs is one", () => {
-  const p = perf("p", [[schoenberg, "soloist"], [schoenberg, "composer"]]);
+  const p = rec("p", [[schoenberg, "soloist"], [schoenberg, "composer"]]);
   eq(ids(performers(p)), [schoenberg.id]);
 });
 
 Deno.test("performerRole: the performing role, else performer", () => {
   eq(performers(concerto).map((a) => performerRole(concerto, a)), ["soloist", "ensemble", "conductor"]);
-  const p = perf("p", [[pollini, "performer"]]);
+  const p = rec("p", [[pollini, "performer"]]);
   eq(performerRole(p, pollini), "performer");
 });
 
@@ -33,7 +33,7 @@ Deno.test("entityBy: work composers without pills, album artist", () => {
 
 Deno.test("trackRanges joins consecutive tracks per disc", () => {
   const t = (disc: number, position: number) => ({ disc, position });
-  eq(trackRanges({ album: { id: "a", title: "A" }, tracks: [t(5, 2), t(5, 3), t(5, 4), t(6, 1)] }), "5-2–4, 6-1");
+  eq(trackRanges({ album: { id: "a", title: "A" }, positions: [t(5, 2), t(5, 3), t(5, 4), t(6, 1)] }), "5-2–4, 6-1");
 });
 
 Deno.test("duration", () => {
@@ -44,6 +44,6 @@ Deno.test("duration", () => {
 
 Deno.test("parsePill", () => {
   eq(parsePill("work:abc"), { kind: "work", id: "abc" });
-  eq(parsePill("performance:abc"), null);
+  eq(parsePill("recording:abc"), null);
   eq(parsePill("artist:"), null);
 });

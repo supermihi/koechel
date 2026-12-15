@@ -6,7 +6,7 @@ summary: Scan directories into an inventory and report how much of it is identif
 missing: moved files are not recognized (D49); WMA and WAV are not read; nothing can be resolved yet (INGEST-FILE)
 ---
 
-I point Köchel at my music directory. It records what is there and shows me, per directory, how many files carry which identification (release, track, recording, disc ID) and how many are resolved.
+I point Köchel at my music directory. It records what is there and shows me, per directory, how many files carry which identification (release, MB track, MB recording, disc ID) and how many are resolved.
 
 Decisions: [D38](../decisions/D38-ingestion-of-real-collections.md), [D49](../decisions/D49-inventory.md)
 

@@ -13,4 +13,4 @@ Before I accept a release, I see how my collection would change: new entities, n
 ## Acceptance criteria
 
 - Viewing the diff changes nothing.
-- A release that adds a second copy of an owned performance shows the performance as existing, not as new.
+- A release that adds a second copy of an owned recording shows the recording as existing, not as new.

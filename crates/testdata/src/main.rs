@@ -64,12 +64,12 @@ fn main() -> Result<()> {
             let db = db.unwrap_or_else(|| instance.default_db());
             let s = instance.rebuild(&db)?;
             eprintln!(
-                "rebuilt {} from {} owned releases / {} snapshot entities: {} albums, {} performances",
+                "rebuilt {} from {} owned releases / {} snapshot entities: {} albums, {} recordings",
                 db.display(),
                 s.owned_releases,
                 s.snapshot_entities,
                 s.albums,
-                s.performances
+                s.recordings
             );
         }
     }

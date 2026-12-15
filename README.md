@@ -7,7 +7,7 @@
 
 <p align="center">a Verzeichnis for <em>your</em> music</p>
 
-Köchel lets you search and explore your digital music collection through a data model built around the *music* (works, performances, albums, recordings) rather than the products you bought. MusicBrainz is its data source; you don't edit tags.
+Köchel lets you search and explore your digital music collection through a data model built around the *music* (works, recordings, albums, tracks) rather than the products you bought. MusicBrainz is its data source; you don't edit tags.
 
 It is in an early implementation phase: a query engine, an HTTP API, a CLI, a TUI and a web UI work on a test collection. Of ingesting your own collection, only the inventory of your audio files is implemented.
 
@@ -64,7 +64,7 @@ cargo kv repl                                  # interactive: type `rachma`, `1`
 cargo kv suggest rachma                        # suggestions for typed text
 cargo kv results --pill artist:b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d
 cargo kv results --text concerto --group composer,work   # as a tree
-cargo kv performance <id>                      # an entity's contents; also album, artist, work
+cargo kv recording <id>                      # an entity's contents; also album, artist, work
 cargo kv --json results --text concerto        # JSON output
 cargo kv serve                                 # HTTP API on 127.0.0.1:7878
 cargo kv openapi                               # its OpenAPI spec

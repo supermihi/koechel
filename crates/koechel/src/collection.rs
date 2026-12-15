@@ -14,8 +14,12 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, 
 use crate::tags;
 
 /// Applied in order; `user_version` counts those that were. Append only.
-const MIGRATIONS: [&str; 3] =
-    [include_str!("collection.sql"), include_str!("collection-2.sql"), include_str!("collection-3.sql")];
+const MIGRATIONS: [&str; 4] = [
+    include_str!("collection.sql"),
+    include_str!("collection-2.sql"),
+    include_str!("collection-3.sql"),
+    include_str!("collection-4.sql"),
+];
 
 /// Files per transaction: what an interrupted scan loses at most.
 const BATCH: usize = 200;
@@ -124,7 +128,7 @@ impl Collection {
                     rest.split_once('/').map(|(dir, _)| format!("{base}/{dir}"))
                 }
             };
-            let [release, track, recording, disc] = ids.get(&id).copied().unwrap_or_default();
+            let [release, mb_track, mb_recording, disc] = ids.get(&id).copied().unwrap_or_default();
             let parked = marks.parked(&file);
             let child = child.map(|c| children.entry(c).or_default());
             for c in [Some(&mut total), child].into_iter().flatten() {
@@ -134,10 +138,10 @@ impl Collection {
                     continue;
                 }
                 c.release_id += u64::from(release);
-                c.track_id += u64::from(track);
-                c.recording_id += u64::from(recording);
+                c.mb_track_id += u64::from(mb_track);
+                c.mb_recording_id += u64::from(mb_recording);
                 c.disc_id += u64::from(disc);
-                c.unidentified += u64::from(!(release || track || recording || disc));
+                c.unidentified += u64::from(!(release || mb_track || mb_recording || disc));
                 c.unreadable += u64::from(error);
             }
         }
@@ -193,8 +197,8 @@ pub fn canonical(s: &InventorySettings) -> std::result::Result<InventorySettings
 #[derive(Clone, Copy)]
 pub(crate) enum IdKind {
     Release,
-    Track,
-    Recording,
+    MbTrack,
+    MbRecording,
     Disc,
 }
 
@@ -205,15 +209,15 @@ const ID_KEYS: [(&str, IdKind); 20] = {
         ("musicbrainz_albumid", Release),
         ("txxx:musicbrainz album id", Release),
         ("----:com.apple.itunes:musicbrainz album id", Release),
-        ("musicbrainz_releasetrackid", Track),
-        ("txxx:musicbrainz release track id", Track),
-        ("----:com.apple.itunes:musicbrainz release track id", Track),
-        ("musicbrainz_trackid", Recording),
-        ("musicbrainz_recordingid", Recording),
-        ("ufid:http://musicbrainz.org", Recording),
-        ("txxx:musicbrainz_trackid", Recording),
-        ("txxx:musicbrainz track id", Recording),
-        ("----:com.apple.itunes:musicbrainz track id", Recording),
+        ("musicbrainz_releasetrackid", MbTrack),
+        ("txxx:musicbrainz release track id", MbTrack),
+        ("----:com.apple.itunes:musicbrainz release track id", MbTrack),
+        ("musicbrainz_trackid", MbRecording),
+        ("musicbrainz_recordingid", MbRecording),
+        ("ufid:http://musicbrainz.org", MbRecording),
+        ("txxx:musicbrainz_trackid", MbRecording),
+        ("txxx:musicbrainz track id", MbRecording),
+        ("----:com.apple.itunes:musicbrainz track id", MbRecording),
         ("cddb", Disc),
         ("discid", Disc),
         ("musicbrainz_discid", Disc),

@@ -7,6 +7,6 @@ summary: Fetch owned releases, their works with ancestors, and referenced artist
 
 **Context:** How far does fetch walk the MB graph?
 
-**Choice:** Owned releases, recordings, works and their ancestors via `parts`, all referenced artists. Everything else stays a reference.
+**Choice:** Owned releases, tracks, works and their ancestors via `parts`, all referenced artists. Everything else stays a reference.
 
 **Why:** Raw and broad, so projection can evolve without re-fetching; `parts` is the only work-work link that defines structure.

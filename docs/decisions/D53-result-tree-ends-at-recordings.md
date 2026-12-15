@@ -14,6 +14,6 @@ summary: Recordings are the leaves of the result tree, an album's content is alw
 - The response counts the distinct albums, recordings, works (root works), composers and performers (main performers) among all results, indirect ones included unless hidden, and how many indirect results there are. Clients show all of these counts.
 - Recordings of parts of a work (D37) may later contain recordings and open like a group; nothing here assumes leaves have no structure.
 
-**Rejected:** performances as nodes above their recordings, single ones drawn as tracks (two kinds of leaves); details as children of an expandable row (reads as structure); counting top-level groups and performances only (says "17 performances" for one album, nothing of works and artists); a "+N" only on rows in some views (the tracklist hid side performers, the grouped rows showed them).
+**Rejected:** recordings as nodes above their tracks, single ones drawn as tracks (two kinds of leaves); details as children of an expandable row (reads as structure); counting top-level groups and performances only (says "17 performances" for one album, nothing of works and artists); a "+N" only on rows in some views (the tracklist hid side performers, the grouped rows showed them).
 
 **Why:** The same album looks the same grouped or not, and a song is one line in every view.

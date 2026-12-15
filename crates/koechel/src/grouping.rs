@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use koechel_api::{
-    AlbumRef, AlbumRow, ArtistRef, Counts, Entity, EntityKey, EntityKind, Group, GroupKey, Node, PerformanceRow, Pill, Query, ResultNode, Results, Row,
+    AlbumRef, AlbumRow, ArtistRef, Counts, Entity, EntityKey, EntityKind, Group, GroupKey, Node, RecordingRow, Pill, Query, ResultNode, Results, Row,
     WorkRow,
 };
 
@@ -12,26 +12,26 @@ use koechel_api::{
 /// release than the tracklist's, then disc and track.
 pub type Position = (bool, i32, i32);
 
-/// A matching performance.
-pub struct Performance {
-    pub row: PerformanceRow,
+/// A matching recording.
+pub struct Recording {
+    pub row: RecordingRow,
     /// Its root work.
     pub work: Option<WorkRow>,
     /// The albums that contain it.
     pub albums: Vec<String>,
     /// By album, where it starts on it.
     pub positions: HashMap<String, Position>,
-    pub recordings: u32,
+    pub tracks: u32,
     /// The albums it borrows from.
     pub via: Vec<AlbumRef>,
 }
 
 /// What a query matches.
 pub struct Matches {
-    pub performances: Vec<Performance>,
+    pub recordings: Vec<Recording>,
     /// The matching (direct) albums.
     pub albums: Vec<String>,
-    /// The direct albums and all albums containing a matching performance.
+    /// The direct albums and all albums containing a matching recording.
     pub album_rows: HashMap<String, AlbumRow>,
 }
 
@@ -45,21 +45,21 @@ pub fn build(m: &Matches, query: &Query) -> Results {
 }
 
 fn count(nodes: &[Node], top: Option<GroupKey>, indirect: usize) -> Counts {
-    fn rows(nodes: &[Node], albums: &mut HashSet<String>, performances: &mut HashSet<String>) {
+    fn rows(nodes: &[Node], albums: &mut HashSet<String>, recordings: &mut HashSet<String>) {
         for n in nodes {
             match n {
-                Node::Group(g) => rows(&g.nodes, albums, performances),
+                Node::Group(g) => rows(&g.nodes, albums, recordings),
                 Node::Result(r) => {
                     match &r.row {
                         Row::Album(a) => albums.insert(a.id.clone()),
-                        Row::Performance(p) => performances.insert(p.id.clone()),
+                        Row::Recording(p) => recordings.insert(p.id.clone()),
                     };
                 }
             }
         }
     }
-    let (mut albums, mut performances) = (HashSet::new(), HashSet::new());
-    rows(nodes, &mut albums, &mut performances);
+    let (mut albums, mut recordings) = (HashSet::new(), HashSet::new());
+    rows(nodes, &mut albums, &mut recordings);
     let groups = nodes.iter().map(|n| match n {
         Node::Group(g) if Some(g.by) == top => g.keys.len(),
         Node::Group(_) | Node::Result(_) => 0,
@@ -67,12 +67,12 @@ fn count(nodes: &[Node], top: Option<GroupKey>, indirect: usize) -> Counts {
     Counts {
         groups: groups.sum::<usize>() as u32,
         albums: albums.len() as u32,
-        performances: performances.len() as u32,
+        recordings: recordings.len() as u32,
         indirect: indirect as u32,
     }
 }
 
-/// The indirect albums and performances among `nodes`.
+/// The indirect albums and recordings among `nodes`.
 fn collect_indirect(nodes: &[Node], out: &mut HashSet<EntityKey>) {
     for n in nodes {
         match n {
@@ -83,7 +83,7 @@ fn collect_indirect(nodes: &[Node], out: &mut HashSet<EntityKey>) {
                 collect_indirect(&g.nodes, out);
             }
             Node::Result(r) if !r.via.is_empty() => {
-                out.insert(EntityKey { kind: EntityKind::Performance, id: r.row.id().to_string() });
+                out.insert(EntityKey { kind: EntityKind::Recording, id: r.row.id().to_string() });
             }
             Node::Result(_) => {}
         }
@@ -103,7 +103,7 @@ struct Tree<'a> {
 /// The results of one level: indices into the matches.
 #[derive(Default)]
 struct Items {
-    performances: Vec<usize>,
+    recordings: Vec<usize>,
     albums: Vec<usize>,
 }
 
@@ -121,49 +121,49 @@ impl<'a> Tree<'a> {
     }
 
     fn nodes(&self) -> Vec<Node> {
-        let mut items = Items { performances: (0..self.m.performances.len()).collect(), albums: (0..self.m.albums.len()).collect() };
+        let mut items = Items { recordings: (0..self.m.recordings.len()).collect(), albums: (0..self.m.albums.len()).collect() };
         if self.hide {
-            items.performances.retain(|i| self.m.performances[*i].via.is_empty());
+            items.recordings.retain(|i| self.m.recordings[*i].via.is_empty());
         }
         if self.query.grouping.is_empty() {
             let subsumed = self.subsumed();
-            items.performances.retain(|i| !subsumed.contains(i));
+            items.recordings.retain(|i| !subsumed.contains(i));
         } else {
             // Only the album key applies to albums. Elsewhere an album's
-            // direct performances stand for it; as a header, any does.
+            // direct recordings stand for it; as a header, any does.
             let headers = self.query.grouping.contains(&GroupKey::Album);
-            let listed = items.performances.iter().map(|i| &self.m.performances[*i]).filter(|p| headers || p.via.is_empty());
+            let listed = items.recordings.iter().map(|i| &self.m.recordings[*i]).filter(|p| headers || p.via.is_empty());
             let listed: HashSet<&String> = listed.flat_map(|p| &p.albums).collect();
             items.albums.retain(|i| !listed.contains(&self.m.albums[*i]));
         }
         self.level(&self.query.grouping, items, None)
     }
 
-    /// The performances that a matching album on which they are stands for.
+    /// The recordings that a matching album on which they are stands for.
     fn subsumed(&self) -> HashSet<usize> {
         let mut matching: HashMap<&str, u32> = HashMap::new();
-        for p in &self.m.performances {
+        for p in &self.m.recordings {
             for a in &p.albums {
                 *matching.entry(a).or_default() += 1;
             }
         }
-        let complete = |a: &str| matching.get(a).copied() == self.m.album_rows.get(a).map(|r| r.performances);
-        let stands_for = |p: &Performance, a: &str| {
+        let complete = |a: &str| matching.get(a).copied() == self.m.album_rows.get(a).map(|r| r.recordings);
+        let stands_for = |p: &Recording, a: &str| {
             self.direct.contains(a)
-                && (!p.via.is_empty() || self.album_pills.contains(a) || (p.recordings == 1 && complete(a)))
+                && (!p.via.is_empty() || self.album_pills.contains(a) || (p.tracks == 1 && complete(a)))
         };
-        let performances = self.m.performances.iter().enumerate();
-        performances.filter(|(_, p)| p.albums.iter().any(|a| stands_for(p, a))).map(|(i, _)| i).collect()
+        let recordings = self.m.recordings.iter().enumerate();
+        recordings.filter(|(_, p)| p.albums.iter().any(|a| stands_for(p, a))).map(|(i, _)| i).collect()
     }
 
-    /// The albums a performance is grouped under.
-    fn album_keys(&self, p: &'a Performance) -> impl Iterator<Item = &'a String> {
+    /// The albums a recording is grouped under.
+    fn album_keys(&self, p: &'a Recording) -> impl Iterator<Item = &'a String> {
         p.albums.iter().filter(|a| {
             (self.album_pills.is_empty() || self.album_pills.contains(a.as_str())) && (!self.hide || self.direct.contains(a.as_str()))
         })
     }
 
-    fn performance_keys(&self, key: GroupKey, p: &'a Performance) -> Vec<Entity> {
+    fn recording_keys(&self, key: GroupKey, p: &'a Recording) -> Vec<Entity> {
         match key {
             GroupKey::Album => self.album_keys(p).map(|a| Entity::Album(self.m.album_rows[a].clone())).collect(),
             GroupKey::Work => p.work.iter().cloned().map(Entity::Work).collect(),
@@ -182,14 +182,14 @@ impl<'a> Tree<'a> {
         let Some((&key, rest)) = keys.split_first() else { return self.flat(items, album) };
         let mut groups: BTreeMap<String, (Entity, Items)> = BTreeMap::new();
         let mut keyless = Items::default();
-        for i in items.performances {
-            let entities = self.performance_keys(key, &self.m.performances[i]);
+        for i in items.recordings {
+            let entities = self.recording_keys(key, &self.m.recordings[i]);
             if entities.is_empty() {
-                keyless.performances.push(i);
+                keyless.recordings.push(i);
             }
             for e in entities {
                 let (_, members) = groups.entry(e.pill().to_string()).or_insert_with(|| (e, Items::default()));
-                members.performances.push(i);
+                members.recordings.push(i);
             }
         }
         // An album is the header of its group, not a member.
@@ -204,16 +204,16 @@ impl<'a> Tree<'a> {
         let mut groups: Vec<(Group, Vec<usize>)> = groups
             .into_values()
             .map(|(entity, members)| {
-                let mut performances = members.performances.clone();
-                performances.sort_unstable();
+                let mut recordings = members.recordings.clone();
+                recordings.sort_unstable();
                 let group = Group {
                     by: key,
                     indirect: matches!(&entity, Entity::Album(a) if !self.direct.contains(a.id.as_str())),
-                    matches: members.performances.len() as u32,
+                    matches: members.recordings.len() as u32,
                     nodes: self.level(rest, members, if let Entity::Album(a) = &entity { Some(&a.id) } else { album }),
                     keys: vec![entity],
                 };
-                (group, performances)
+                (group, recordings)
             })
             .collect();
         groups.sort_by_cached_key(|(g, _)| (group_rank(g), sort_name(&g.keys[0])));
@@ -226,38 +226,38 @@ impl<'a> Tree<'a> {
     }
 
     fn flat(&self, items: Items, album: Option<&str>) -> Vec<Node> {
-        let mut performances: Vec<&Performance> = items.performances.iter().map(|i| &self.m.performances[*i]).collect();
-        performances.sort_by_cached_key(|p| {
+        let mut recordings: Vec<&Recording> = items.recordings.iter().map(|i| &self.m.recordings[*i]).collect();
+        recordings.sort_by_cached_key(|p| {
             let composers: Vec<String> = p.row.composers().into_iter().map(|a| a.name.clone()).collect();
             let position = album.and_then(|a| p.positions.get(a)).copied();
             (!p.via.is_empty(), position, composers, p.row.work.clone(), p.row.year, p.row.id.clone())
         });
         let mut albums: Vec<&AlbumRow> = items.albums.iter().map(|i| &self.m.album_rows[&self.m.albums[*i]]).collect();
         albums.sort_by(|a, b| (&a.artist, a.year, &a.title).cmp(&(&b.artist, b.year, &b.title)));
-        let node = |p: &&Performance| Node::Result(ResultNode { row: Row::Performance(p.row.clone()), via: p.via.clone() });
-        let first_indirect = performances.partition_point(|p| p.via.is_empty());
-        let (direct, indirect) = performances.split_at(first_indirect);
+        let node = |p: &&Recording| Node::Result(ResultNode { row: Row::Recording(p.row.clone()), via: p.via.clone() });
+        let first_indirect = recordings.partition_point(|p| p.via.is_empty());
+        let (direct, indirect) = recordings.split_at(first_indirect);
         let albums = albums.into_iter().map(|a| Node::Result(ResultNode { row: Row::Album(a.clone()), via: vec![] }));
         direct.iter().map(node).chain(albums).chain(indirect.iter().map(node)).collect()
     }
 }
 
-/// Groups with the same performances as one, with the keys of all, where the
-/// first of them is (D48). Their subtrees are the same, as the performances
+/// Groups with the same recordings as one, with the keys of all, where the
+/// first of them is (D48). Their subtrees are the same, as the recordings
 /// are.
 fn merged(groups: Vec<(Group, Vec<usize>)>) -> Vec<(Group, Vec<usize>)> {
     let mut out: Vec<(Group, Vec<usize>)> = vec![];
-    for (g, performances) in groups {
-        match out.iter_mut().find(|(_, p)| *p == performances) {
+    for (g, recordings) in groups {
+        match out.iter_mut().find(|(_, p)| *p == recordings) {
             Some((first, _)) => first.keys.extend(g.keys),
-            None => out.push((g, performances)),
+            None => out.push((g, recordings)),
         }
     }
     out
 }
 
 /// Lower is better: direct results, then albums that only contain direct ones
-/// and borrowing performances, then albums that only contain those. Other
+/// and borrowing recordings, then albums that only contain those. Other
 /// groups rank by their best member.
 fn group_rank(g: &Group) -> u8 {
     let best = g.nodes.iter().map(|n| match n {

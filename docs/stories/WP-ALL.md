@@ -1,25 +1,25 @@
 ---
-title: All performances of a work
+title: All recordings of a work
 tags: "#search #ui"
 status: complete
-summary: Pick composer and work through suggestions; list whole performances of the work, each once however many albums it is on.
+summary: Pick composer and work through suggestions; list whole recordings of the work, each once however many albums it is on.
 missing:
 ---
 
-I want list all my performances of Rachmaninov's 3rd piano concerto, so that I can select one for playback.
+I want list all my recordings of Rachmaninov's 3rd piano concerto, so that I can select one for playback.
 
 I expect to express this intent by typing into a free-form auto-completed search field, starting with `rachma` which should auto-complete to the composer Sergei Rachmaninov, then adding terms `concerto` which should auto-complete to the desired concerto.
 
 **Expected result**:
 
-- A list of **performances of the entire concerto**, not of movement recordings: one entry per performance, e.g. "Argerich / Chailly / RSO Berlin (1982)" and "Gilels / Kondrashin / USSR State Symphony Orchestra (1949)"
+- A list of **recordings of the entire concerto**, not of movement tracks: one entry per recording, e.g. "Argerich / Chailly / RSO Berlin (1982)" and "Gilels / Kondrashin / USSR State Symphony Orchestra (1949)"
 - Each entry shows key distinguishing data: soloist, conductor, ensemble, recording date, the album(s) it is owned on, recording length, etc.
-- The 1982 Argerich performance appears **once**, even if it is owned on several albums.
+- The 1982 Argerich recording appears **once**, even if it is owned on several albums.
 - each result can be expanded to show the track list (movements), and additional metadata
 
 **Related data**:
 
-- MB recording `c2f6529a-bb42-41e6-b98a-a0431c19f24a`, 1st movement of the Argerich recording. Provided as entry point, because "the performance" does not have a corresponding MB entity.
+- MB recording `c2f6529a-bb42-41e6-b98a-a0431c19f24a`, 1st movement of the Argerich recording. Provided as entry point, because "the recording" does not have a corresponding MB entity.
 - MB releases `abff3193-46a4-422c-a0c7-2ebd214f1953` 
 and `b3203db0-659b-47ca-a463-d4101029f1eb`, two albums I own that contains the same Argerich recording; the second is a compilation box set
 - MB recordings `dfefbce4…` and `3389fda9…`, its other two movements; all are marked `live` on the work link
@@ -28,12 +28,12 @@ and `b3203db0-659b-47ca-a463-d4101029f1eb`, two albums I own that contains the s
 ## Acceptance criteria
 
 - After the pill "Sergei Rachmaninow", `concerto` suggests only his concertos, not the Préludes; work suggestions name their composer unless it is a pill.
-- The Rach 3 pill yields exactly the two owned performances. Rows show the global display name of an orchestra, not the historical one ("RSO Berlin").
-- Expanding the Argerich row shows three movement recordings and both albums it is owned on, with track positions.
+- The Rach 3 pill yields exactly the two owned recordings. Rows show the global display name of an orchestra, not the historical one ("RSO Berlin").
+- Expanding the Argerich row shows three movement tracks and both albums it is owned on, with track positions.
 
 ## Walkthrough
 
 1. Type `rachma` into the *search field*.
-2. Pick *Sergei Rachmaninow — artist* from the *suggestion list*. A *pill* appears, the text is cleared, the *result list* shows all his performances.
-3. Type `concerto` and pick No. 3. The list shows one *performance row* each for Argerich and Gilels.
+2. Pick *Sergei Rachmaninow — artist* from the *suggestion list*. A *pill* appears, the text is cleared, the *result list* shows all his recordings.
+3. Type `concerto` and pick No. 3. The list shows one *recording row* each for Argerich and Gilels.
 4. Open the *row expander* on the Argerich row.

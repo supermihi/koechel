@@ -4,8 +4,8 @@
 //! Scope of the walk (deliberately broad and raw; filtering is the
 //! projection's job):
 //! - the owned releases, optionally trimmed to some media (test data only)
-//! - recordings of their tracks
-//! - works linked to those recordings, plus all their `parts` ancestors
+//! - MB recordings of their MB tracks
+//! - works linked to those MB recordings, plus all their `parts` ancestors
 //! - every artist referenced from any of the above (credits and
 //!   relationships), with all aliases and their `member of band`
 //!   relationships (as members; D32)
@@ -66,7 +66,7 @@ pub fn fetch(client: &mut Client, owned: &[OwnedRelease], snapshot: &Snapshot) -
         .collect();
     let recordings = query_entities(client, &recording_sql(), &[&recording_ids])?;
 
-    // Works: linked from recordings, then the `parts` ancestors to a fixpoint.
+    // Works: linked from MB recordings, then the `parts` ancestors to a fixpoint.
     let mut works: BTreeMap<String, Value> = BTreeMap::new();
     let mut frontier: BTreeSet<String> = recordings
         .values()

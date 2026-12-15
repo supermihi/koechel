@@ -10,7 +10,7 @@
 //! suggestion list) moves into the results, where the cursor moves over
 //! headers and rows. → opens a group (or a row's details), ← closes, or goes
 //! to the parent. Enter shows details (GET the entity, cached per kind + id):
-//! an album's tracklist, a performance's recordings; on other groups it is →.
+//! an album's tracklist, a recording's tracks; on other groups it is →.
 //! Within a line whose details are taller than the result list, ↑/↓ and
 //! PgUp/PgDn scroll before they move on to the neighbouring line. Ctrl-G opens
 //! the grouping popup (a key's first letter, `n` for none; several letters
@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 
 use koechel_api::client::Client;
 use crate::outline::{Item, Line, outline};
-use koechel_api::{AlbumDetail, EntityKey, GroupKey, PerformanceDetail, Pill, Query, Results, Row, Suggestion};
+use koechel_api::{AlbumDetail, EntityKey, GroupKey, RecordingDetail, Pill, Query, Results, Row, Suggestion};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,7 +46,7 @@ pub struct Picker {
 /// A line's entity, as fetched for its details.
 #[derive(Debug, Clone)]
 pub enum Expansion {
-    Performance(PerformanceDetail),
+    Recording(RecordingDetail),
     Album(AlbumDetail),
 }
 
@@ -485,7 +485,7 @@ impl App {
         if !self.details.contains_key(&key) {
             let fetched = match &line.item {
                 Item::Result(r) => match &r.row {
-                    Row::Performance(p) => self.client.performance(&p.id).map(Expansion::Performance),
+                    Row::Recording(p) => self.client.recording(&p.id).map(Expansion::Recording),
                     Row::Album(a) => self.client.album(&a.id).map(Expansion::Album),
                 },
                 Item::Group(h) if h.album().is_some() => self.client.album(&h.album().unwrap().id).map(Expansion::Album),

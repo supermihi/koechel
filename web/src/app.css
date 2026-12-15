@@ -31,7 +31,7 @@
   --artist: #2f5a8a;
   --work: #8a3550;
   --album: #85601f; /* not red: a red disc reads as an error */
-  --performance: #1f4d3a;
+  --recording: #1f4d3a;
   --owned: #2c6a4b;
   --danger: #b3261e;
 }
@@ -58,7 +58,7 @@
     --artist: #93b4de;
     --work: #e09aae;
     --album: #e2b862;
-    --performance: #8cc7a6;
+    --recording: #8cc7a6;
     --owned: #8cc7a6;
     --danger: #f2a39c;
   }
@@ -86,7 +86,7 @@
   --color-artist: var(--artist);
   --color-work: var(--work);
   --color-album: var(--album);
-  --color-performance: var(--performance);
+  --color-recording: var(--recording);
   --color-owned: var(--owned);
   --color-danger: var(--danger);
 }

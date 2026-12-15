@@ -8,7 +8,7 @@ Top 18 Albums_ (MB release `8ca730e0-d658-461a-9557-938a8d0b6e6c`, Discogs relea
 
 Both levels must be discoverable and explorable: the _Kind of Blue_ album inside the box (as the same entity as a
 standalone copy), and the box as a whole (as a good starting point for jazz listening). Other examples from the
-collection: _Complete Bach Works_ (a huge set of performances, no inner albums), _Deutsche Grammophon 111_
+collection: _Complete Bach Works_ (a huge set of recordings, no inner albums), _Deutsche Grammophon 111_
 (bundles many existing releases).
 
 ## What MusicBrainz says
@@ -17,10 +17,10 @@ collection: _Complete Bach Works_ (a huge set of performances, no inner albums),
   (type _Album + Compilation_) has no relationships at all.
 - **Disc titles are the only mention of the albums**, as free text: disc 2 is titled "Kind of Blue", disc 1
   "Somethin' Else / Groove Yard", and so on.
-- **Recording reuse is incomplete**: 138 of 161 tracks reuse a recording that also appears elsewhere (86%). It
+- **MB recording reuse is incomplete**: 138 of 161 MB tracks reuse an MB recording that also appears elsewhere (86%). It
   fails where it matters most:
 
-| #   | track                                             | recording used by                      |
+| #   | MB track                                          | MB recording used by                   |
 | --- | ------------------------------------------------- | -------------------------------------- |
 | 2-1 | So What                                           | this box only                          |
 | 2-2 | Freddie Freeloader                                | this box only                          |
@@ -30,15 +30,15 @@ collection: _Complete Bach Works_ (a huge set of performances, no inner albums),
 | 2-6..8 | Green Dolphin St, Fran-Dance, Stella by Starlight | 19–36, incl. Kind of Blue              |
 | 2-9 | So What                                           | this box only                          |
 
-  The box-only recordings are bare stubs: no work links, no performer credits, no relationships at all.
+  The box-only MB recordings are bare stubs: no work links, no performer credits, no relationships at all.
 
-Conclusion: MB does not state that the box contains _Kind of Blue_. A coverage heuristic over recordings would
+Conclusion: MB does not state that the box contains _Kind of Blue_. A coverage heuristic over MB recordings would
 score this disc 5/9 and likely reject its most famous album.
 
 ## What Discogs says
 
 - 18 `heading` entries in the tracklist delimit the album spans exactly, e.g.
-  `3. Miles Davis - Kind Of Blue (Columbia CS 8163) + Bonus Tracks` → tracks 2-1..2-9.
+  `3. Miles Davis - Kind Of Blue (Columbia CS 8163) + Bonus Tracks` → MB tracks 2-1..2-9.
 - The headings are free text (an editor convention), with no links to Discogs master releases.
 - MB's Discogs URL relationship points to the correct release; the barcode also matches
   (`8436563181399` in both).
@@ -61,11 +61,11 @@ alphanumerics only). Each resolved to exactly one release group:
 
 ## Takeaways
 
-- MB is release-centric: the musical unit "album" exists there only implicitly, through shared recordings, and
+- MB is release-centric: the musical unit "album" exists there only implicitly, through shared MB recordings, and
   for this box even that is broken.
 - MB → Discogs (URL) → headings → catalog number → MB release group resolves containment from public data, with
   exact lookups only.
 - Free-text parsing will fail for less carefully edited boxes, which leaves room for a small set of explicit
   [auxiliary records](decisions/D36-box-set-containment.md).
-- AcoustID fingerprints of the owned files are the most promising way to unify the stub recordings with the
+- AcoustID fingerprints of the owned files are the most promising way to unify the stub MB recordings with the
   originals (not yet tested).

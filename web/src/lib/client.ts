@@ -2,7 +2,7 @@
 // app; in development Vite proxies `/api`.
 import createClient from "openapi-fetch";
 import type { paths } from "./api.d.ts";
-import type { AlbumDetail, PerformanceDetail, Pill, Query, Results, Suggestion } from "./types.ts";
+import type { AlbumDetail, RecordingDetail, Pill, Query, Results, Suggestion } from "./types.ts";
 
 const api = createClient<paths>({ baseUrl: globalThis.location?.origin ?? "" });
 
@@ -19,8 +19,8 @@ export async function results(query: Query): Promise<Results> {
   return ok(await api.POST("/api/results", { body: query }));
 }
 
-export async function performance(id: string): Promise<PerformanceDetail> {
-  return ok(await api.GET("/api/performances/{id}", { params: { path: { id } } }));
+export async function recording(id: string): Promise<RecordingDetail> {
+  return ok(await api.GET("/api/recordings/{id}", { params: { path: { id } } }));
 }
 
 export async function album(id: string): Promise<AlbumDetail> {

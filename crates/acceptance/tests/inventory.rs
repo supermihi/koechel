@@ -1,10 +1,10 @@
 //! INGEST-SCAN and INGEST-PARK over HTTP: each test has its own collection database and a
 //! directory filled with the files of `testdata/audio`, whose tags are
 //! - `plain.flac`: none
-//! - `tagged.flac`: recording ID, CDDB disc ID
-//! - `tagged.mp3`: recording ID (UFID), release ID, track ID
-//! - `tagged.ogg`: recording ID, MB disc ID, and a malformed release ID
-//! - `tagged.m4a`: recording ID
+//! - `tagged.flac`: MB recording ID, CDDB disc ID
+//! - `tagged.mp3`: MB recording ID (UFID), release ID, MB track ID
+//! - `tagged.ogg`: MB recording ID, MB disc ID, and a malformed release ID
+//! - `tagged.m4a`: MB recording ID
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -117,7 +117,7 @@ fn ingest_scan_reports_identifications_per_directory() {
         s.put(file, to);
     }
     assert_eq!(counts(&s.scan()), (5, 0, 0, 0));
-    let expected = CoverageCounts { files: 5, release_id: 1, track_id: 1, recording_id: 4, disc_id: 2, unidentified: 1, ..Default::default() };
+    let expected = CoverageCounts { files: 5, release_id: 1, mb_track_id: 1, mb_recording_id: 4, disc_id: 2, unidentified: 1, ..Default::default() };
     assert_eq!(s.total(None), expected);
 
     let all = s.client.coverage(None).unwrap();
@@ -146,7 +146,7 @@ fn ingest_scan_finds_added_changed_and_removed_files() {
     s.put("tagged.mp3", "3.mp3");
     assert_eq!(counts(&s.scan()), (1, 1, 1, 0));
     let t = s.total(None);
-    assert_eq!((t.files, t.recording_id, t.disc_id, t.unidentified), (2, 2, 1, 0));
+    assert_eq!((t.files, t.mb_recording_id, t.disc_id, t.unidentified), (2, 2, 1, 0));
 
     s.put("tagged.flac", "1.flac"); // back again
     assert_eq!(counts(&s.scan()), (1, 0, 0, 2));
@@ -196,7 +196,7 @@ fn ingest_scan_reports_unreadable_files_and_goes_on() {
     assert_eq!(paths, [s.path("music/0.flac"), s.path("music/1.wma")]);
     assert!(status.errors.iter().all(|e| !e.message.is_empty()));
     let t = s.total(None);
-    assert_eq!((t.files, t.recording_id, t.unreadable, t.unidentified), (3, 1, 2, 2));
+    assert_eq!((t.files, t.mb_recording_id, t.unreadable, t.unidentified), (3, 1, 2, 2));
 }
 
 #[test]
@@ -211,13 +211,13 @@ fn ingest_park_survives_scans_and_covers_later_files() {
     assert_eq!(s.parked_files(), (2, 3));
     // The other counts are about what is not parked.
     let t = s.total(None);
-    assert_eq!((t.recording_id, t.unidentified), (1, 0));
+    assert_eq!((t.mb_recording_id, t.unidentified), (1, 0));
     s.client = serve(&s.dir);
     assert_eq!(s.parked_files(), (2, 3));
     // Scanned all along, so no scan is needed now.
     s.unpark(&["a"], false);
     let t = s.total(None);
-    assert_eq!((t.files, t.parked, t.recording_id, t.unidentified), (3, 0, 2, 1));
+    assert_eq!((t.files, t.parked, t.mb_recording_id, t.unidentified), (3, 0, 2, 1));
     assert_eq!(s.client.parked().unwrap(), []);
 }
 

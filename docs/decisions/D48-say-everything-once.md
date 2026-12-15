@@ -8,7 +8,7 @@ summary: Sibling groups by composer or performer with the same results are one g
 **Context:** Grouped results repeated themselves (GROUP-LEAN): under *Abbey Road — The Beatles* the row named the Beatles again, and its details named the song and the album. Grouping by artist repeated identical groups, such as one per composer of a song or one per performer of a concerto. The TUI and the web each implemented all of this and drifted apart.
 
 **Choice:**
-- The server merges sibling groups by composer or performer with the same performances into one group with several keys, *Lennon, McCartney*, where the first of them is.
+- The server merges sibling groups by composer or performer with the same recordings into one group with several keys, *Lennon, McCartney*, where the first of them is.
 - Albums are results of their own (D42) and stay apart. Works never share contents.
 - Everything else is presentation, the clients' (D46): they leave out what the pills and enclosing headers say, and decide how the tree becomes lines. Clients may differ, as the web and the TUI serve different uses.
 

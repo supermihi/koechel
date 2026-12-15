@@ -6,15 +6,15 @@ Köchel is a music organizer that lets you search and explore your digital music
 
 The data model is built around the *music*, not around the products you bought. Its *musical* entities are:
 - works (compositions, like a symphony, and their parts)
-- performances (e.g. Argerich/Abbado's Prokofiev 3, spanning three movement recordings)
+- recordings (e.g. Argerich/Abbado's Prokofiev 3, spanning three movement tracks)
 - albums (like *Kind of Blue*, the same entity whether you own the standalone CD or a box set containing it)
-- recordings (the audio behind a track)
+- tracks (the audio of a song or movement, the same on every album it is on)
 
-Its *physical* entities, describing what you own, are products (a CD, a box set) and their tracks.
+Its *physical* entities, describing what you own, are products (a CD, a box set) and the files you have of them.
 
 Artists are connected to these by a small set of *roles*:
 - an artist is *composer* of a work
-- an artist is the *piano soloist* or *conductor* of a performance
+- an artist is the *piano soloist* or *conductor* of a recording
 - an artist is the *credited* artist of an album
 
 and works are connected among themselves: a work is *a part of* another work (e.g., a movement of a symphony).
@@ -25,7 +25,7 @@ With powerful yet intuitive UIs, Köchel enables you to search, navigate, and ex
 - list all my recordings of Beethoven's 9th Symphony
 - show all works composed by Sergej Rachmaninow that I have recordings of
 - list all my "Beatles" albums
-- show performances on which Martha Argerich plays solo piano
+- show recordings on which Martha Argerich plays solo piano
 - explore the albums contained in a jazz box set
 
 ## Onboarding your collection

@@ -2,7 +2,7 @@
      grid in the current text colour; shapes after Lucide (ISC). The label
      is the tooltip and what screen readers say. -->
 <script lang="ts" module>
-  export type IconName = "artist" | "work" | "album" | "performance" | "conductor" | "ensemble" | "soloist" | "performer" | "grip" | "chevron";
+  export type IconName = "artist" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "grip" | "chevron";
 </script>
 
 <script lang="ts">
@@ -30,7 +30,7 @@
     <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
   {:else if name === "album"}
     <circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="2.5" />
-  {:else if name === "performance"}
+  {:else if name === "recording"}
     <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
   {:else if name === "conductor"}
     <path d="M20 4 8.5 15.5" /><path d="M8.5 15.5 4 20" stroke-width="4" />

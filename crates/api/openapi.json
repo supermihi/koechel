@@ -732,16 +732,16 @@
         }
       }
     },
-    "/api/performances/{id}": {
+    "/api/recordings/{id}": {
       "get": {
-        "summary": "A performance by id.",
-        "description": "Its recordings and the albums it is owned on.",
-        "operationId": "performance",
+        "summary": "A recording by id.",
+        "description": "Its tracks and the albums it is owned on.",
+        "operationId": "recording",
         "parameters": [
           {
             "name": "id",
             "in": "path",
-            "description": "Performance id, as in its result row",
+            "description": "Recording id, as in its result row",
             "required": true,
             "schema": {
               "type": "string"
@@ -753,13 +753,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PerformanceDetail"
+                  "$ref": "#/components/schemas/RecordingDetail"
                 }
               }
             }
           },
           "404": {
-            "description": "No such performance",
+            "description": "No such recording",
             "content": {
               "application/json": {
                 "schema": {
@@ -784,7 +784,7 @@
     "/api/results": {
       "post": {
         "summary": "The results of a query.",
-        "description": "The performances and albums that match every pill and every word of the\ntext. A pill or word matches\n- by an artist: the performances and albums crediting them, including as\n  composer or lyricist of what is performed (an album credits whom its own\n  credit names and whoever is credited on all its performances);\n- by a work: the performances of it or of works that are part of it;\n- by an album: the album, and the performances it contains;\n- by a performance (words only): the performance.\n\nThey are grouped by the keys of `grouping`; a repeated key is an error. A\nperformance's performers are the main ones, without pills. Direct results\ncome before indirect ones, and results without a key at the end of their\nlevel, grouped by the remaining keys. An album has only the album key;\nwithout it in the grouping, an album is listed only if none of its\nperformances is listed as a direct result. Grouped by album with an album pill, only that album is a group.\n\nUngrouped, a matching album stands for a performance on it, which is not\nlisted, if the performance matches some word only by an album's title, if\nthe album is a pill, or if it is a single recording and everything on the\nalbum matches.",
+        "description": "The recordings and albums that match every pill and every word of the\ntext. A pill or word matches\n- by an artist: the recordings and albums crediting them, including as\n  composer or lyricist of what is performed (an album credits whom its own\n  credit names and whoever is credited on all its recordings);\n- by a work: the recordings of it or of works that are part of it;\n- by an album: the album, and the recordings it contains;\n- by a recording (words only): the recording.\n\nThey are grouped by the keys of `grouping`; a repeated key is an error. A\nrecording's performers are the main ones, without pills. Direct results\ncome before indirect ones, and results without a key at the end of their\nlevel, grouped by the remaining keys. An album has only the album key;\nwithout it in the grouping, an album is listed only if none of its\nrecordings is listed as a direct result. Grouped by album with an album pill, only that album is a group.\n\nUngrouped, a matching album stands for a recording on it, which is not\nlisted, if the recording matches some word only by an album's title, if\nthe album is a pill, or if it is a single track and everything on the\nalbum matches.",
         "operationId": "results",
         "requestBody": {
           "content": {
@@ -948,7 +948,7 @@
           "tracks": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Track"
+              "$ref": "#/components/schemas/AlbumTrack"
             }
           }
         }
@@ -977,7 +977,7 @@
           "artist",
           "artists",
           "year",
-          "performances",
+          "recordings",
           "owned_via"
         ],
         "properties": {
@@ -1002,10 +1002,10 @@
             ],
             "description": "Set when the album is owned only as part of a box set."
           },
-          "performances": {
+          "recordings": {
             "type": "integer",
             "format": "int32",
-            "description": "How many performances the album contains.",
+            "description": "How many recordings the album contains.",
             "minimum": 0
           },
           "title": {
@@ -1017,6 +1017,31 @@
               "null"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "AlbumTrack": {
+        "type": "object",
+        "description": "A track at its position on the album.",
+        "required": [
+          "position",
+          "title",
+          "length_ms"
+        ],
+        "properties": {
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "position": {
+            "$ref": "#/components/schemas/Position"
+          },
+          "title": {
+            "type": "string",
+            "description": "As printed on the album."
           }
         }
       },
@@ -1079,7 +1104,7 @@
           "album_id",
           "title",
           "artist",
-          "tracks"
+          "mb_tracks"
         ],
         "properties": {
           "album_id": {
@@ -1113,6 +1138,13 @@
               "null"
             ]
           },
+          "mb_tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateMbTrack"
+            },
+            "description": "All audio MB tracks, in order."
+          },
           "release_id": {
             "type": "string",
             "description": "Release MBID."
@@ -1123,13 +1155,6 @@
           },
           "title": {
             "type": "string"
-          },
-          "tracks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CandidateTrack"
-            },
-            "description": "All audio tracks, in order."
           }
         }
       },
@@ -1160,9 +1185,66 @@
           }
         }
       },
+      "CandidateMbTrack": {
+        "type": "object",
+        "required": [
+          "disc",
+          "position",
+          "mb_track_id",
+          "mb_recording_id",
+          "title",
+          "file",
+          "evidence",
+          "conflict"
+        ],
+        "properties": {
+          "conflict": {
+            "type": "boolean",
+            "description": "The file has an MB recording ID, but not the MB track's."
+          },
+          "disc": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "file": {
+            "type": "string",
+            "description": "Path of the file."
+          },
+          "file_duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "mb_recording_id": {
+            "type": "string"
+          },
+          "mb_track_id": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "CandidateSummary": {
         "type": "object",
-        "description": "A set of files that make up a release. All its audio tracks have a file.",
+        "description": "A set of files that make up a release. All its audio MB tracks have a file.",
         "required": [
           "id",
           "tier",
@@ -1187,7 +1269,7 @@
           "conflicts": {
             "type": "integer",
             "format": "int64",
-            "description": "Files with a recording ID other than the track's.",
+            "description": "Files with an MB recording ID other than the MB track's.",
             "minimum": 0
           },
           "directories": {
@@ -1221,72 +1303,13 @@
           }
         }
       },
-      "CandidateTrack": {
-        "type": "object",
-        "required": [
-          "disc",
-          "position",
-          "track_id",
-          "recording_id",
-          "title",
-          "file",
-          "evidence",
-          "conflict"
-        ],
-        "properties": {
-          "conflict": {
-            "type": "boolean",
-            "description": "The file has a recording ID, but not the track's."
-          },
-          "disc": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/Evidence"
-          },
-          "file": {
-            "type": "string",
-            "description": "Path of the file."
-          },
-          "file_duration_ms": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64"
-          },
-          "length_ms": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64"
-          },
-          "position": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "recording_id": {
-            "type": "string",
-            "description": "Recording MBID."
-          },
-          "title": {
-            "type": "string"
-          },
-          "track_id": {
-            "type": "string",
-            "description": "Track MBID."
-          }
-        }
-      },
       "Counts": {
         "type": "object",
         "description": "What results hold, each counted once however often it is listed.",
         "required": [
           "groups",
           "albums",
-          "performances",
+          "recordings",
           "indirect"
         ],
         "properties": {
@@ -1305,13 +1328,13 @@
           "indirect": {
             "type": "integer",
             "format": "int32",
-            "description": "The indirect albums and performances, including those that\n`hide_indirect` leaves out.",
+            "description": "The indirect albums and recordings, including those that\n`hide_indirect` leaves out.",
             "minimum": 0
           },
-          "performances": {
+          "recordings": {
             "type": "integer",
             "format": "int32",
-            "description": "The performance results.",
+            "description": "The recording results.",
             "minimum": 0
           }
         }
@@ -1349,8 +1372,8 @@
           "files",
           "parked",
           "release_id",
-          "track_id",
-          "recording_id",
+          "mb_track_id",
+          "mb_recording_id",
           "disc_id",
           "unidentified",
           "unreadable",
@@ -1367,15 +1390,20 @@
             "format": "int64",
             "minimum": 0
           },
+          "mb_recording_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "mb_track_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
           "parked": {
             "type": "integer",
             "format": "int64",
             "description": "Parked files. The other counts leave them out.",
-            "minimum": 0
-          },
-          "recording_id": {
-            "type": "integer",
-            "format": "int64",
             "minimum": 0
           },
           "release_id": {
@@ -1387,11 +1415,6 @@
             "type": "integer",
             "format": "int64",
             "description": "Files that belong to an accepted release. Always 0 in this version.",
-            "minimum": 0
-          },
-          "track_id": {
-            "type": "integer",
-            "format": "int64",
             "minimum": 0
           },
           "unidentified": {
@@ -1520,10 +1543,10 @@
       },
       "Evidence": {
         "type": "string",
-        "description": "Why a file is taken for a track.",
+        "description": "Why a file is taken for an MB track.",
         "enum": [
-          "track",
-          "recording",
+          "mb_track",
+          "mb_recording",
           "duration"
         ]
       },
@@ -1551,12 +1574,12 @@
             "items": {
               "$ref": "#/components/schemas/Entity"
             },
-            "description": "The entities it is a group of: one, or for a group by composer or\nperformer several artists with the same performances. An album that\nis a result itself is not repeated among the nodes."
+            "description": "The entities it is a group of: one, or for a group by composer or\nperformer several artists with the same recordings. An album that\nis a result itself is not repeated among the nodes."
           },
           "matches": {
             "type": "integer",
             "format": "int32",
-            "description": "The number of distinct matching performances in this group. For an\nalbum, \"contains `matches` of `performances`\".",
+            "description": "The number of distinct matching recordings in this group. For an\nalbum, \"contains `matches` of `recordings`\".",
             "minimum": 0
           },
           "nodes": {
@@ -1564,7 +1587,7 @@
             "items": {
               "$ref": "#/components/schemas/Node"
             },
-            "description": "Empty for an album that is a result although none of its performances\nis."
+            "description": "Empty for an album that is a result although none of its recordings\nis."
           }
         }
       },
@@ -1692,16 +1715,16 @@
         "type": "object",
         "required": [
           "album",
-          "tracks"
+          "positions"
         ],
         "properties": {
           "album": {
             "$ref": "#/components/schemas/AlbumRef"
           },
-          "tracks": {
+          "positions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TrackPosition"
+              "$ref": "#/components/schemas/Position"
             }
           }
         }
@@ -1778,100 +1801,6 @@
         },
         "additionalProperties": false
       },
-      "PerformanceDetail": {
-        "type": "object",
-        "description": "A performance: its summary, its recordings (once each, however many\ncopies are owned) and the albums it is owned on.",
-        "required": [
-          "summary",
-          "recordings",
-          "owned_on"
-        ],
-        "properties": {
-          "owned_on": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OwnedCopy"
-            }
-          },
-          "recordings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PerformanceRecording"
-            }
-          },
-          "summary": {
-            "$ref": "#/components/schemas/PerformanceRow"
-          }
-        }
-      },
-      "PerformanceRecording": {
-        "type": "object",
-        "required": [
-          "title",
-          "length_ms"
-        ],
-        "properties": {
-          "length_ms": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64"
-          },
-          "title": {
-            "type": "string",
-            "description": "Its work's name relative to the performance's work (\"I. Allegro ma\nnon tanto\"); the recording name if it has no work."
-          }
-        }
-      },
-      "PerformanceRow": {
-        "type": "object",
-        "required": [
-          "id",
-          "work",
-          "credits",
-          "year",
-          "length_ms",
-          "owned_on"
-        ],
-        "properties": {
-          "credits": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Credit"
-            },
-            "description": "Everyone the performance credits, composers included, in display\norder: show them as they come. The client chooses whom to show."
-          },
-          "id": {
-            "type": "string"
-          },
-          "length_ms": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64"
-          },
-          "owned_on": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Titles of the albums the performance is owned on."
-          },
-          "work": {
-            "type": "string",
-            "description": "The work's display name; the first recording's name if it has no work."
-          },
-          "year": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int32"
-          }
-        }
-      },
       "Pill": {
         "oneOf": [
           {
@@ -1931,6 +1860,23 @@
         ],
         "description": "A constraint in the selection state: an artist, work or album, by MBID."
       },
+      "Position": {
+        "type": "object",
+        "required": [
+          "disc",
+          "position"
+        ],
+        "properties": {
+          "disc": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Query": {
         "type": "object",
         "description": "The selection state: everything a request needs. All fields are optional\nin JSON, so `{}` is the empty query.",
@@ -1945,7 +1891,7 @@
           },
           "hide_indirect": {
             "type": "boolean",
-            "description": "Leave out indirect results: performances that match a word only by the\ntitle of an album, and albums that only contain matches. Never loses a\ndirect result. No effect on suggestions.",
+            "description": "Leave out indirect results: recordings that match a word only by the\ntitle of an album, and albums that only contain matches. Never loses a\ndirect result. No effect on suggestions.",
             "default": false
           },
           "pills": {
@@ -1960,8 +1906,102 @@
               "string",
               "null"
             ],
-            "description": "The search field's text: words not turned into pills. Every word\n(run of letters and digits) acts as a pill for any entity (artist,\nwork, album or performance) with a name containing a word that starts\nwith it. A word of digits only must match a whole word. Suggestions\ncomplete its trailing words.",
+            "description": "The search field's text: words not turned into pills. Every word\n(run of letters and digits) acts as a pill for any entity (artist,\nwork, album or recording) with a name containing a word that starts\nwith it. A word of digits only must match a whole word. Suggestions\ncomplete its trailing words.",
             "default": null
+          }
+        }
+      },
+      "RecordingDetail": {
+        "type": "object",
+        "description": "A recording: its summary, its tracks (once each, however many\ncopies are owned) and the albums it is owned on.",
+        "required": [
+          "summary",
+          "tracks",
+          "owned_on"
+        ],
+        "properties": {
+          "owned_on": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnedCopy"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RecordingRow"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordingTrack"
+            }
+          }
+        }
+      },
+      "RecordingRow": {
+        "type": "object",
+        "required": [
+          "id",
+          "work",
+          "credits",
+          "year",
+          "length_ms",
+          "owned_on"
+        ],
+        "properties": {
+          "credits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Credit"
+            },
+            "description": "Everyone the recording credits, composers included, in display\norder: show them as they come. The client chooses whom to show."
+          },
+          "id": {
+            "type": "string"
+          },
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "owned_on": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Titles of the albums the recording is owned on."
+          },
+          "work": {
+            "type": "string",
+            "description": "The work's display name; the first track's name if it has no work."
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RecordingTrack": {
+        "type": "object",
+        "required": [
+          "title",
+          "length_ms"
+        ],
+        "properties": {
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "title": {
+            "type": "string",
+            "description": "Its work's name relative to the recording's work (\"I. Allegro ma\nnon tanto\"); the track name if it has no work."
           }
         }
       },
@@ -1980,7 +2020,7 @@
             "items": {
               "$ref": "#/components/schemas/AlbumRef"
             },
-            "description": "The albums that a performance matches some word by only because of\ntheir titles; empty for a direct result."
+            "description": "The albums that a recording matches some word by only because of\ntheir titles; empty for a direct result."
           }
         }
       },
@@ -2021,7 +2061,7 @@
           {
             "allOf": [
               {
-                "$ref": "#/components/schemas/PerformanceRow"
+                "$ref": "#/components/schemas/RecordingRow"
               },
               {
                 "type": "object",
@@ -2032,7 +2072,7 @@
                   "type": {
                     "type": "string",
                     "enum": [
-                      "performance"
+                      "recording"
                     ]
                   }
                 }
@@ -2183,47 +2223,6 @@
           "C",
           "D"
         ]
-      },
-      "Track": {
-        "type": "object",
-        "required": [
-          "position",
-          "title",
-          "length_ms"
-        ],
-        "properties": {
-          "length_ms": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64"
-          },
-          "position": {
-            "$ref": "#/components/schemas/TrackPosition"
-          },
-          "title": {
-            "type": "string",
-            "description": "As printed on the album."
-          }
-        }
-      },
-      "TrackPosition": {
-        "type": "object",
-        "required": [
-          "disc",
-          "position"
-        ],
-        "properties": {
-          "disc": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "position": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
       },
       "UnparkRequest": {
         "type": "object",
