@@ -444,7 +444,8 @@ fn outline_line(l: &Line) -> String {
 
 fn header_line(h: &Header) -> String {
     let steps = h.shown(&Known::default()).into_iter().map(|s| {
-        let parts = [s.name, s.by, s.year.map(|y| y.to_string()).unwrap_or_default()];
+        let name = if s.composers.is_empty() { s.name } else { format!("{}: {}", s.composers, s.name) };
+        let parts = [name, s.by, s.year.map(|y| y.to_string()).unwrap_or_default()];
         parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" — ")
     });
     let mut parts = vec![steps.collect::<Vec<_>>().join(" › "), h.note()];

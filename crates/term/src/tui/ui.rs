@@ -222,6 +222,9 @@ fn group_spans(h: &Header, known: &Known) -> Vec<Span<'static>> {
         if matches!(step.step.keys[0], Entity::Album(_)) {
             s.push(kind_span("album"));
         }
+        if !step.composers.is_empty() {
+            s.push(Span::raw(format!("{}: ", step.composers)));
+        }
         s.push(Span::styled(step.name, Style::new().bold()));
         if !step.by.is_empty() {
             s.extend([sep(), Span::raw(step.by)]);

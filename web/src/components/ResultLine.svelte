@@ -189,7 +189,7 @@
   <div class="flex flex-wrap items-center gap-x-2">
     {#each steps as s, i}
       {#if i > 0}<span class="text-faint">›</span><KindTag kind={s.step.keys[0]!.type} />{/if}
-      <span class="font-semibold">{s.name}</span>
+      <span>{#if s.composers}<span>{s.composers}:</span> {/if}<span class="font-semibold">{s.name}</span></span>
       {#if s.by && !credit}<span class="text-muted">{s.by}</span>{/if}
       {#if s.year !== null}<span class="font-mono text-[13px] text-faint tabular-nums">{year(s.year)}</span>{/if}
     {/each}

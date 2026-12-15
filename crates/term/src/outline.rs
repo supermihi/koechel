@@ -75,19 +75,22 @@ impl Header {
                 Some(key.name().to_string())
             };
             if let Some(name) = named {
-                let by = match key {
+                let composers = match key {
                     Entity::Work(w) => {
                         let composers: Vec<&ArtistRef> = w.composers.iter().collect();
                         names(&known.left(&composers, &composers), ", ")
                     }
+                    Entity::Artist(_) | Entity::Album(_) => String::new(),
+                };
+                let by = match key {
                     Entity::Album(a) => known.credit(a).unwrap_or_default(),
-                    Entity::Artist(_) => String::new(),
+                    Entity::Artist(_) | Entity::Work(_) => String::new(),
                 };
                 let year = match key {
                     Entity::Album(a) => a.year.filter(|y| !known.years.contains(y)),
                     Entity::Artist(_) | Entity::Work(_) => None,
                 };
-                out.push(Shown { step, name, by, year });
+                out.push(Shown { step, composers, name, by, year });
             }
             for e in &step.keys {
                 known.push(e);
@@ -95,7 +98,7 @@ impl Header {
         }
         if out.is_empty() {
             let step = &self.steps[0];
-            out.push(Shown { step, name: names(&artists(step), ", "), by: String::new(), year: None });
+            out.push(Shown { step, composers: String::new(), name: names(&artists(step), ", "), by: String::new(), year: None });
         }
         out
     }
@@ -113,11 +116,14 @@ fn artists(g: &Group) -> Vec<&ArtistRef> {
 }
 
 /// A step of a header as shown: its keys' names, what tells them apart
-/// (a work's composers, an album's credit) and an album's year, each
-/// without what is known.
+/// and an album's year, each without what is known. A work's composers
+/// come before its title, as on a row ("Composer: work"), so that grouping
+/// by work lifts the row's first line into the header unchanged; an
+/// album's credit comes after its title.
 #[derive(Debug, Clone)]
 pub struct Shown<'a> {
     pub step: &'a Group,
+    pub composers: String,
     pub name: String,
     pub by: String,
     pub year: Option<i32>,
@@ -582,7 +588,7 @@ mod tests {
         // The composers are the work's, so the header does not name them.
         let shown = h.shown(&Known::default());
         assert_eq!(shown.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["Abbey Road", "Maxwell"]);
-        assert_eq!(shown[1].by, "Lennon, McCartney");
+        assert_eq!(shown[1].composers, "Lennon, McCartney");
     }
 
     #[test]

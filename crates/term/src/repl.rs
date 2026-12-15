@@ -281,7 +281,9 @@ impl Session {
     fn header(&self, h: &Header, known: &Known) -> String {
         let c = &self.c;
         let steps = h.shown(known).into_iter().map(|s| {
-            let mut parts = vec![c.bold(&s.name)];
+            let name = c.bold(&s.name);
+            let name = if s.composers.is_empty() { name } else { format!("{}: {name}", s.composers) };
+            let mut parts = vec![name];
             parts.extend(Some(s.by).filter(|by| !by.is_empty()));
             parts.extend(s.year.map(|y| c.dim(&y.to_string())));
             parts.join(" — ")
