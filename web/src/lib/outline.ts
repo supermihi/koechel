@@ -97,11 +97,11 @@ export function lineRecording(l: Line): RecordingRow | null {
   return l.item.type === "result" ? l.item.result.row : null;
 }
 
-/** The recording whose track list the line can show: only a recording of
- * several tracks has details (D53). */
+/** The recording whose track list the line can show: only one whose tracks
+ * say more than its line, several or a part of its work (D53). */
 export function lineTracklist(l: Line): RecordingRow | null {
   const p = lineRecording(l);
-  return p && p.tracks > 1 ? p : null;
+  return p && p.tracks > 0 ? p : null;
 }
 
 /** Whether an enclosing group is of this kind. */

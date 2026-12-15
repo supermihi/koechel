@@ -188,7 +188,11 @@ impl Engine {
     }
 
     fn recording_match(&self, id: &str, via: Vec<AlbumRef>) -> Result<grouping::Recording> {
-        let work: Option<String> = self.conn.query_row("SELECT work FROM recording WHERE id = ?1", [id], |r| r.get(0))?;
+        let (work, tracks): (Option<String>, u32) = self.conn.query_row(
+            "SELECT work, (SELECT count(*) FROM recording_track WHERE recording = p.id) FROM recording p WHERE id = ?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
         let work = work.map(|w| self.work_row(&w)).transpose()?;
         let mut stmt = self.conn.prepare_cached(
             "SELECT term_id FROM path WHERE result_kind = 'recording' AND result_id = ?1 AND term_kind = 'album'",
@@ -208,7 +212,7 @@ impl Engine {
             let (album, position) = row?;
             positions.entry(album).or_insert(position);
         }
-        Ok(grouping::Recording { row: self.recording_row(id)?, work, albums, positions, via })
+        Ok(grouping::Recording { row: self.recording_row(id)?, work, albums, positions, tracks, via })
     }
 
     /// The matching recordings that borrow (D41): for some word, all
@@ -244,15 +248,23 @@ impl Engine {
     }
 
     fn recording_row(&self, id: &str) -> Result<RecordingRow> {
-        let (work, year, length_ms): (Option<String>, Option<i32>, Option<i64>) = self.conn.query_row(
+        let (work, year, length_ms, work_id, count): (Option<String>, Option<i32>, Option<i64>, Option<String>, u32) = self.conn.query_row(
             "SELECT coalesce(w.display_name,
                              (SELECT rec.name FROM recording_track pr JOIN track rec ON rec.id = pr.track
                                WHERE pr.recording = p.id ORDER BY pr.ord LIMIT 1)),
-                    p.year, p.length_ms
+                    p.year, p.length_ms, p.work,
+                    (SELECT count(*) FROM recording_track WHERE recording = p.id)
                FROM recording p LEFT JOIN work w ON w.id = p.work WHERE p.id = ?1",
             [id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )?;
+        let work = work.unwrap_or_default();
+        // A single track says more than the row only if it is a part of
+        // the work, not all of it.
+        let tracks = match count {
+            1 if self.tracks(id, work_id.as_deref())?.iter().all(|t| t.title == work) => 0,
+            n => n,
+        };
         let mut stmt = self.conn.prepare(
             "SELECT c.role, a.id, a.display_name FROM credit c JOIN artist a ON a.id = c.artist
               WHERE c.subject_kind = 'recording' AND c.subject_id = ?1 ORDER BY c.rowid",
@@ -277,10 +289,9 @@ impl Engine {
         let owned_on = stmt
             .query_map([id], |r| Ok(AlbumRef { id: r.get(0)?, title: r.get(1)? }))?
             .collect::<rusqlite::Result<_>>()?;
-        let tracks = self.conn.query_row("SELECT count(*) FROM recording_track WHERE recording = ?1", [id], |r| r.get(0))?;
         Ok(RecordingRow {
             id: id.to_string(),
-            work: work.unwrap_or_default(),
+            work,
             credits,
             year,
             length_ms,
@@ -360,14 +371,19 @@ impl Engine {
             .query_row("SELECT work FROM recording WHERE id = ?1", [id], |r| r.get(0))
             .optional()?;
         let Some(work) = work else { return Ok(None) };
-        let mut recs = self.conn.prepare(
+        Ok(Some(RecordingDetail { summary: self.recording_row(id)?, tracks: self.tracks(id, work.as_deref())? }))
+    }
+
+    /// The tracks of a recording of `work`, titled relative to it (D21).
+    fn tracks(&self, id: &str, work: Option<&str>) -> Result<Vec<RecordingTrack>> {
+        let mut recs = self.conn.prepare_cached(
             "SELECT rec.id, rec.name, rec.length_ms FROM recording_track pr
                JOIN track rec ON rec.id = pr.track
               WHERE pr.recording = ?1 ORDER BY pr.ord",
         )?;
         let recs: Vec<(String, String, Option<i64>)> =
             recs.query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
-        let mut works = self.conn.prepare(
+        let mut works = self.conn.prepare_cached(
             "SELECT coalesce(c.relative_name, w.display_name) AS title
                FROM track_work rw
                JOIN work w ON w.id = rw.work
@@ -381,7 +397,6 @@ impl Engine {
             let title = if titles.is_empty() { name } else { titles.join(" / ") };
             tracks.push(RecordingTrack { title, length_ms });
         }
-
-        Ok(Some(RecordingDetail { summary: self.recording_row(id)?, tracks }))
+        Ok(tracks)
     }
 }

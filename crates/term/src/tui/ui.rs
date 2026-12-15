@@ -1,7 +1,7 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
-use crate::display::{by, listed_tracks, names};
+use crate::display::{by, names};
 use crate::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary};
 use koechel_api::{Entity, EntityKind, GroupKey, Pill, RecordingDetail, RecordingRow};
 use ratatui::Frame;
@@ -126,9 +126,10 @@ fn draw_results(app: &App, frame: &mut Frame, area: Rect) {
         }
         let start = lines.len();
         lines.push(head);
-        // Details hang off a gutter, so that they do not read as children.
+        // The track list is a bullet list, so that it does not read as
+        // children with markers of their own.
         for mut l in expansion.map(detail_lines).unwrap_or_default() {
-            l.spans.splice(0..0, [Span::raw(INDENT.repeat(line.depth)), dim("  ┊ ")]);
+            l.spans.insert(0, Span::raw(INDENT.repeat(line.depth + 2)));
             lines.push(l);
         }
         if i == app.row_index {
@@ -300,8 +301,8 @@ fn draw_picker(app: &App, frame: &mut Frame, results: Rect) {
 fn detail_lines(p: &RecordingDetail) -> Vec<Line<'static>> {
     let mut out = vec![];
     let len = |ms: Option<i64>| ms.map_or(String::new(), duration);
-    for r in listed_tracks(p) {
-        out.push(Line::from(vec![Span::raw(r.title.clone()), Span::raw("  "), dim(len(r.length_ms))]));
+    for r in &p.tracks {
+        out.push(Line::from(vec![dim("• "), Span::raw(r.title.clone()), Span::raw("  "), dim(len(r.length_ms))]));
     }
     out
 }

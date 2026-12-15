@@ -1918,7 +1918,7 @@
           "tracks": {
             "type": "integer",
             "format": "int32",
-            "description": "How many tracks it has: only a recording of several has a list of\nthem to show.",
+            "description": "How many tracks its track list shows: 0 if it is a single track\nthat is all of its work (a song), which the row already names.",
             "minimum": 0
           },
           "work": {

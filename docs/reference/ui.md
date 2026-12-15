@@ -28,4 +28,4 @@ A line does not repeat what the pills and its enclosing headers say (D46):
 
 How many names fit is up to the client (screen size, configuration).
 
-**Track list** — The only details: a recording's tracks, shown in place by an action of their own and set off from the tree, so that they do not read as its children. Only a recording of several tracks has one, and its row is marked so (D53).
+**Track list** — The only details: a recording's tracks, shown in place by an action of their own and set off from the tree, so that they do not read as its children. Only a recording whose tracks say more than its row has one, and its row is marked so: several tracks, or one that is a part of the work (D53).

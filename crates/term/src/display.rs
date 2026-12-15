@@ -1,6 +1,6 @@
 //! Display helpers shared by the terminal clients.
 
-use koechel_api::{ArtistRef, Entity, RecordingDetail, RecordingTrack, RecordingRow, Pill};
+use koechel_api::{ArtistRef, Entity, RecordingRow, Pill};
 
 /// Names joined with `sep`.
 pub fn names(artists: &[&ArtistRef], sep: &str) -> String {
@@ -28,13 +28,4 @@ pub fn by(e: &Entity, pills: &[Pill]) -> String {
 pub fn title(p: &RecordingRow) -> String {
     let composers = p.composers();
     if composers.is_empty() { p.work.clone() } else { format!("{}: {}", names(&composers, ", "), p.work) }
-}
-
-/// The tracks worth listing: none if it is a single one named like
-/// the work, which its row already says.
-pub fn listed_tracks(d: &RecordingDetail) -> &[RecordingTrack] {
-    match &d.tracks[..] {
-        [r] if r.title == d.summary.work => &[],
-        all => all,
-    }
 }

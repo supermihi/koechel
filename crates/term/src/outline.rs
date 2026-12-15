@@ -277,10 +277,10 @@ impl Line {
         }
     }
 
-    /// The recording whose track list it can show: only a recording of
-    /// several tracks has details (D53).
+    /// The recording whose track list it can show: only one whose tracks
+    /// say more than its line, several or a part of its work (D53).
     pub fn tracklist(&self) -> Option<&RecordingRow> {
-        self.recording().filter(|p| p.tracks > 1)
+        self.recording().filter(|p| p.tracks > 0)
     }
 
     /// Whether the line stands for the entity; a header stands

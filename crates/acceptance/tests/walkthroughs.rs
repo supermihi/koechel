@@ -587,7 +587,7 @@ fn pop_sng_octopus_beatles_is_the_one_song() {
     let nodes = results(&q);
     let [Node::Result(r)] = nodes.as_slice() else { panic!("one song, no album: {nodes:#?}") };
     assert!(r.via.is_empty() && r.row.work.contains("Octopus"), "{r:#?}");
-    assert_eq!(r.row.tracks, 1, "a single track: nothing to expand");
+    assert_eq!(r.row.tracks, 0, "a single track that is the whole song: no track list");
     assert!(r.row.owned_on.iter().any(|a| a.title == "Abbey Road"), "the album, on the row: {r:#?}");
 }
 

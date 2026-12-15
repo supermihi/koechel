@@ -16,7 +16,7 @@ use rustyline::DefaultEditor;
 use rustyline::error::ReadlineError;
 
 use koechel_api::client::Client;
-use crate::display::{by, listed_tracks, names, title};
+use crate::display::{by, names, title};
 use crate::outline::{self, Header, Item, Known, Line, divider, duration, grouping_name, summary};
 use koechel_api::{EntityKind, GroupKey, Pill, Query, RecordingRow, Results, Suggestion};
 
@@ -323,7 +323,7 @@ impl Session {
         let dur = |ms: Option<i64>| ms.map_or(String::new(), duration);
         let p = self.client.recording(&row.id)?;
         println!("{}", self.c.bold(&format!("{} — {}", title(row), names(&row.performers(), " / "))));
-        for r in listed_tracks(&p) {
+        for r in &p.tracks {
             println!("    {}  {}", r.title, self.c.dim(&dur(r.length_ms)));
         }
         Ok(())

@@ -239,7 +239,7 @@ fn details_taller_than_the_screen_scroll() {
     key(&mut app, KeyCode::PageDown);
     key(&mut app, KeyCode::Left);
     let s = small(&app);
-    assert!(s.contains("Diabelli") && !s.contains("┊"), "{s}");
+    assert!(s.contains("Diabelli") && !s.contains("•"), "{s}");
 }
 
 fn with_pill(pill: Pill) -> App {
@@ -355,6 +355,19 @@ fn indirect_results_name_the_album_unless_they_are_in_it() {
     group_by(&mut app, "a");
     let s = screen(&app);
     assert!(s.contains("contains 1 of 17") && s.contains("Octopus") && !s.contains("via album"), "a single group is open:\n{s}");
+}
+
+/// An excerpt of one track has a track list, which names its part; a song
+/// of one track has none (D53).
+#[test]
+fn a_track_list_wherever_it_says_more() {
+    let mendelssohn = Pill::Artist("0e85eb79-1c05-44ba-827c-7b259a3d941a".into());
+    let mut app = with_pill(mendelssohn);
+    assert!(app.lines.iter().all(|l| l.tracklist().is_some()), "all six Songs Without Words, op. 53 of one track too:\n{}", screen(&app));
+    key(&mut app, KeyCode::Tab);
+    select_row(&mut app, |p| p.work.contains("op. 53"));
+    key(&mut app, KeyCode::Enter);
+    assert!(screen(&app).contains("• Song Without Words in A minor, Op. 53 No. 5"), "{}", screen(&app));
 }
 
 /// Indirect results look like direct ones, set apart by a divider after them.

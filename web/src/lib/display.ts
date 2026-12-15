@@ -1,5 +1,5 @@
 // Display rules: which credits a row shows, and how values are written.
-import type { ArtistRef, Entity, GroupKey, RecordingDetail, RecordingTrack, RecordingRow, PerformingRole, Pill, Role } from "./types.ts";
+import type { ArtistRef, Entity, GroupKey, RecordingRow, PerformingRole, Pill, Role } from "./types.ts";
 import { isPerforming, isPillKind } from "./types.ts";
 
 export function pillKey(p: Pill): string {
@@ -86,13 +86,6 @@ export function withoutPills(list: ArtistRef[], pills: Pill[]): ArtistRef[] {
 
 export function names(list: ArtistRef[], sep: string): string {
   return list.map((a) => a.name).join(sep);
-}
-
-/** The tracks worth listing: none if it is a single one named like the
- * work, which its row already says. */
-export function listedTracks(p: RecordingDetail): RecordingTrack[] {
-  const [only, ...more] = p.tracks;
-  return only && more.length === 0 && only.title === p.summary.work ? [] : p.tracks;
 }
 
 /** "1 album", "2 albums". */

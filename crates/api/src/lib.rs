@@ -409,8 +409,8 @@ pub struct RecordingRow {
     pub length_ms: Option<i64>,
     /// The albums the recording is owned on, by title.
     pub owned_on: Vec<AlbumRef>,
-    /// How many tracks it has: only a recording of several has a list of
-    /// them to show.
+    /// How many tracks its track list shows: 0 if it is a single track
+    /// that is all of its work (a song), which the row already names.
     pub tracks: u32,
 }
 
