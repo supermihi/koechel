@@ -3,7 +3,7 @@ title: A plain pop album
 tags: "#search #ui"
 status: partial
 summary: Albums of a pop artist, each once, as in any other music player.
-missing: grouped by album, the songs are expandable rows with details as children (D53)
+missing: ungrouped, an album is a leaf with a tracklist; grouped by album, the songs are expandable rows with details as children (D53)
 ---
 
 I want to list all my Beatles albums. I want each to appear exactly once; for non-classical music, the distinction between a "recording" and an "owned product" should not be visible in the UI. This baseline case should work very similar to any other music player app.
@@ -16,7 +16,6 @@ I want to list all my Beatles albums. I want each to appear exactly once; for no
 ## Acceptance criteria
 
 - `beat` suggests *The Beatles — artist*.
-- With that pill, each owned Beatles album appears once. There are no rows for songs on them, and no visible distinction between album and product.
+- With that pill, each owned Beatles album appears once. There are no rows for songs outside them, and no visible distinction between album and product.
 - A various-artists compilation with one Beatles track appears but ranked lower and/or visually separated.
-- The details of *Abbey Road* show its tracklist.
-- Grouped by album, *Abbey Road* opens to its songs as plain lines, the same as ungrouped: nothing below them, side performers only as an indicator. The counts say 1 album and 17 recordings.
+- *Abbey Road* opens to its 17 songs as plain lines, grouped by album or not: nothing below them, side performers only as an indicator. The counts say 1 album and 17 recordings.

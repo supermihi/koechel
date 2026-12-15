@@ -1,19 +1,21 @@
 ---
-title: "The result tree ends at recordings; tracks are a detail"
+title: "The result tree ends at recordings; an album is its recordings; tracks are a detail"
 tags: "#ui #api"
 status: accepted
-summary: Recordings are the leaves of the result tree, an album's content is always its recordings, tracks are a separate detail; the response counts every kind of entity.
+summary: Recordings are the leaves of the result tree, an album is always a group of its recordings, tracks are a detail of a recording only; the response counts every kind of entity.
 ---
 
-**Context:** Expanding the song *Maxwell's Silver Hammer* showed "with George Martin" and "Abbey Road (1-3)" as if they were its children. Ungrouped, *Abbey Road* expanded to a plain tracklist; grouped by album, the same album opened to 17 heavy, expandable rows and "17 performances" in the title. The distinction between recording and track surfaced for pop (POP-ALB). Vocabulary: D52.
+**Context:** Expanding the song *Maxwell's Silver Hammer* showed "with George Martin" and "Abbey Road (1-3)" as if they were its children. Ungrouped, *Abbey Road* was a leaf whose details were a plain tracklist, as subsumption left its recordings out; grouped by album, the same album opened to 17 heavy, expandable rows and "17 performances" in the title. The distinction between recording and track surfaced for pop (POP-ALB). Vocabulary: D52.
 
 **Choice:**
-- The tree is group keys › recordings. An album's content in the tree is always its recordings, never a flat tracklist; further keys (album › composer for a box set) put groups in between.
-- Tracks are a detail: a recording's tracks titled relative to its work (D21), the albums it is on with positions, an album's tracklist. It is shown by an action of its own, which looks clearly different from opening a group, and only where it says more than the line.
+- The tree is group keys › recordings. An album is its recordings: wherever an album is listed, grouped or not, it is a group of its matching recordings (subsumption moves them into the album instead of leaving them out). Further keys (album › composer for a box set) put groups in between.
+- An album of which only some recordings match offers the others, in place and in album order, by an action of its own.
+- Tracks are a detail of a recording, and nothing else has details: its tracks titled relative to its work (D21), the albums it is on with positions, its side performers. They are shown by an action that looks clearly different from opening a group, and only where they say more than the line.
 - A line with side performers always says so, with their names on hover or focus.
 - The response counts the distinct albums, recordings, works (root works), composers and performers (main performers) among all results, indirect ones included unless hidden, and how many indirect results there are. Clients show all of these counts.
+- API: result nodes are recordings, albums are groups. An album's endpoint returns its recordings in album order, as the same rows as in results; a recording's endpoint returns its tracks. How group contents are loaded: D54.
 - Recordings of parts of a work (D37) may later contain recordings and open like a group; nothing here assumes leaves have no structure.
 
-**Rejected:** recordings as nodes above their tracks, single ones drawn as tracks (two kinds of leaves); details as children of an expandable row (reads as structure); counting top-level groups and performances only (says "17 performances" for one album, nothing of works and artists); a "+N" only on rows in some views (the tracklist hid side performers, the grouped rows showed them).
+**Rejected:** an album as a leaf whose details are its tracklist (the same album was a tracklist ungrouped and recordings grouped; printed track titles differ from the recordings' titles); recordings as nodes above their tracks, single ones drawn as tracks (two kinds of leaves); details as children of an expandable row (reads as structure); counting top-level groups and performances only (says "17 performances" for one album, nothing of works and artists); a "+N" only on rows in some views (the tracklist hid side performers, the grouped rows showed them).
 
 **Why:** The same album looks the same grouped or not, and a song is one line in every view.
