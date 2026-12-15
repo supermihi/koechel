@@ -132,7 +132,10 @@
             {#each c.performers as a (a.id)}
               {@const role = performerRole(row, a)}
               <span class="inline-flex items-baseline gap-1">
-                <span class="text-faint"><Icon name={role} label={role} class="size-[0.85em]" /></span>{a.name}
+                <!-- On a row everyone is a performer: a plain person, not the count's person with a note. -->
+                <span class="text-faint"
+                  ><Icon name={role === "performer" ? "artist" : role} label={role} class="size-[0.85em]" /></span
+                >{a.name}
               </span>
             {/each}
             {@render sidePerformers(c.side)}

@@ -1,7 +1,7 @@
 <!-- Small line icons for entity kinds and credit roles, drawn on a 24-unit
      grid in the current text colour; shapes after Lucide (ISC). The label
      is the tooltip and what screen readers say. A composer and a performer
-     are a person with a pen or a note, a work is a staff with the same pen. -->
+     (as counted, not as a role on a row) are a person with a pen or a note, a work is a staff with the same pen. -->
 <script lang="ts" module>
   export type IconName = "artist" | "composer" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "grip" | "chevron" | "list";
 </script>
@@ -23,9 +23,9 @@
   aria-hidden={label ? undefined : "true"}
 >
   {#if label}<title>{label}</title>{/if}
-  {#if name === "artist"}
+  {#if name === "artist" || name === "soloist"}
     <circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" />
-  {:else if name === "composer" || name === "soloist" || name === "performer"}
+  {:else if name === "composer" || name === "performer"}
     <!-- A smaller person, and a pen or a note in the lower right half. -->
     <circle cx="8" cy="6" r="3.5" /><path d="M1.5 20a6.5 6.5 0 0 1 10-5.5" />
     {#if name === "composer"}
