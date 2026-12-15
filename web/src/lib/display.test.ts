@@ -1,6 +1,6 @@
 import { deepStrictEqual as eq } from "node:assert/strict";
-import { abbado, bpo, concerto, rec, pollini, schoenberg } from "./fixtures.ts";
-import { duration, entityBy, parsePill, performerRole, performers, sidePerformers, title } from "./display.ts";
+import { abbado, bpo, concerto, guest, rec, pollini, schoenberg } from "./fixtures.ts";
+import { duration, entityBy, parsePill, performerIcon, performerLabel, performerRole, performers, sideNames, sidePerformers, title } from "./display.ts";
 
 const ids = (l: { id: string }[]) => l.map((a) => a.id);
 
@@ -41,4 +41,17 @@ Deno.test("parsePill", () => {
   eq(parsePill("work:abc"), { kind: "work", id: "abc" });
   eq(parsePill("recording:abc"), null);
   eq(parsePill("artist:"), null);
+});
+
+Deno.test("performers: a keyboard player has a keyboard, the label names the instrument", () => {
+  eq(performers(concerto).map((a) => performerIcon(concerto, a)), ["keyboard", "ensemble", "conductor"]);
+  eq(performerLabel(concerto, pollini), "soloist, piano");
+  eq(performerLabel(concerto, abbado), "conductor");
+  const duo = rec("d", [[pollini, "performer", ["piano", "violin"]]]);
+  eq(performerIcon(duo, pollini), "artist");
+});
+
+Deno.test("side performers are named with their instruments", () => {
+  eq(sideNames(concerto, [guest]), "A Guest (celesta, triangle)");
+  eq(sideNames(concerto, [pollini]), "Maurizio Pollini");
 });

@@ -3,7 +3,7 @@
 
 use crate::display::{by, names};
 use crate::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary};
-use koechel_api::{Entity, EntityKind, GroupKey, Pill, RecordingDetail, RecordingRow};
+use koechel_api::{Entity, EntityKind, GroupKey, Pill, RecordingDetail, RecordingRow, Role};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -258,8 +258,20 @@ fn row_spans(p: &RecordingRow, known: &Known, selected: bool) -> Vec<Span<'stati
         parts.push(vec![Span::raw(names(&shown.performers, " / "))]);
     }
     if !shown.side.is_empty() {
-        // Their number, their names when selected (D32, D53).
-        let side = if selected { format!("with {}", names(&shown.side, ", ")) } else { format!("+{}", shown.side.len()) };
+        // Their number, their names and instruments when selected (D32, D53).
+        let side = if selected {
+            let named: Vec<String> = shown
+                .side
+                .iter()
+                .map(|a| match p.instruments(a, &[Role::Side]).join(", ") {
+                    i if i.is_empty() => a.name.clone(),
+                    i => format!("{} ({i})", a.name),
+                })
+                .collect();
+            format!("with {}", named.join(", "))
+        } else {
+            format!("+{}", shown.side.len())
+        };
         match parts.last_mut() {
             Some(last) => last.push(dim(format!(" {side}"))),
             None => parts.push(vec![dim(side)]),

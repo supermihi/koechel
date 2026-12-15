@@ -69,6 +69,46 @@ export function performerRole(p: RecordingRow, a: ArtistRef): PerformingRole {
   return order.find((r) => roles.includes(r)) ?? "performer";
 }
 
+/** The instruments an artist is credited with in any of `roles`, each
+ * once, in credit order. */
+export function instruments(p: RecordingRow, a: ArtistRef, roles: Role[]): string[] {
+  const out: string[] = [];
+  for (const c of p.credits) {
+    if (c.artist.id !== a.id || !roles.includes(c.role)) continue;
+    for (const i of c.instruments) if (!out.includes(i)) out.push(i);
+  }
+  return out;
+}
+
+/** Keyboard instruments, by a word of their MB name. */
+const KEYBOARD = /\b(piano|pianoforte|fortepiano|harpsichord|clavichord|organ|celesta|keyboard|harmonium|virginals?|spinet|synthesizer|clavinet)\b/i;
+
+/** The icon a main performer is shown with: their role's, but a keyboard
+ * for a soloist or performer who plays only keyboards. */
+export function performerIcon(p: RecordingRow, a: ArtistRef): "keyboard" | Exclude<PerformingRole, "performer"> | "artist" {
+  const role = performerRole(p, a);
+  if (role === "conductor" || role === "ensemble") return role;
+  const played = instruments(p, a, [role]);
+  if (played.length && played.every((i) => KEYBOARD.test(i))) return "keyboard";
+  return role === "soloist" ? "soloist" : "artist";
+}
+
+/** "soloist, piano": a main performer's role and instruments. */
+export function performerLabel(p: RecordingRow, a: ArtistRef): string {
+  const role = performerRole(p, a);
+  return [role, ...instruments(p, a, [role])].join(", ");
+}
+
+/** Side performers by name, each with their instruments: "A (piano), B". */
+export function sideNames(p: RecordingRow, side: ArtistRef[]): string {
+  return side
+    .map((a) => {
+      const i = instruments(p, a, ["side"]);
+      return i.length ? `${a.name} (${i.join(", ")})` : a.name;
+    })
+    .join(", ");
+}
+
 /** The side performers (D32): guests, session players, sidemen. */
 export function sidePerformers(p: RecordingRow): ArtistRef[] {
   return artists(p, ["side"]);

@@ -292,6 +292,9 @@ impl FromStr for Role {
 pub struct Credit {
     pub artist: ArtistRef,
     pub role: Role,
+    /// The instruments and voices they are credited with in this role, as
+    /// MusicBrainz names them ("piano", "soprano vocals"), each once.
+    pub instruments: Vec<String>,
 }
 
 // Response fields that are `Option`s are always sent (`null` if absent), so
@@ -522,6 +525,20 @@ impl RecordingRow {
     /// server's order, each once.
     pub fn side_performers(&self) -> Vec<&ArtistRef> {
         self.artists(&[Role::Side])
+    }
+
+    /// The instruments an artist is credited with in any of `roles`, each
+    /// once, in credit order.
+    pub fn instruments(&self, artist: &ArtistRef, roles: &[Role]) -> Vec<&str> {
+        let mut out: Vec<&str> = vec![];
+        for c in self.credits.iter().filter(|c| c.artist.id == artist.id && roles.contains(&c.role)) {
+            for i in &c.instruments {
+                if !out.contains(&i.as_str()) {
+                    out.push(i);
+                }
+            }
+        }
+        out
     }
 }
 

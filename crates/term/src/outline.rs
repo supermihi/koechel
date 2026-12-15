@@ -528,7 +528,7 @@ mod tests {
     }
 
     fn rec(id: &str, credits: &[(&str, Role)]) -> Node {
-        let credits = credits.iter().map(|(n, role)| Credit { artist: artist(n), role: *role }).collect();
+        let credits = credits.iter().map(|(n, role)| Credit { artist: artist(n), role: *role, instruments: vec![] }).collect();
         let row = RecordingRow { id: id.into(), work: "Song".into(), credits, year: Some(1969), length_ms: None, owned_on: vec![], tracks: 1 };
         Node::Result(ResultNode { row, via: vec![] })
     }
@@ -611,7 +611,7 @@ mod tests {
         let solo = RecordingRow {
             id: "s".into(),
             work: "Scherzo".into(),
-            credits: vec![Credit { artist: artist("Argerich"), role: Role::Soloist }, Credit { artist: artist("Chopin"), role: Role::Composer }],
+            credits: vec![Credit { artist: artist("Argerich"), role: Role::Soloist, instruments: vec![] }, Credit { artist: artist("Chopin"), role: Role::Composer, instruments: vec![] }],
             year: None,
             length_ms: None,
             owned_on: vec![],
@@ -619,7 +619,7 @@ mod tests {
         };
         assert_eq!(names(&known.credits(&solo).performers, ""), "Argerich");
         let mut both = solo.clone();
-        both.credits.push(Credit { artist: artist("Freire"), role: Role::Soloist });
+        both.credits.push(Credit { artist: artist("Freire"), role: Role::Soloist, instruments: vec![] });
         assert!(known.credits(&both).performers.is_empty());
     }
 

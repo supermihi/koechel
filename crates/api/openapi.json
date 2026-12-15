@@ -1434,11 +1434,19 @@
         "description": "An artist credited in a role. An artist with several roles has one\ncredit per role.",
         "required": [
           "artist",
-          "role"
+          "role",
+          "instruments"
         ],
         "properties": {
           "artist": {
             "$ref": "#/components/schemas/ArtistRef"
+          },
+          "instruments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The instruments and voices they are credited with in this role, as\nMusicBrainz names them (\"piano\", \"soprano vocals\"), each once."
           },
           "role": {
             "$ref": "#/components/schemas/Role"

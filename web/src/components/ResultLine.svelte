@@ -15,12 +15,13 @@
      beyond those its headers name, and side performers as a count, both
      named in full on hover and when the line is selected. Indirect lines look like
      any other: they come last, after a divider. A recording row has two lines, composer and work over
-     the performers, each with an icon for their role; names wrap rather
+     the performers, each with an icon for their role (a keyboard for
+     keyboard players), role and instruments on hover; names wrap rather
      than being cut off. The year ends the first line of every kind of line;
      only the length, a fact about the audio, has a column at the right:
      a recording's, or an album's in total. -->
 <script lang="ts">
-  import { names, performerRole, year, duration } from "../lib/display.ts";
+  import { names, performerIcon, performerLabel, sideNames, year, duration } from "../lib/display.ts";
   import {
     dividerText,
     headerAlbum,
@@ -130,11 +131,9 @@
         {#if c.performers.length || c.side.length || (!c.title && c.year !== null)}
           <div class="flex flex-wrap items-baseline gap-x-3 {withinKind(line, 'work') ? '' : 'text-sm text-muted'}">
             {#each c.performers as a (a.id)}
-              {@const role = performerRole(row, a)}
+              {@const label = performerLabel(row, a)}
               <span class="inline-flex items-baseline gap-1">
-                <!-- On a row everyone is a performer: a plain person, not the count's person with a note. -->
-                <span class="text-faint"
-                  ><Icon name={role === "performer" ? "artist" : role} label={role} class="size-[0.85em]" /></span
+                <span class="text-faint"><Icon name={performerIcon(row, a)} {label} class="size-[0.85em]" /></span
                 >{a.name}
               </span>
             {/each}
@@ -170,13 +169,12 @@
   {/if}
 {/if}
 
-<!-- Side performers: their number, their names on hover and when the line
-     is selected (D32, D53). -->
+<!-- Side performers of the line's row: their number, their names and
+     instruments on hover and when the line is selected (D32, D53). -->
 {#snippet sidePerformers(side: ArtistRef[])}
-  {#if side.length}
-    <span class="text-faint" title="with {names(side, ', ')}"
-      >{selected ? `with ${names(side, ", ")}` : `+${side.length}`}</span
-    >
+  {#if side.length && line.item.type === "result"}
+    {@const full = `with ${sideNames(line.item.result.row, side)}`}
+    <span class="text-faint" title={full}>{selected ? full : `+${side.length}`}</span>
   {/if}
 {/snippet}
 

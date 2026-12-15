@@ -269,16 +269,27 @@ impl Engine {
         )?.query_row((id, &work_id), |r| r.get(0))?;
         let tracks = if count == 1 && whole { 0 } else { count };
         let mut stmt = self.conn.prepare(
-            "SELECT c.role, a.id, a.display_name FROM credit c JOIN artist a ON a.id = c.artist
+            "SELECT c.role, a.id, a.display_name, c.instrument FROM credit c JOIN artist a ON a.id = c.artist
               WHERE c.subject_kind = 'recording' AND c.subject_id = ?1 ORDER BY c.rowid",
         )?;
         let mut credits: Vec<Credit> = vec![];
-        for row in stmt.query_map([id], |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?)))? {
-            let (role, id, name) = row?;
+        for row in stmt.query_map([id], |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?, r.get::<_, Option<String>>(3)?)))? {
+            let (role, id, name, instrument) = row?;
             let role: Role = role.parse().map_err(anyhow::Error::msg)?;
             let artist = ArtistRef { id, name };
-            if !credits.iter().any(|c| c.role == role && c.artist == artist) {
-                credits.push(Credit { artist, role });
+            let i = match credits.iter().position(|c| c.role == role && c.artist == artist) {
+                Some(i) => i,
+                None => {
+                    credits.push(Credit { artist, role, instruments: vec![] });
+                    credits.len() - 1
+                }
+            };
+            // One credit row per MB relationship, its instruments joined
+            // by ", " (project.rs).
+            for name in instrument.iter().flat_map(|s| s.split(", ")) {
+                if !credits[i].instruments.iter().any(|x| x == name) {
+                    credits[i].instruments.push(name.to_string());
+                }
             }
         }
         let mut stmt = self.conn.prepare_cached(

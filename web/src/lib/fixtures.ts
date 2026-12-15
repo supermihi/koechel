@@ -7,11 +7,11 @@ export const abbado: ArtistRef = { id: "a-abbado", name: "Claudio Abbado" };
 export const schoenberg: ArtistRef = { id: "a-schoenberg", name: "Arnold Schönberg" };
 export const guest: ArtistRef = { id: "a-guest", name: "A Guest" };
 
-export function rec(id: string, credits: [ArtistRef, Role][], extra: Partial<RecordingRow> = {}): RecordingRow {
+export function rec(id: string, credits: ([ArtistRef, Role] | [ArtistRef, Role, string[]])[], extra: Partial<RecordingRow> = {}): RecordingRow {
   return {
     id,
     work: "Concerto",
-    credits: credits.map(([artist, role]) => ({ artist, role })),
+    credits: credits.map(([artist, role, instruments = []]) => ({ artist, role, instruments })),
     year: 1988,
     length_ms: 1150399,
     owned_on: [{ id: "kaiser", title: "Klavier Kaiser" }],
@@ -21,10 +21,10 @@ export function rec(id: string, credits: [ArtistRef, Role][], extra: Partial<Rec
 }
 
 export const concerto = rec("p1", [
-  [pollini, "soloist"],
+  [pollini, "soloist", ["piano"]],
   [bpo, "ensemble"],
   [abbado, "conductor"],
-  [guest, "side"],
+  [guest, "side", ["celesta", "triangle"]],
   [schoenberg, "composer"],
 ]);
 

@@ -110,7 +110,7 @@ Deno.test("a single child shares the header", () => {
 
 Deno.test("a lone row that would say nothing shares the header", () => {
   const martin: ArtistRef = { id: "a-martin", name: "George Martin" };
-  const side = { ...maxwell, credits: [...maxwell.credits, { artist: martin, role: "side" as const }] };
+  const side = { ...maxwell, credits: [...maxwell.credits, { artist: martin, role: "side" as const, instruments: [] }] };
   const tree: Results = { counts: NO_COUNTS, nodes: [group("work", maxwellWork, [group("album", abbey, [byComposers([lennon, mccartney], side)])])] };
   const lines = outline(tree, ["work", "album", "composer"], [], () => true);
   eq(lines.length, 1);

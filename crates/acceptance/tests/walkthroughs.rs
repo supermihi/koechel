@@ -624,6 +624,8 @@ fn jazz_sidemen_stay_searchable_as_side_performers() {
     let row = recording_named("So What");
     assert_eq!(row.performers().first().map(|a| a.id.as_str()), Some(MILES_DAVIS), "{row:#?}");
     assert_eq!(roles_of(&row, COLTRANE), [Role::Side], "{row:#?}");
+    let coltrane = row.side_performers().into_iter().find(|a| a.id == COLTRANE).unwrap();
+    assert_eq!(row.instruments(coltrane, &[Role::Side]), ["tenor saxophone"], "a side performer's instrument: {row:#?}");
     let rows = recordings(&query(&[artist(COLTRANE)]), true);
     assert!(rows.iter().any(|r| r.id == row.id), "a side performer is still a pill: {rows:#?}");
 }
@@ -634,6 +636,7 @@ fn classical_main_performers_in_credit_order() {
     let [row] = rows.as_slice() else { panic!("one Argerich Rach 3: {rows:#?}") };
     let performers = row.performers();
     assert_eq!(performers.first().map(|a| a.id.as_str()), Some(ARGERICH), "{row:#?}");
+    assert_eq!(row.instruments(performers[0], &[Role::Soloist]), ["piano"], "a soloist's instrument: {row:#?}");
     assert!(performers.iter().any(|a| a.name.contains("Chailly")), "{row:#?}");
     assert!(row.side_performers().is_empty(), "{row:#?}");
 }
