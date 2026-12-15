@@ -203,7 +203,7 @@ fn outline_line(line: &outline::Line, open: bool, selected: bool, pills: &[Pill]
     }
     // The albums it is on, by title when selected.
     if let Some(albums) = line.albums(pills, selected) {
-        all.extend([sep(), Span::styled(albums, Style::new().green())]);
+        all.extend([sep(), dim(albums)]);
     }
     Line::from(all)
 }
@@ -236,6 +236,9 @@ fn group_spans(h: &Header, known: &Known) -> Vec<Span<'static>> {
     let note = h.note();
     if !note.is_empty() {
         s.extend([sep(), Span::styled(note, Style::new().green())]);
+    }
+    if let Some(l) = h.album().and_then(|a| a.length_ms) {
+        s.extend([sep(), dim(duration(l))]);
     }
     s
 }

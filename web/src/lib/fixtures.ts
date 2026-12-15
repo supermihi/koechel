@@ -29,7 +29,7 @@ export const concerto = rec("p1", [
 ]);
 
 export function album(id: string, recordings: number): AlbumRow {
-  return { id, title: `Album ${id}`, artist: "Various", artists: [], year: 2000, recordings, owned_via: null };
+  return { id, title: `Album ${id}`, artist: "Various", artists: [], year: 2000, recordings, length_ms: null, owned_via: null };
 }
 
 export function result(p: RecordingRow, via: string[] = []): Node {

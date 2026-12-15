@@ -313,7 +313,9 @@ impl Engine {
             .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(self.conn.query_row(
             "SELECT title, artist_credit, year,
-                    (SELECT count(*) FROM path WHERE term_kind = 'album' AND term_id = ?1 AND result_kind = 'recording')
+                    (SELECT count(*) FROM path WHERE term_kind = 'album' AND term_id = ?1 AND result_kind = 'recording'),
+                    (SELECT sum(r.length_ms) FROM path p JOIN recording r ON r.id = p.result_id
+                      WHERE p.term_kind = 'album' AND p.term_id = ?1 AND p.result_kind = 'recording')
                FROM album WHERE id = ?1",
             [id],
             |r| {
@@ -324,6 +326,7 @@ impl Engine {
                     artists: artists.clone(),
                     year: r.get(2)?,
                     recordings: r.get(3)?,
+                    length_ms: r.get(4)?,
                     owned_via: None,
                 })
             },

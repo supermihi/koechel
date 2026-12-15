@@ -8,14 +8,17 @@
      shows or hides a recording's track list. A group's marker is a chevron
      that turns down when open; a recording is a leaf without one. Only a
      recording of several tracks has details, its track list (D53): a list
-     mark at its right end says so, and the list appears as a card, not as
-     lines of the tree. Everything else is on the line: the albums it is on
+     mark in the chevrons' column says so, in the accent colour while it is
+     shown, and the list appears below the line, not as lines of the tree.
+     Colour marks an entity's kind on its icon only; text is ink, muted or
+     faint by how much it matters. Everything else is on the line: the albums it is on
      beyond those its headers name, and side performers as a count, both
      named in full on hover and when the line is selected. Indirect lines look like
      any other: they come last, after a divider. A recording row has two lines, composer and work over
      the performers, each with an icon for their role; names wrap rather
      than being cut off. The year ends the first line of every kind of line;
-     only the length, a fact about the audio, has a column at the right. -->
+     only the length, a fact about the audio, has a column at the right:
+     a recording's, or an album's in total. -->
 <script lang="ts">
   import { names, performerRole, year, duration } from "../lib/display.ts";
   import {
@@ -48,6 +51,8 @@
   const header = $derived(line.item.type === "group" ? line.item.header : line.heading);
   const hasMembers = $derived(AppState.hasMembers(line));
   const recording = $derived(lineRecording(line));
+  /** A group's album, whose length is in the column of lengths. */
+  const groupAlbum = $derived(line.item.type === "group" ? headerAlbum(line.item.header) : null);
   const tracklist = $derived(lineTracklist(line) !== null);
   const albums = $derived(lineAlbums(line, app.pills, selected));
   const allAlbums = $derived(lineAlbums(line, app.pills, true));
@@ -87,9 +92,13 @@
     style:padding-left={indent}
     onclick={click}
   >
-    <span class="flex size-6 shrink-0 items-center justify-center text-faint">
+    <span class="flex size-6 shrink-0 items-center text-faint {hasMembers ? 'justify-center' : 'justify-end pr-0.5'}">
       {#if hasMembers}
         <Icon name="chevron" class="size-4 transition-transform duration-150 {open ? 'rotate-90' : ''}" />
+      {:else if tracklist && recording}
+        <span class={details ? "text-accent" : ""}
+          ><Icon name="list" class="size-3.5" label="{recording.tracks} tracks{details ? ', shown' : ''}" /></span
+        >
       {/if}
     </span>
     <span class="flex h-6 shrink-0 items-center">
@@ -119,11 +128,11 @@
           </div>
         {/if}
         {#if c.performers.length || c.side.length || (!c.title && c.year !== null)}
-          <div class="flex flex-wrap items-center gap-x-3 {withinKind(line, 'work') ? '' : 'text-sm text-muted'}">
+          <div class="flex flex-wrap items-baseline gap-x-3 {withinKind(line, 'work') ? '' : 'text-sm text-muted'}">
             {#each c.performers as a (a.id)}
               {@const role = performerRole(row, a)}
-              <span class="inline-flex items-center gap-1">
-                <span class="text-faint"><Icon name={role} label={role} /></span>{a.name}
+              <span class="inline-flex items-baseline gap-1">
+                <span class="text-faint"><Icon name={role} label={role} class="size-[0.85em]" /></span>{a.name}
               </span>
             {/each}
             {@render sidePerformers(c.side)}
@@ -132,11 +141,11 @@
         {/if}
       {/if}
       {#if via(line) || albums}
-        <div class="flex flex-wrap items-center gap-x-3 text-sm">
+        <div class="flex flex-wrap items-baseline gap-x-3 text-sm">
           {#if via(line)}<span>{via(line)}</span>{/if}
           {#if albums}
-            <span class="inline-flex items-center gap-1 text-album" title={allAlbums}
-              ><Icon name="album" />{albums}</span
+            <span class="inline-flex items-baseline gap-1 text-faint" title={allAlbums}
+              ><span class="text-album"><Icon name="album" class="size-[0.85em]" /></span>{albums}</span
             >
           {/if}
         </div>
@@ -147,11 +156,10 @@
       <span class="w-16 shrink-0 text-right font-mono text-[13px] leading-6 text-faint tabular-nums"
         >{duration(recording.length_ms)}</span
       >
-      <span class="flex h-6 w-4 shrink-0 items-center {details ? 'text-accent' : 'text-faint/60'}">
-        {#if tracklist}
-          <Icon name="list" class="size-4" label={details ? "Hide the tracks" : "Show the tracks"} />
-        {/if}
-      </span>
+    {:else if groupAlbum?.length_ms != null}
+      <span class="w-16 shrink-0 text-right font-mono text-[13px] leading-6 text-faint tabular-nums"
+        >{duration(groupAlbum.length_ms)}</span
+      >
     {/if}
   </div>
   {#if details}

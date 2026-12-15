@@ -427,6 +427,9 @@ pub struct AlbumRow {
     pub year: Option<i32>,
     /// How many recordings the album contains.
     pub recordings: u32,
+    /// The total length of its recordings, as far as they have one.
+    #[cfg_attr(feature = "openapi", schema(required = true))]
+    pub length_ms: Option<i64>,
     /// Set when the album is owned only as part of a box set.
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub owned_via: Option<String>,

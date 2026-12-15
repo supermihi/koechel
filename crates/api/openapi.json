@@ -979,6 +979,7 @@
           "artists",
           "year",
           "recordings",
+          "length_ms",
           "owned_via"
         ],
         "properties": {
@@ -995,6 +996,14 @@
           },
           "id": {
             "type": "string"
+          },
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The total length of its recordings, as far as they have one."
           },
           "owned_via": {
             "type": [

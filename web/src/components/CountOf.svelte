@@ -8,8 +8,8 @@
   let { count }: { count: Count } = $props();
 
   const icon: Record<Counted, [IconName, string]> = {
-    composer: ["artist", "text-artist"],
-    performer: ["artist", "text-artist"],
+    composer: ["composer", "text-artist"],
+    performer: ["performer", "text-artist"],
     work: ["work", "text-work"],
     album: ["album", "text-album"],
     recording: ["recording", "text-recording"],

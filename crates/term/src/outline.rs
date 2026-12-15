@@ -545,6 +545,7 @@ mod tests {
             artists: vec![artist("Beatles")],
             year: Some(1969),
             recordings: 17,
+            length_ms: None,
             owned_via: None,
         };
         group(GroupKey::Album, Entity::Album(a), nodes)
@@ -603,6 +604,7 @@ mod tests {
             artists: vec![artist("Argerich"), artist("Freire")],
             year: None,
             recordings: 2,
+            length_ms: None,
             owned_via: None,
         };
         let known = Known::new(&[], &[Entity::Album(duo)]);

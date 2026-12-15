@@ -1,8 +1,9 @@
 <!-- Small line icons for entity kinds and credit roles, drawn on a 24-unit
      grid in the current text colour; shapes after Lucide (ISC). The label
-     is the tooltip and what screen readers say. -->
+     is the tooltip and what screen readers say. A composer and a performer
+     are a person with a pen or a note, a work is a staff with the same pen. -->
 <script lang="ts" module>
-  export type IconName = "artist" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "grip" | "chevron" | "list";
+  export type IconName = "artist" | "composer" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "grip" | "chevron" | "list";
 </script>
 
 <script lang="ts">
@@ -22,12 +23,20 @@
   aria-hidden={label ? undefined : "true"}
 >
   {#if label}<title>{label}</title>{/if}
-  {#if name === "artist" || name === "soloist" || name === "performer"}
+  {#if name === "artist"}
     <circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" />
+  {:else if name === "composer" || name === "soloist" || name === "performer"}
+    <!-- A smaller person, and a pen or a note in the lower right half. -->
+    <circle cx="8" cy="6" r="3.5" /><path d="M1.5 20a6.5 6.5 0 0 1 10-5.5" />
+    {#if name === "composer"}
+      <path d="M20.2 11.8a2 2 0 0 1 2.8 2.8L16 21.6l-4 1 1-4z" />
+    {:else}
+      <circle cx="15" cy="20" r="2.5" /><path d="M17.5 20V10.5c2 .5 4 2 4 4.5" />
+    {/if}
   {:else if name === "work"}
-    <!-- An open score. -->
-    <path d="M12 7v14" />
-    <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+    <!-- A staff being written. -->
+    <path d="M2 4h17" /><path d="M2 8h17" /><path d="M2 12h12" /><path d="M2 16h8" /><path d="M2 20h7" />
+    <path d="M20.2 11.8a2 2 0 0 1 2.8 2.8L16 21.6l-4 1 1-4z" />
   {:else if name === "album"}
     <circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="2.5" />
   {:else if name === "recording"}
