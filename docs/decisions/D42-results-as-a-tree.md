@@ -13,7 +13,7 @@ summary: Results are a tree of groups and rows, with everything query-dependent 
 - Hiding indirect results is part of the query: a hidden album is no key, so direct performances on it stay listed (Argerich's Scherzo, owned only on *Klavier Kaiser*).
 - A group says which key it is by: composers and performers are both artists, so nested groups would not show where the results without a key begin.
 - A group by artist may have several keys, artists with the same results (D48).
-- The response counts what it holds: the top-level groups, the distinct albums and performances, and the distinct indirect results, hidden or not.
+- The response counts what it holds (D53).
 - Suggestions and group keys share one type, an entity summary.
 - Performances are no pills and not suggested.
 
