@@ -16,6 +16,6 @@ summary: Sibling groups by composer or performer with the same results are one g
 - *Merging in the clients* (the former choice): merging changes what the tree is, and two implementations drifted apart.
 - *The server returns lines:* how many lines an entry takes, and what each holds, is the client's choice, even per screen size.
 - *The server says where each credit is already named:* that depends on where the client shows it (pills scrolled away, details opened under a header), so the client's view would leak into the API.
-- *Merging albums with the same matches:* an album header has its own count and tracklist.
+- *Merging albums with the same matches:* an album header has its own count.
 
 **Why:** Merging is a fact about the results and has one home; what a line repeats depends on the view.

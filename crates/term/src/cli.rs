@@ -1,5 +1,5 @@
 //! `kv`: stateless batch CLI over the HTTP API (D27). Every call carries the
-//! full selection state (`--pill`, `--text`, `--group`, `--hide-indirect`), so multi-step
+//! full selection state (`--pill`, `--text`, `--group`), so multi-step
 //! walkthroughs are a sequence of self-contained calls. `kv repl` and
 //! `kv tui` are the session-stateful alternatives for walking through by hand.
 //!
@@ -18,7 +18,7 @@ use crate::display::{by, names, title, track_ranges};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
 use koechel_api::{
     CandidateDetail, CandidateList, CoverageCounts, Evidence, GroupKey, InventorySettings, ParkChange, ParkMark,
-    ParkRequest, Pill, Query, Row, ScanRequest, Tier, UnparkRequest,
+    ParkRequest, Pill, Query, RecordingRow, ScanRequest, Tier, UnparkRequest,
 };
 
 /// The options of every `kv` command.
@@ -54,7 +54,7 @@ pub enum Command {
     },
     /// A recording by id: its tracks and the albums it is owned on.
     Recording { id: String },
-    /// An album by id: its tracklist.
+    /// An album by id: its recordings.
     Album { id: String },
     /// An artist by MBID: its display name.
     Artist { id: String },
@@ -159,9 +159,6 @@ pub struct QueryArgs {
     /// Keys to group results by, outermost first, e.g. `composer,work`.
     #[arg(long = "group", value_delimiter = ',')]
     grouping: Vec<GroupKey>,
-    /// Leave out indirect results.
-    #[arg(long)]
-    hide_indirect: bool,
 }
 
 /// What `kv tui` starts with: no text, which the search field starts without.
@@ -173,20 +170,17 @@ pub struct TuiArgs {
     /// Initial grouping, outermost first, e.g. `composer,work`.
     #[arg(long = "group", value_delimiter = ',')]
     grouping: Vec<GroupKey>,
-    /// Leave out indirect results.
-    #[arg(long)]
-    hide_indirect: bool,
 }
 
 impl From<TuiArgs> for Query {
     fn from(a: TuiArgs) -> Self {
-        Query { pills: a.pills, grouping: a.grouping, hide_indirect: a.hide_indirect, ..Query::default() }
+        Query { pills: a.pills, grouping: a.grouping, ..Query::default() }
     }
 }
 
 impl From<QueryArgs> for Query {
     fn from(a: QueryArgs) -> Self {
-        Query { pills: a.pills, text: a.text, grouping: a.grouping, hide_indirect: a.hide_indirect }
+        Query { pills: a.pills, text: a.text, grouping: a.grouping }
     }
 }
 
@@ -217,7 +211,7 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
             emit(json, &results, |results| {
                 let mut n = 0;
                 let lines = outline::outline(results, &query.grouping, &query.pills, |_| true);
-                let mut out: Vec<String> = lines
+                let out: Vec<String> = lines
                     .iter()
                     .map(|l| {
                         let indent = "  ".repeat(l.depth);
@@ -230,9 +224,6 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
                         }
                     })
                     .collect();
-                if query.hide_indirect && results.counts.indirect > 0 {
-                    out.push(format!("({} indirect hidden)", results.counts.indirect));
-                }
                 out
             })
         }
@@ -249,7 +240,7 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
         Command::Album { id } => {
             let a = connect()?.album(&id)?;
             emit(json, &a, |a| {
-                a.tracks.iter().map(|t| format!("  {}-{} {}", t.position.disc, t.position.position, t.title)).collect()
+                a.recordings.iter().map(|p| format!("  {}", row_line(p))).collect()
             })
         }
         Command::Artist { id } => emit(json, &connect()?.artist(&id)?, |a| vec![a.name.clone()]),
@@ -465,27 +456,17 @@ fn header_line(h: &Header) -> String {
     format!("{}  [{pills}]", parts.join(" — "))
 }
 
-fn row_line(r: &Row) -> String {
-    match r {
-        Row::Recording(p) => format!(
-            "{} — {}{} — {} — owned on {} album(s)  [{}]",
-            title(p),
-            names(&p.performers(), " / "),
-            match p.side_performers().len() {
-                0 => String::new(),
-                n => format!(" +{n}"),
-            },
-            year(p.year),
-            p.owned_on.len(),
-            p.id
-        ),
-        Row::Album(a) => format!(
-            "{} — {} — {}{}  [{}]",
-            a.title,
-            a.artist,
-            year(a.year),
-            a.owned_via.as_ref().map_or(String::new(), |v| format!(" — via {v}")),
-            a.id
-        ),
-    }
+fn row_line(p: &RecordingRow) -> String {
+    format!(
+        "{} — {}{} — {} — owned on {} album(s)  [{}]",
+        title(p),
+        names(&p.performers(), " / "),
+        match p.side_performers().len() {
+            0 => String::new(),
+            n => format!(" +{n}"),
+        },
+        year(p.year),
+        p.owned_on.len(),
+        p.id
+    )
 }

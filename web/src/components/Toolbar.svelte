@@ -1,10 +1,8 @@
-<!-- Above the result list: what it counts, the grouping switch and the
-     direct-only toggle (ui.md). The grouping switch is one pill per key, in
+<!-- Above the result list: what it counts and the grouping switch (ui.md). The grouping switch is one pill per key, in
      an order the user arranges by dragging; a click turns a key on or off,
      and the keys that are on group outermost first, in that order. Dragging
      a key that is off turns it on. -->
 <script lang="ts">
-  import { Switch } from "@ark-ui/svelte/switch";
   import { summary } from "../lib/outline.ts";
   import type { AppState } from "../lib/state.svelte.ts";
   import CountOf from "./CountOf.svelte";
@@ -73,11 +71,11 @@
 <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
   <div class="flex items-center gap-2 text-muted">
     <span class="flex items-center gap-2 font-medium text-ink">
-      {#each summary(app.results.counts, app.resultsGrouping) as c, i}
+      {#each summary(app.results.counts) as c, i}
         {#if i > 0}<span class="text-faint">·</span>{/if}<CountOf count={c} />
       {/each}
     </span>
-    {#if !app.hideIndirect && indirect > 0}
+    {#if indirect > 0}
       <span class="text-faint">· {indirect} indirect</span>
     {/if}
     {#if app.loading}<span class="size-1.5 animate-pulse rounded-full bg-brass" title="Loading"></span>{/if}
@@ -104,24 +102,4 @@
     {/each}
     <span class="h-5 w-0.5 rounded {dropAt === order.length ? 'bg-accent' : ''}"></span>
   </div>
-
-  <Switch.Root
-    class="flex cursor-pointer items-center gap-2"
-    checked={app.hideIndirect}
-    onCheckedChange={(d) => app.setHideIndirect(d.checked)}
-  >
-    <Switch.Control
-      class="inline-flex h-5 w-9 items-center rounded-full bg-line-strong p-0.5 transition-colors data-[state=checked]:bg-primary"
-    >
-      <Switch.Thumb
-        class="size-4 rounded-full bg-on-primary shadow transition-transform data-[state=checked]:translate-x-4"
-      />
-    </Switch.Control>
-    <Switch.Label class="text-ink">
-      Direct only{#if app.hideIndirect && indirect > 0}<span class="text-faint">
-          · {indirect} hidden</span
-        >{/if}
-    </Switch.Label>
-    <Switch.HiddenInput />
-  </Switch.Root>
 </div>

@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use koechel_api::client::Client;
 use koechel_term::outline::{Item, Line};
-use koechel_api::{GroupKey, Pill, Query, Row};
+use koechel_api::{GroupKey, Pill, Query, RecordingRow};
 use koechel_term::tui::app::{App, Focus, SUGGEST_DELAY};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
@@ -64,13 +64,17 @@ fn select_line(app: &mut App, f: impl Fn(&Line) -> bool) {
     }
 }
 
-/// Move the row cursor to the first row satisfying `f`.
-fn select_row(app: &mut App, f: impl Fn(&Row) -> bool) {
+/// Move the row cursor to the first recording satisfying `f`.
+fn select_row(app: &mut App, f: impl Fn(&RecordingRow) -> bool) {
     select_line(app, |l| matches!(&l.item, Item::Result(r) if f(&r.row)));
 }
 
 fn screen(app: &App) -> String {
-    let mut t = Terminal::new(TestBackend::new(160, 40)).unwrap();
+    screen_of(app, 40)
+}
+
+fn screen_of(app: &App, height: u16) -> String {
+    let mut t = Terminal::new(TestBackend::new(160, height)).unwrap();
     t.draw(|f| koechel_term::tui::ui::draw(app, f)).unwrap();
     let buf = t.backend().buffer();
     (0..buf.area.height)
@@ -103,7 +107,7 @@ fn wp_all_by_keyboard() {
     // Into the result list, expand the Argerich row in place.
     key(&mut app, KeyCode::Tab);
     assert_eq!(app.focus, Focus::Results);
-    select_row(&mut app, |r| matches!(r, Row::Recording(p) if p.performers().iter().any(|n| n.name.contains("Argerich"))));
+    select_row(&mut app, |p| p.performers().iter().any(|n| n.name.contains("Argerich")));
     key(&mut app, KeyCode::Right);
     let k = app.selected().unwrap().path.clone();
     assert!(app.expanded.contains(&k));
@@ -145,9 +149,11 @@ fn pop_alb_by_keyboard() {
     pick(&mut app, Pill::Artist(BEATLES.into()));
     key(&mut app, KeyCode::Down); // no suggestion list open: into the results
     assert_eq!(app.focus, Focus::Results);
-    select_row(&mut app, |r| matches!(r, Row::Album(a) if a.title == "Abbey Road"));
+    select_line(&mut app, |l| is_album(l, "Abbey Road"));
+    assert!(!screen(&app).contains("Come Together"), "{}", screen(&app));
     key(&mut app, KeyCode::Enter);
-    assert!(screen(&app).contains("Come Together"), "{}", screen(&app));
+    let s = screen(&app);
+    assert!(s.contains("Come Together") && !s.contains(" 1-1 "), "the album opens to its songs, no tracklist:\n{s}");
 }
 
 #[test]
@@ -155,13 +161,14 @@ fn free_text_filters_the_results_as_typed() {
     let mut app = app();
     type_text(&mut app, "beat");
     pick(&mut app, Pill::Artist(BEATLES.into()));
-    let all = app.lines.len();
+    let all = app.results.counts.recordings;
     type_text(&mut app, "abbey");
-    assert!(!app.lines.is_empty() && app.lines.len() < all, "typing filters without a pause");
+    let abbey = app.results.counts.recordings;
+    assert!(abbey > 0 && abbey < all, "typing filters without a pause");
 
     // Clearing the field drops the free text.
     ctrl(&mut app, 'u');
-    assert_eq!(app.lines.len(), all);
+    assert_eq!(app.results.counts.recordings, all);
 }
 
 #[test]
@@ -193,46 +200,45 @@ fn initial_pills_are_named_and_applied() {
     assert!(app.lines.is_empty(), "an unknown pill matches nothing");
 }
 
-/// The Klavier Kaiser box is much taller than the screen when expanded.
+/// Details taller than the result list scroll: the Diabelli Variations
+/// have 34 tracks.
 #[test]
-fn an_expanded_row_taller_than_the_screen_scrolls() {
+fn details_taller_than_the_screen_scroll() {
+    let small = |app: &App| screen_of(app, 20);
     let mut app = app();
+    type_text(&mut app, "diabelli");
     key(&mut app, KeyCode::Tab);
-    select_row(&mut app, |r| matches!(r, Row::Album(a) if a.title.contains("Klavier Kaiser")));
+    select_row(&mut app, |p| p.work.contains("Diabelli"));
     let row = app.row_index;
     key(&mut app, KeyCode::Enter);
-    let s = screen(&app);
-    assert!(s.contains("Klavier Kaiser") && s.contains(" 1-1 "), "the row and its first tracks:\n{s}");
+    let s = small(&app);
+    assert!(s.contains("Diabelli") && s.contains("Tema. Vivace"), "the row and its first tracks:\n{s}");
 
-    // Down reaches the last track before the next row is selected.
-    for _ in 0..1000 {
-        if screen(&app).contains(" 20-9 ") {
+    // Down reaches the end of the details before the next line is selected.
+    for _ in 0..100 {
+        if small(&app).contains("┊ on Klavier Kaiser") {
             break;
         }
         key(&mut app, KeyCode::Down);
-        assert_eq!(app.row_index, row, "still within the box");
+        assert_eq!(app.row_index, row, "still within the row");
     }
-    assert!(screen(&app).contains(" 20-9 "), "{}", screen(&app));
+    assert!(small(&app).contains("┊ on Klavier Kaiser"), "{}", small(&app));
 
     // Page up leads back to its first line, without leaving the row.
     for _ in 0..100 {
-        if screen(&app).contains("▾") {
+        if small(&app).contains("Diabelli") {
             break;
         }
         key(&mut app, KeyCode::PageUp);
         assert_eq!(app.row_index, row);
     }
-    assert!(screen(&app).contains(" 1-1 "), "{}", screen(&app));
+    assert!(small(&app).contains("Tema. Vivace"), "{}", small(&app));
 
-    // Page down pages through it too, and then moves on.
+    // Hiding the details from the middle shows the row again.
     key(&mut app, KeyCode::PageDown);
-    assert_eq!(app.row_index, row);
-    assert!(!screen(&app).contains(" 1-1 "));
-
-    // Collapsing from the middle shows the row again.
     key(&mut app, KeyCode::Left);
-    let s = screen(&app);
-    assert!(s.contains("▸") && s.contains("Klavier Kaiser"), "{s}");
+    let s = small(&app);
+    assert!(s.contains("Diabelli") && !s.contains("┊"), "{s}");
 }
 
 fn with_pill(pill: Pill) -> App {
@@ -269,18 +275,9 @@ fn alb_artist_by_keyboard() {
     key(&mut app, KeyCode::Left);
     assert_eq!(app.lines.len(), closed);
 
+    // An album has no details: Enter opens it, like any group.
     key(&mut app, KeyCode::Enter);
-    assert!(screen(&app).contains(" 1-1 "), "its tracklist:\n{}", screen(&app));
-    assert_eq!(app.lines.len(), closed, "details are independent of the tree");
-    key(&mut app, KeyCode::Enter);
-    assert!(!screen(&app).contains(" 1-1 "));
-
-    // Direct only: the box is hidden, the recordings only on it stay.
-    ctrl(&mut app, 'd');
-    let s = screen(&app);
-    assert!(s.contains("1 indirect hidden") && !s.contains("Klavier Kaiser") && s.contains("Scherzo"), "{s}");
-    ctrl(&mut app, 'd');
-    assert_eq!(app.lines.len(), closed);
+    assert_eq!(app.lines.len(), closed + 3);
 }
 
 #[test]
@@ -295,7 +292,7 @@ fn pop_alb_grouped_by_album() {
     key(&mut app, KeyCode::Right);
     key(&mut app, KeyCode::Down);
     let first = app.selected().unwrap();
-    assert!(matches!(&first.item, Item::Result(r) if matches!(&r.row, Row::Recording(p) if p.work == "Come Together")), "{first:?}");
+    assert!(matches!(&first.item, Item::Result(r) if r.row.work == "Come Together"), "{first:?}");
 }
 
 #[test]
@@ -340,7 +337,7 @@ fn the_grouping_popup_replaces_nests_and_reverts() {
 fn changing_the_grouping_keeps_the_selected_entity() {
     let mut app = with_pill(Pill::Artist(ARGERICH.into()));
     key(&mut app, KeyCode::Tab);
-    select_row(&mut app, |r| matches!(r, Row::Recording(p) if p.work.contains("Scherzo")));
+    select_row(&mut app, |p| p.work.contains("Scherzo"));
     let selected = app.selected().unwrap().entity();
     for keys in ["a", "cw", "p", "n"] {
         group_by(&mut app, keys);
@@ -349,16 +346,31 @@ fn changing_the_grouping_keeps_the_selected_entity() {
 }
 
 #[test]
-fn indirect_results_name_the_album_and_can_all_be_hidden() {
+fn indirect_results_name_the_album_unless_they_are_in_it() {
     let mut app = app();
     type_text(&mut app, "octopus abbey");
     assert!(screen(&app).contains("via album Abbey Road"), "{}", screen(&app));
-    ctrl(&mut app, 'd');
-    assert!(screen(&app).contains("no direct results, 1 indirect hidden"), "{}", screen(&app));
-    ctrl(&mut app, 'd');
     group_by(&mut app, "a");
     let s = screen(&app);
-    assert!(s.contains("contains 1 of 17") && s.contains("via album"), "a single group is open:\n{s}");
+    assert!(s.contains("contains 1 of 17") && s.contains("Octopus") && !s.contains("via album"), "a single group is open:\n{s}");
+}
+
+/// POP-SNG: a song is one line with nothing below it; its details hang off
+/// a gutter, not like children, and name its side performers (D53).
+#[test]
+fn pop_sng_details_are_no_children() {
+    let mut app = app();
+    type_text(&mut app, "maxwel");
+    assert_eq!(app.lines.len(), 1);
+    let s = screen(&app);
+    assert!(s.contains("Silver Hammer") && s.contains("+1") && !s.contains("▸"), "a leaf, its side performer counted:\n{s}");
+    key(&mut app, KeyCode::Tab);
+    let s = screen(&app);
+    assert!(s.contains("with George Martin") && !s.contains("+1"), "named when selected:\n{s}");
+    key(&mut app, KeyCode::Enter);
+    assert_eq!(app.lines.len(), 1, "details are no lines of the tree");
+    let s = screen(&app);
+    assert!(s.contains("┊ on Abbey Road (1-3)"), "the album and position:\n{s}");
 }
 
 /// GROUP-LEAN: a narrow search under many keys is one line, the header with

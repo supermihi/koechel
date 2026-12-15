@@ -19,7 +19,6 @@ export type Query = S["Query"];
 export type ResultNode = S["ResultNode"];
 export type Results = S["Results"];
 export type Role = S["Role"];
-export type Row = S["Row"];
 export type Suggestion = S["Suggestion"];
 
 // The rules on the wire enums below are objects with a field for each

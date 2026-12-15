@@ -1,9 +1,9 @@
 ---
 title: A single pop song
 tags: "#search"
-status: partial
+status: complete
 summary: Find one song by free text from its title and artist.
-missing: acceptance tests (the query works on the test instance); the song expands to its details as if they were its children (D53)
+missing:
 ---
 
 I want to find and play a single song I know to exist only once in my collection, say _Octopus's Garden_ by the Beatles. I expect that typing _Octopus_ and _Beatles_ into the search bar (without confirming any auto-completion) is sufficient to restrict the result set to this one item.

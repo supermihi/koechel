@@ -8,13 +8,14 @@
 //! the words it matched (the others stay); Esc closes the list; Backspace in
 //! an empty field drops the last pill. Tab/↓ (or Enter without a
 //! suggestion list) moves into the results, where the cursor moves over
-//! headers and rows. → opens a group (or a row's details), ← closes, or goes
-//! to the parent. Enter shows details (GET the entity, cached per kind + id):
-//! an album's tracklist, a recording's tracks; on other groups it is →.
+//! headers and rows. → opens a group, ← closes, or goes to the parent. Enter
+//! on a recording shows its details (GET the recording, cached by id): its
+//! tracks, the albums it is on, its side performers; only recordings have
+//! details (D53). On a header, Enter is →.
 //! Within a line whose details are taller than the result list, ↑/↓ and
 //! PgUp/PgDn scroll before they move on to the neighbouring line. Ctrl-G opens
 //! the grouping popup (a key's first letter, `n` for none; several letters
-//! nest), Ctrl-D hides indirect results, Ctrl-Q or Ctrl-C quits. Esc/Tab returns;
+//! nest), Ctrl-Q or Ctrl-C quits. Esc/Tab returns;
 //! printable keys there go to the search field. Requests are synchronous
 //! (local server). Long search lines (many pills) are not
 //! scrolled, and there is no mouse support.
@@ -25,7 +26,7 @@ use std::time::{Duration, Instant};
 
 use koechel_api::client::Client;
 use crate::outline::{Item, Line, outline};
-use koechel_api::{AlbumDetail, EntityKey, GroupKey, RecordingDetail, Pill, Query, Results, Row, Suggestion};
+use koechel_api::{EntityKey, GroupKey, RecordingDetail, Pill, Query, Results, Suggestion};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,13 +42,6 @@ pub struct Picker {
     before: Vec<GroupKey>,
     /// No key was chosen yet: the first one replaces the grouping.
     fresh: bool,
-}
-
-/// A line's entity, as fetched for its details.
-#[derive(Debug, Clone)]
-pub enum Expansion {
-    Recording(RecordingDetail),
-    Album(AlbumDetail),
 }
 
 /// A one-line message in the footer, shown until the next key.
@@ -92,7 +86,6 @@ pub struct App {
     /// Outermost first.
     pub grouping: Vec<GroupKey>,
     pub picker: Option<Picker>,
-    pub hide_indirect: bool,
     pub results: Results,
     /// The results as shown. The cursor (`row_index`) is never on a divider.
     pub lines: Vec<Line>,
@@ -103,8 +96,8 @@ pub struct App {
     pub opened: HashMap<String, bool>,
     /// Lines showing their details, by path; kept across result refreshes.
     pub expanded: HashSet<String>,
-    /// Fetched entities ([`Line::entity`]).
-    pub details: HashMap<EntityKey, Expansion>,
+    /// Fetched recordings ([`Line::entity`]).
+    pub details: HashMap<EntityKey, RecordingDetail>,
     pub message: Option<Message>,
     pub quit: bool,
 }
@@ -122,7 +115,7 @@ impl App {
         Self::start(client, vec![], Query::default())
     }
 
-    /// Starts with the pills, grouping and hiding of `query`. The pills are
+    /// Starts with the pills and grouping of `query`. The pills are
     /// named via the API; one whose entity does not exist shows its `kind:id`
     /// (and matches nothing).
     pub fn with_query(client: Client, query: Query) -> koechel_api::client::Result<Self> {
@@ -144,7 +137,6 @@ impl App {
             suggestion_index: 0,
             grouping: query.grouping,
             picker: None,
-            hide_indirect: query.hide_indirect,
             results: Results::default(),
             lines: vec![],
             row_index: 0,
@@ -164,7 +156,6 @@ impl App {
             pills: self.pill_list(),
             text: Some(self.text.trim().to_string()).filter(|t| !t.is_empty()),
             grouping: self.grouping.clone(),
-            hide_indirect: self.hide_indirect,
         }
     }
 
@@ -200,10 +191,6 @@ impl App {
             KeyCode::Char('g') if ctrl => {
                 self.close_suggestions();
                 self.picker = Some(Picker { before: self.grouping.clone(), fresh: true });
-            }
-            KeyCode::Char('d') if ctrl => {
-                self.hide_indirect = !self.hide_indirect;
-                self.refresh_results();
             }
             _ => match self.focus {
                 Focus::Search => self.search_key(key, ctrl),
@@ -440,7 +427,7 @@ impl App {
         found.is_some()
     }
 
-    /// →: opens a group; shows the details of a row or an album without members.
+    /// →: opens a group; shows the details of a recording.
     fn open(&mut self) {
         let Some(line) = self.selected() else { return };
         match &line.item {
@@ -453,10 +440,10 @@ impl App {
         }
     }
 
-    /// Enter: shows or hides details; opens a group that has none.
+    /// Enter: shows or hides a recording's details; on a header it is →.
     fn enter(&mut self) {
         let Some(line) = self.selected() else { return };
-        if matches!(&line.item, Item::Group(h) if h.album().is_none()) {
+        if line.recording().is_none() {
             return self.open();
         }
         let path = line.path.clone();
@@ -481,22 +468,14 @@ impl App {
 
     fn show_details(&mut self) {
         let Some(line) = self.selected().cloned() else { return };
-        let Some(key) = line.entity() else { return };
+        let (Some(key), Some(row)) = (line.entity(), line.recording()) else { return };
         if !self.details.contains_key(&key) {
-            let fetched = match &line.item {
-                Item::Result(r) => match &r.row {
-                    Row::Recording(p) => self.client.recording(&p.id).map(Expansion::Recording),
-                    Row::Album(a) => self.client.album(&a.id).map(Expansion::Album),
-                },
-                Item::Group(h) if h.album().is_some() => self.client.album(&h.album().unwrap().id).map(Expansion::Album),
-                _ => return,
-            };
-            match fetched {
+            match self.client.recording(&row.id) {
                 Ok(d) => {
                     self.details.insert(key, d);
                 }
                 Err(e) => {
-                    self.message = Some(Message::Error(format!("expand: {e}")));
+                    self.message = Some(Message::Error(format!("details: {e}")));
                     return;
                 }
             }

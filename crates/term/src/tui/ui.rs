@@ -2,15 +2,15 @@
 //! the suggestion list pops up below the search field.
 
 use crate::display::{by, listed_tracks, names, track_ranges};
-use crate::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary, year};
-use koechel_api::{Entity, EntityKind, GroupKey, Pill, Row};
+use crate::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary};
+use koechel_api::{Entity, EntityKind, GroupKey, Pill, RecordingDetail, RecordingRow};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Clear, List, ListItem, ListState, Paragraph};
 
-use super::app::{App, Expansion, Focus, Message, ResultView};
+use super::app::{App, Focus, Message, ResultView};
 
 /// Suggestions shown at most (the popup scrolls).
 const MAX_SUGGESTIONS: u16 = 10;
@@ -97,24 +97,17 @@ fn draw_suggestions(app: &App, frame: &mut Frame, search: Rect) {
 
 fn draw_results(app: &App, frame: &mut Frame, area: Rect) {
     let focused = app.focus == Focus::Results;
-    let mut title = format!(" Results: {} ", summary(&app.results.counts, &app.grouping));
+    let mut title = format!(" Results: {} ", summary(&app.results.counts));
+    if app.results.counts.indirect > 0 {
+        title.push_str(&format!("── {} indirect ", app.results.counts.indirect));
+    }
     if !app.grouping.is_empty() {
         title.push_str(&format!("── by {} ", grouping_name(&app.grouping)));
-    }
-    let hidden = if app.hide_indirect { app.results.counts.indirect } else { 0 };
-    match app.results.counts.indirect {
-        _ if app.hide_indirect => title.push_str(&format!("── {hidden} indirect hidden ")),
-        0 => {}
-        n => title.push_str(&format!("── {n} indirect ")),
     }
     let block = Block::bordered().title(title).border_style(focused_border(focused));
     let pills = app.pill_list();
     if app.lines.is_empty() {
-        let hint = match hidden {
-            0 if app.pills.is_empty() && app.text.trim().is_empty() => "nothing owned?".to_string(),
-            0 => "no results".to_string(),
-            n => format!("no direct results, {n} indirect hidden (^D shows)"),
-        };
+        let hint = if app.pills.is_empty() && app.text.trim().is_empty() { "nothing owned?" } else { "no results" };
         frame.render_widget(Paragraph::new(Span::styled(hint, Style::new().dark_gray())).block(block), area);
         return;
     }
@@ -126,15 +119,17 @@ fn draw_results(app: &App, frame: &mut Frame, area: Rect) {
     for (i, line) in app.lines.iter().enumerate() {
         let expansion = app.expanded.contains(&line.path).then(|| line.entity()).flatten();
         let expansion = expansion.and_then(|e| app.details.get(&e));
-        let mut head = outline_line(line, app.is_open(&line.path), expansion.is_some(), &pills, width);
-        if focused && i == app.row_index {
+        let selected = focused && i == app.row_index;
+        let mut head = outline_line(line, app.is_open(&line.path), selected, &pills, width);
+        if selected {
             head = head.patch_style(Style::new().add_modifier(Modifier::REVERSED));
         }
         let start = lines.len();
         lines.push(head);
         let known = line.known(&pills);
-        for mut l in expansion.map(|e| expansion_lines(e, &known)).unwrap_or_default() {
-            l.spans.insert(0, Span::raw(INDENT.repeat(line.depth)));
+        // Details hang off a gutter, so that they do not read as children.
+        for mut l in expansion.map(|e| detail_lines(e, &known)).unwrap_or_default() {
+            l.spans.splice(0..0, [Span::raw(INDENT.repeat(line.depth)), dim("  ┊ ")]);
             lines.push(l);
         }
         if i == app.row_index {
@@ -167,19 +162,30 @@ fn sep() -> Span<'static> {
 const INDENT: &str = "  ";
 
 /// One line of the result tree. Pills and enclosing groups are not repeated.
-fn outline_line(line: &outline::Line, open: bool, details: bool, pills: &[Pill], width: usize) -> Line<'static> {
+/// A selected recording names its side performers.
+fn outline_line(line: &outline::Line, open: bool, selected: bool, pills: &[Pill], width: usize) -> Line<'static> {
     let indent = INDENT.repeat(line.depth);
     let known = line.known(pills);
-    let (is_open, spans) = match &line.item {
+    // Groups open and close; a recording is a leaf, its details are no
+    // children.
+    let (marker, spans) = match &line.item {
         Item::Divider(key) => {
             let label = format!("{indent}── {} ", divider(*key, pills));
             let rule = "─".repeat(width.saturating_sub(label.chars().count()));
             return Line::from(dim(label + &rule));
         }
-        Item::Group(h) => (details || (open && !h.contents().nodes.is_empty()), group_spans(h, &known)),
+        Item::Group(h) => {
+            let marker = match (line.indirect(), open && !h.contents().nodes.is_empty()) {
+                (false, false) => "▸ ",
+                (false, true) => "▾ ",
+                (true, false) => "▹ ",
+                (true, true) => "▿ ",
+            };
+            (marker, group_spans(h, &known))
+        }
         Item::Result(r) => {
-            let row = row_spans(&r.row, &known);
-            match &line.heading {
+            let row = row_spans(&r.row, &known, selected);
+            let s = match &line.heading {
                 // The heading in place of the kind tag and what is known.
                 Some(h) => {
                     let mut s = group_spans(h, &line.known_outside(pills));
@@ -187,17 +193,12 @@ fn outline_line(line: &outline::Line, open: bool, details: bool, pills: &[Pill],
                         s.push(sep());
                         s.extend(row.into_iter().skip(1));
                     }
-                    (details, s)
+                    s
                 }
-                None => (details, row),
-            }
+                None => row,
+            };
+            ("· ", s)
         }
-    };
-    let marker = match (line.indirect(), is_open) {
-        (false, false) => "▸ ",
-        (false, true) => "▾ ",
-        (true, false) => "▹ ",
-        (true, true) => "▿ ",
     };
     let mut all = vec![Span::raw(indent), Span::raw(marker)];
     all.extend(spans);
@@ -242,55 +243,42 @@ fn group_spans(h: &Header, known: &Known) -> Vec<Span<'static>> {
     s
 }
 
-fn row_spans(row: &Row, known: &Known) -> Vec<Span<'static>> {
-    match row {
-        Row::Recording(p) => {
-            let shown = known.credits(p);
-            let mut parts: Vec<Vec<Span>> = vec![];
-            if shown.title {
-                let mut title = vec![];
-                if !shown.composers.is_empty() {
-                    title.push(Span::raw(format!("{}: ", names(&shown.composers, ", "))));
-                }
-                title.push(Span::styled(p.work.clone(), Style::new().bold()));
-                parts.push(title);
-            }
-            if !shown.performers.is_empty() {
-                parts.push(vec![Span::raw(names(&shown.performers, " / "))]);
-            }
-            if shown.side > 0 {
-                match parts.last_mut() {
-                    Some(last) => last.push(dim(format!(" +{}", shown.side))),
-                    None => parts.push(vec![dim(format!("+{}", shown.side))]),
-                }
-            }
-            if let Some(y) = shown.year {
-                parts.push(vec![dim(y.to_string())]);
-            }
-            if let Some(l) = p.length_ms {
-                parts.push(vec![dim(duration(l))]);
-            }
-            let mut s = vec![kind_span("rec  ")];
-            for (i, part) in parts.into_iter().enumerate() {
-                if i > 0 {
-                    s.push(sep());
-                }
-                s.extend(part);
-            }
-            s
+fn row_spans(p: &RecordingRow, known: &Known, selected: bool) -> Vec<Span<'static>> {
+    let shown = known.credits(p);
+    let mut parts: Vec<Vec<Span>> = vec![];
+    if shown.title {
+        let mut title = vec![];
+        if !shown.composers.is_empty() {
+            title.push(Span::raw(format!("{}: ", names(&shown.composers, ", "))));
         }
-        Row::Album(a) => {
-            let mut s = vec![kind_span("album"), Span::styled(a.title.clone(), Style::new().bold())];
-            if let Some(credit) = known.credit(a) {
-                s.extend([sep(), Span::raw(credit)]);
-            }
-            s.extend([sep(), dim(year(a.year))]);
-            if let Some(v) = &a.owned_via {
-                s.extend([sep(), Span::styled(format!("via {v}"), Style::new().green())]);
-            }
-            s
+        title.push(Span::styled(p.work.clone(), Style::new().bold()));
+        parts.push(title);
+    }
+    if !shown.performers.is_empty() {
+        parts.push(vec![Span::raw(names(&shown.performers, " / "))]);
+    }
+    if !shown.side.is_empty() {
+        // Their number, their names when selected (D32, D53).
+        let side = if selected { format!("with {}", names(&shown.side, ", ")) } else { format!("+{}", shown.side.len()) };
+        match parts.last_mut() {
+            Some(last) => last.push(dim(format!(" {side}"))),
+            None => parts.push(vec![dim(side)]),
         }
     }
+    if let Some(y) = shown.year {
+        parts.push(vec![dim(y.to_string())]);
+    }
+    if let Some(l) = p.length_ms {
+        parts.push(vec![dim(duration(l))]);
+    }
+    let mut s = vec![kind_span("rec  ")];
+    for (i, part) in parts.into_iter().enumerate() {
+        if i > 0 {
+            s.push(sep());
+        }
+        s.extend(part);
+    }
+    s
 }
 
 /// The grouping popup, at the right so that it does not cover what it changes.
@@ -311,39 +299,25 @@ fn draw_picker(app: &App, frame: &mut Frame, results: Rect) {
     frame.render_widget(Paragraph::new(lines).block(block), area);
 }
 
-fn expansion_lines(e: &Expansion, known: &Known) -> Vec<Line<'static>> {
+/// A recording's details: side performers, tracks, where it is owned.
+fn detail_lines(p: &RecordingDetail, known: &Known) -> Vec<Line<'static>> {
     let mut out = vec![];
     let len = |ms: Option<i64>| ms.map_or(String::new(), duration);
-    match e {
-        Expansion::Recording(p) => {
-            let side = p.summary.side_performers();
-            if !side.is_empty() {
-                out.push(Line::from(vec![Span::raw("      "), dim("with "), Span::raw(names(&side, ", "))]));
-            }
-            for r in listed_tracks(p) {
-                out.push(Line::from(vec![Span::raw("        "), Span::raw(r.title.clone()), Span::raw("  "), dim(len(r.length_ms))]));
-            }
-            for c in &p.owned_on {
-                // The enclosing album need not be named again.
-                let on = if known.album(&c.album.id) {
-                    vec![dim(format!("track {}", track_ranges(c)))]
-                } else {
-                    vec![dim("on "), Span::styled(c.album.title.clone(), Style::new().green()), dim(format!(" ({})", track_ranges(c)))]
-                };
-                out.push(Line::from([vec![Span::raw("      ")], on].concat()));
-            }
-        }
-        Expansion::Album(a) => {
-            for t in &a.tracks {
-                out.push(Line::from(vec![
-                    Span::raw("        "),
-                    dim(format!("{}-{:<3}", t.position.disc, t.position.position)),
-                    Span::raw(t.title.clone()),
-                    Span::raw("  "),
-                    dim(len(t.length_ms)),
-                ]));
-            }
-        }
+    let side = p.summary.side_performers();
+    if !side.is_empty() {
+        out.push(Line::from(vec![dim("with "), Span::raw(names(&side, ", "))]));
+    }
+    for r in listed_tracks(p) {
+        out.push(Line::from(vec![Span::raw("  "), Span::raw(r.title.clone()), Span::raw("  "), dim(len(r.length_ms))]));
+    }
+    for c in &p.owned_on {
+        // The enclosing album need not be named again.
+        let on = if known.album(&c.album.id) {
+            vec![dim(format!("track {}", track_ranges(c)))]
+        } else {
+            vec![dim("on "), Span::styled(c.album.title.clone(), Style::new().green()), dim(format!(" ({})", track_ranges(c)))]
+        };
+        out.push(Line::from(on));
     }
     out
 }
@@ -353,13 +327,12 @@ fn draw_footer(app: &App, frame: &mut Frame, area: Rect) {
         Some(Message::Info(m)) => Line::from(Span::styled(m.clone(), Style::new().green())),
         Some(Message::Error(m)) => Line::from(Span::styled(m.clone(), Style::new().red())),
         None => {
-            let direct = ("^D", if app.hide_indirect { "show indirect" } else { "direct only" });
             let keys: &[(&str, &str)] = match app.focus {
                 _ if app.picker.is_some() => &[("a/w/c/p", "group, again to nest"), ("n", "none"), ("Enter", "done"), ("Esc", "revert")],
                 Focus::Search if !app.suggestions.is_empty() => &[("↑↓", "choose"), ("Enter", "pick"), ("Esc", "close"), ("Tab", "results")],
-                Focus::Search => &[("⌫", "drop pill"), ("Tab/↓/Enter", "results"), ("^G", "group"), direct, ("^C", "quit")],
+                Focus::Search => &[("⌫", "drop pill"), ("Tab/↓/Enter", "results"), ("^G", "group"), ("^C", "quit")],
                 Focus::Results => &[
-                    ("↑↓", "move"), ("→", "open"), ("←", "close"), ("Enter", "details"), ("^G", "group"), direct,
+                    ("↑↓", "move"), ("→", "open"), ("←", "close"), ("Enter", "details"), ("^G", "group"),
                     ("Esc", "search"), ("^C", "quit"),
                 ],
             };

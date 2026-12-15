@@ -19,7 +19,7 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension, params_from_iter};
 
 pub use koechel_api::{
     AlbumDetail, AlbumRef, AlbumRow, ArtistDetail, ArtistRef, Credit, Entity, EntityKind, OwnedCopy, RecordingDetail, RecordingTrack,
-    RecordingRow, Pill, Query, Results, Role, Suggestion, AlbumTrack, Position, WorkDetail, WorkRow,
+    RecordingRow, Pill, Query, Results, Role, Suggestion, Position, WorkDetail, WorkRow,
 };
 
 /// SQL for the id of the release whose tracklist is the album's (D10): its
@@ -330,29 +330,25 @@ impl Engine {
         Ok(composers.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// The album with id `id`, if any: summary and the tracklist of its
-    /// earliest owned product (D10).
+    /// The album with id `id`, if any: summary and its recordings, in the
+    /// order of its tracklist (D10), then those only on other releases.
     pub fn album(&self, id: &str) -> Result<Option<AlbumDetail>> {
         let exists = self.conn.query_row("SELECT 1 FROM album WHERE id = ?1", [id], |_| Ok(())).optional()?;
         if exists.is_none() {
             return Ok(None);
         }
         let mut stmt = self.conn.prepare(&format!(
-            "SELECT t.title, t.length_ms, t.disc, t.position FROM mb_track t
-              WHERE t.release = {}
-              ORDER BY t.disc, t.position",
+            "SELECT pr.recording, min(((rl.id <> {}) * 1000 + t.disc) * 100000 + t.position) AS place
+               FROM release rl
+               JOIN mb_track t ON t.release = rl.id
+               JOIN recording_track pr ON pr.track = t.track
+              WHERE rl.album = ?1
+              GROUP BY pr.recording ORDER BY place, pr.recording",
             tracklist_release("?1")
         ))?;
-        let tracks = stmt
-            .query_map([id], |r| {
-                Ok(AlbumTrack {
-                    title: r.get(0)?,
-                    length_ms: r.get(1)?,
-                    position: Position { disc: r.get(2)?, position: r.get(3)? },
-                })
-            })?
-            .collect::<rusqlite::Result<_>>()?;
-        Ok(Some(AlbumDetail { summary: self.album_row(id)?, tracks }))
+        let ids: Vec<String> = stmt.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        let recordings = ids.iter().map(|p| self.recording_row(p)).collect::<Result<_>>()?;
+        Ok(Some(AlbumDetail { summary: self.album_row(id)?, recordings }))
     }
 
     /// The recording with id `id`, if any: summary, its tracks once

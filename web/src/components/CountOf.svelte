@@ -12,7 +12,6 @@
     performer: ["artist", "text-artist"],
     work: ["work", "text-work"],
     album: ["album", "text-album"],
-    "ungrouped album": ["album", "text-album"],
     recording: ["recording", "text-recording"],
   };
   const [name, color] = $derived(icon[count.what]);

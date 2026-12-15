@@ -187,14 +187,17 @@ async fn suggest(
 /// They are grouped by the keys of `grouping`; a repeated key is an error. A
 /// recording's performers are the main ones, without pills. Direct results
 /// come before indirect ones, and results without a key at the end of their
-/// level, grouped by the remaining keys. An album has only the album key;
-/// without it in the grouping, an album is listed only if none of its
-/// recordings is listed as a direct result. Grouped by album with an album pill, only that album is a group.
+/// level, grouped by the remaining keys. Grouped by album with an album pill,
+/// only that album is a group.
 ///
-/// Ungrouped, a matching album stands for a recording on it, which is not
-/// listed, if the recording matches some word only by an album's title, if
-/// the album is a pill, or if it is a single track and everything on the
-/// album matches.
+/// A matching album is a group of its matching recordings wherever it is
+/// listed. Without the album key in the grouping, it is listed only if none
+/// of its recordings is listed as a direct result.
+///
+/// Ungrouped, a matching album stands for a recording on it, which is listed
+/// only in the album, if the recording matches some word only by an album's
+/// title, if the album is a pill, or if it is a single track and everything
+/// on the album matches.
 #[utoipa::path(
     post,
     path = "/api/results",
@@ -241,7 +244,7 @@ async fn recording(State(app): State<App>, UrlPath(id): UrlPath<String>) -> ApiR
 
 /// An album by MBID.
 ///
-/// The tracklist of its earliest owned product.
+/// Its recordings, as rows of the same form as in results.
 #[utoipa::path(
     get,
     path = "/api/albums/{id}",

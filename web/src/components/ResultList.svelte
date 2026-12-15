@@ -50,11 +50,7 @@
     void tick().then(() => document.getElementById(`line-${path}`)?.scrollIntoView({ block: "nearest" }));
   });
 
-  const hint = $derived.by(() => {
-    const hidden = app.hideIndirect ? app.results.counts.indirect : 0;
-    if (hidden > 0) return `No direct results, ${hidden} indirect hidden.`;
-    return app.pills.length === 0 && !app.text.trim() ? "Nothing owned?" : "No results.";
-  });
+  const hint = $derived(app.pills.length === 0 && !app.text.trim() ? "Nothing owned?" : "No results.");
 </script>
 
 <div

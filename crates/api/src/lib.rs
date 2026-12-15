@@ -170,10 +170,6 @@ pub struct Query {
     /// empty for an ungrouped list. Within an album, results are in track
     /// order. No effect on suggestions.
     pub grouping: Vec<GroupKey>,
-    /// Leave out indirect results: recordings that match a word only by the
-    /// title of an album, and albums that only contain matches. Never loses a
-    /// direct result. No effect on suggestions.
-    pub hide_indirect: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -309,26 +305,29 @@ pub struct Results {
     pub counts: Counts,
 }
 
-/// What results hold, each counted once however often it is listed.
+/// What the results hold, each counted once however often it is listed.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct Counts {
-    /// The keys of the top-level groups by the first group key: "3 composers".
-    pub groups: u32,
-    /// The album results; albums that are only group keys do not count.
+    /// The albums that are groups.
     pub albums: u32,
-    /// The recording results.
     pub recordings: u32,
-    /// The indirect albums and recordings, including those that
-    /// `hide_indirect` leaves out.
+    /// The root works of the recordings.
+    pub works: u32,
+    /// The composers of the recordings.
+    pub composers: u32,
+    /// The main performers of the recordings.
+    pub performers: u32,
+    /// The indirect albums, and the recordings that are indirect where they
+    /// are listed.
     pub indirect: u32,
 }
 
 impl Results {
     /// The rows of all results in display order, regardless of grouping; a
     /// result in several groups is repeated.
-    pub fn rows(&self) -> Vec<&Row> {
-        fn collect<'a>(nodes: &'a [Node], out: &mut Vec<&'a Row>) {
+    pub fn rows(&self) -> Vec<&RecordingRow> {
+        fn collect<'a>(nodes: &'a [Node], out: &mut Vec<&'a RecordingRow>) {
             for n in nodes {
                 match n {
                     Node::Group(g) => collect(&g.nodes, out),
@@ -353,7 +352,8 @@ pub enum Node {
 }
 
 /// The results with a common key. Groups may overlap: a result is in every
-/// group it belongs to.
+/// group it belongs to. An album is always a group, of its matching
+/// recordings, also where results are not grouped by album.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct Group {
@@ -361,8 +361,7 @@ pub struct Group {
     /// the level that are not groups by it.
     pub by: GroupKey,
     /// The entities it is a group of: one, or for a group by composer or
-    /// performer several artists with the same recordings. An album that
-    /// is a result itself is not repeated among the nodes.
+    /// performer several artists with the same recordings.
     pub keys: Vec<Entity>,
     /// Whether the key is an album that is not a result itself and only
     /// contains results. Does not depend on the enclosing groups.
@@ -370,18 +369,20 @@ pub struct Group {
     /// The number of distinct matching recordings in this group. For an
     /// album, "contains `matches` of `recordings`".
     pub matches: u32,
-    /// Empty for an album that is a result although none of its recordings
-    /// is.
+    /// Empty for an album that matches although none of its recordings
+    /// does.
     #[cfg_attr(feature = "openapi", schema(no_recursion))]
     pub nodes: Vec<Node>,
 }
 
+/// A recording.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ResultNode {
-    pub row: Row,
-    /// The albums that a recording matches some word by only because of
-    /// their titles; empty for a direct result.
+    pub row: RecordingRow,
+    /// The albums that the recording matches some word by only because of
+    /// their titles, except an enclosing album group; empty for a direct
+    /// result.
     pub via: Vec<AlbumRef>,
 }
 
@@ -391,24 +392,6 @@ pub struct ResultNode {
 pub struct AlbumRef {
     pub id: String,
     pub title: String,
-}
-
-/// Summary of one result, tagged with its entity kind (`"type"`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-#[serde(tag = "type", rename_all = "lowercase")]
-pub enum Row {
-    Recording(RecordingRow),
-    Album(AlbumRow),
-}
-
-impl Row {
-    pub fn id(&self) -> &str {
-        match self {
-            Row::Recording(p) => &p.id,
-            Row::Album(a) => &a.id,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -490,23 +473,14 @@ pub struct RecordingTrack {
     pub length_ms: Option<i64>,
 }
 
-/// An album: its summary and the tracklist of its earliest owned product.
+/// An album: its summary and its recordings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct AlbumDetail {
     pub summary: AlbumRow,
-    pub tracks: Vec<AlbumTrack>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-/// A track at its position on the album.
-#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct AlbumTrack {
-    pub position: Position,
-    /// As printed on the album.
-    pub title: String,
-    #[cfg_attr(feature = "openapi", schema(required = true))]
-    pub length_ms: Option<i64>,
+    /// In the order of the tracklist of its earliest owned product, then
+    /// those only on other products.
+    pub recordings: Vec<RecordingRow>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

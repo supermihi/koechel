@@ -32,7 +32,7 @@ export function album(id: string, recordings: number): AlbumRow {
 }
 
 export function result(p: RecordingRow, via: string[] = []): Node {
-  return { type: "result", row: { type: "recording", ...p }, via: via.map((id) => ({ id, title: `Album ${id}` })) };
+  return { type: "result", row: p, via: via.map((id) => ({ id, title: `Album ${id}` })) };
 }
 
 /** A group of one key, or of several artists, as the server merges them. */
@@ -40,4 +40,4 @@ export function group(by: Group["by"], keys: Group["keys"][number] | Group["keys
   return { type: "group", by, keys: Array.isArray(keys) ? keys : [keys], indirect: false, matches, nodes };
 }
 
-export const NO_COUNTS: Counts = { groups: 0, albums: 0, recordings: 0, indirect: 0 };
+export const NO_COUNTS: Counts = { albums: 0, recordings: 0, works: 0, composers: 0, performers: 0, indirect: 0 };

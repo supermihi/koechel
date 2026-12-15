@@ -34,14 +34,15 @@ Results are grouped by a list of keys, empty for none (D41). Groups may overlap:
 | composer | its composers |
 | performer | main performers: conductors, ensembles, soloists and performers. Pills are no keys. |
 
-- Grouped by album, the groups are the matching albums (*direct*) and the albums that only contain matching recordings (*indirect*). The header is the album result: it is not listed inside itself. Whether it is direct depends on the query only, not on enclosing groups (D42).
+- A matching album is a group of its matching recordings wherever it is listed, grouped by album or not (D53).
+- Grouped by album, the groups are the matching albums (*direct*) and the albums that only contain matching recordings (*indirect*). Whether an album is direct depends on the query only, not on enclosing groups (D42).
 - Results without a key follow at the end of the level, grouped by the remaining keys.
 - An album has only the album key. Without it in the grouping, an album is listed only if none of its recordings is listed as a direct result.
 - Within an album group, recordings of the same rank are in track order, as in the tracklist the album shows.
 - Direct results rank above indirect ones; a group ranks by its best member, an indirect album below direct results, and lower still if it contains only borrowing ones.
-- Hidden indirect albums are no keys, so hiding never loses a direct recording.
+- Within an album's group, a recording that borrows only from that album is direct: `abbey` lists *Abbey Road* with its 17 songs, none of them indirect.
 
-**Subsumption**, ungrouped only: a matching album stands for a recording on it if (a) the recording borrows, or the album is a pill, or (b) all the album's recordings match and it is a single track. Adding a word may therefore unfold a row out of a shown album, e.g. `beatles` → `beatles octopus`; the set of results still only shrinks.
+**Subsumption**, ungrouped only: a matching album stands for a recording on it, which is then listed only in the album's group, if (a) the recording borrows, or the album is a pill, or (b) all the album's recordings match and it is a single track. Other matching recordings on the album are listed both in its group and on their own. Adding a word may therefore unfold a row out of a shown album, e.g. `beatles` → `beatles octopus`; the set of results still only shrinks.
 
 ## Names
 

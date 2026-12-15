@@ -1,9 +1,9 @@
 ---
 title: A plain pop album
 tags: "#search #ui"
-status: partial
+status: complete
 summary: Albums of a pop artist, each once, as in any other music player.
-missing: ungrouped, an album is a leaf with a tracklist; grouped by album, the songs are expandable rows with details as children (D53)
+missing:
 ---
 
 I want to list all my Beatles albums. I want each to appear exactly once; for non-classical music, the distinction between a "recording" and an "owned product" should not be visible in the UI. This baseline case should work very similar to any other music player app.

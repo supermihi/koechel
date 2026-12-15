@@ -34,12 +34,17 @@ Deno.test("outline: open headers nest, with paths, depth and enclosing keys", ()
   eq(lines[1]!.parent, h);
 });
 
-Deno.test("summary: top-level groups, then what is not grouped", () => {
-  const text = (c: Partial<Counts>, keys: Parameters<typeof summary>[1]) => summary({ ...NO_COUNTS, ...c }, keys).map(countText).join(" · ");
-  eq(text({ groups: 1, recordings: 2 }, ["composer", "work"]), "1 composer · 2 recordings");
-  eq(text({}, []), "0 recordings");
-  eq(text({ albums: 1 }, []), "1 album");
-  eq(text({ groups: 2, albums: 1 }, ["work"]), "2 works · 1 ungrouped album");
+Deno.test("summary: every kind of entity there is", () => {
+  const text = (c: Partial<Counts>) => summary({ ...NO_COUNTS, ...c }).map(countText).join(" · ");
+  eq(text({ albums: 1, recordings: 17, works: 17, composers: 3, performers: 1, indirect: 2 }), "1 album · 17 recordings · 17 works · 3 composers · 1 performer");
+  eq(text({}), "0 recordings");
+  eq(text({ albums: 1 }), "1 album");
+});
+
+Deno.test("outline: an album without the album key follows a divider", () => {
+  const a = { type: "album" as const, ...album("x", 5) };
+  const lines = outline({ counts: NO_COUNTS, nodes: [group("composer", composer, [result(concerto)]), group("album", a, [result(concerto), result(other)])] }, ["composer"], [], () => true);
+  eq(lines.map((l) => [l.item.type, l.depth]), [["group", 0], ["result", 1], ["divider", 0], ["group", 0], ["result", 1], ["result", 1]]);
 });
 
 Deno.test("group notes and dividers", () => {
@@ -93,7 +98,7 @@ Deno.test("a lone row that would say nothing shares the header", () => {
   const l = lines[0]!;
   if (l.item.type !== "result" || l.heading === null) throw new Error("a row with a heading");
   eq(l.heading.steps.length, 3);
-  eq(new Known([], l.within).credits(side).side, 1);
+  eq(new Known([], l.within).credits(side).side, [martin]);
   eq(lineEntity(l), "recording:p-maxwell");
   eq(lineIs(l, "album:abbey"), true);
 });

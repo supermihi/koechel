@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 
 use acceptance::workspace_root;
 use koechel_api::client::{Client, Error};
-use koechel_api::{GroupKey, Query, Row};
+use koechel_api::{Entity, GroupKey, Node, Query};
 
 const RACHMANINOV: &str = "44b16e44-da77-4580-b851-0d765904573e";
 const RACH_PC3: &str = "21b5596b-5b70-320c-bf3f-c7285f770783";
@@ -22,14 +22,22 @@ fn client() -> Client {
     Client::new(url())
 }
 
+/// With no query, everything matches: an album's group holds all its
+/// recordings, as its endpoint does.
 #[test]
 fn entity_summary_equals_its_result_row() {
     let c = client();
-    for row in c.results(&Query::default()).unwrap().rows() {
-        match row {
-            Row::Recording(p) => assert_eq!(&c.recording(&p.id).unwrap().summary, p),
-            Row::Album(a) => assert_eq!(&c.album(&a.id).unwrap().summary, a),
-        }
+    let results = c.results(&Query::default()).unwrap();
+    for p in results.rows() {
+        assert_eq!(&c.recording(&p.id).unwrap().summary, p);
+    }
+    for n in &results.nodes {
+        let Node::Group(g) = n else { continue };
+        let Entity::Album(a) = &g.keys[0] else { panic!("{g:#?}") };
+        let detail = c.album(&a.id).unwrap();
+        assert_eq!(&detail.summary, a);
+        let rows: Vec<_> = g.nodes.iter().map(|n| if let Node::Result(r) = n { &r.row } else { panic!("{g:#?}") }).collect();
+        assert_eq!(rows, detail.recordings.iter().collect::<Vec<_>>(), "{}", a.title);
     }
 }
 
@@ -37,7 +45,7 @@ fn entity_summary_equals_its_result_row() {
 fn unknown_entity_is_404_and_kinds_do_not_mix() {
     let c = client();
     let results = c.results(&Query::default()).unwrap();
-    let album_id = results.rows().into_iter().find(|r| matches!(r, Row::Album(_))).expect("an album row").id().to_string();
+    let album_id = results.nodes.iter().find_map(|n| if let Node::Group(g) = n { Some(g.keys[0].pill().id().to_string()) } else { None }).expect("an album");
     for result in [c.recording("no-such-id").map(|_| ()), c.recording(&album_id).map(|_| ())] {
         match result {
             Err(Error::Api { status: 404, message }) => assert!(message.contains("recording"), "{message}"),

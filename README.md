@@ -52,7 +52,7 @@ The cargo aliases `cargo kv` and `cargo tui` (for `cargo kv tui`) build and run 
 cargo tui                                  # in-process server on the database
 cargo tui --server http://127.0.0.1:7878   # or against a running `kv serve`
 cargo tui --pill artist:44b16e44-da77-4580-b851-0d765904573e   # start with pills (repeatable)
-cargo tui --group composer,work            # start grouped; --hide-indirect: direct results only
+cargo tui --group composer,work            # start grouped
 ```
 
 The footer shows the keys that apply; the whole keyboard model is described at the top of [crates/term/src/tui/app.rs](crates/term/src/tui/app.rs). For example: type `rachma`, Enter, `concerto`, ↓ to No. 3, Enter.

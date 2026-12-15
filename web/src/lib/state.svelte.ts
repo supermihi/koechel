@@ -5,28 +5,25 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import * as api from "./client.ts";
 import { entityName, entityPill, pillKey } from "./display.ts";
-import { contents, headerAlbum, lineEntity, lineIs, outline, type Line } from "./outline.ts";
+import { contents, lineEntity, lineIs, lineRecording, outline, type Line } from "./outline.ts";
 import { fromSearch, toQuery, toSearch, type Selection } from "./selection.ts";
-import type { AlbumDetail, GroupKey, RecordingDetail, Pill, Results, Suggestion } from "./types.ts";
+import type { GroupKey, RecordingDetail, Pill, Results, Suggestion } from "./types.ts";
 
 /** The typing pause after which the suggestion list opens (ui.md, *Suggestion list*). */
 export const SUGGEST_DELAY_MS = 250;
-
-export type Expansion = { type: "recording"; detail: RecordingDetail } | { type: "album"; detail: AlbumDetail };
 
 export interface Message {
   kind: "info" | "error";
   text: string;
 }
 
-const EMPTY: Results = { nodes: [], counts: { groups: 0, albums: 0, recordings: 0, indirect: 0 } };
+const EMPTY: Results = { nodes: [], counts: { albums: 0, recordings: 0, works: 0, composers: 0, performers: 0, indirect: 0 } };
 
 export class AppState {
   pills = $state<Pill[]>([]);
   text = $state("");
   /** Outermost first. */
   grouping = $state<GroupKey[]>([]);
-  hideIndirect = $state(false);
 
   /** Display names of pills, by `kind:id`: from the suggestion picked, else fetched. */
   names = new SvelteMap<string, string>();
@@ -43,8 +40,8 @@ export class AppState {
   opened = new SvelteMap<string, boolean>();
   /** Lines showing their details, by path; kept across queries. */
   expanded = new SvelteSet<string>();
-  /** Fetched entities, by `kind:id` (lineEntity). */
-  details = new SvelteMap<string, Expansion>();
+  /** Fetched recordings, by `kind:id` (lineEntity). */
+  details = new SvelteMap<string, RecordingDetail>();
   /** The selected line, by path. */
   selectedPath = $state<string | null>(null);
   message = $state<Message | null>(null);
@@ -64,7 +61,7 @@ export class AppState {
   #reselect: string | null = null;
 
   selection(): Selection {
-    return { pills: this.pills, text: this.text, grouping: this.grouping, hideIndirect: this.hideIndirect };
+    return { pills: this.pills, text: this.text, grouping: this.grouping };
   }
 
   /** Takes the selection state from the URL's query string. */
@@ -73,7 +70,6 @@ export class AppState {
     this.pills = s.pills;
     this.text = s.text;
     this.grouping = s.grouping;
-    this.hideIndirect = s.hideIndirect;
     this.closeSuggestions();
     for (const p of s.pills) void this.#name(p);
     void this.refresh();
@@ -165,16 +161,10 @@ export class AppState {
 
   // ── Results ───────────────────────────────────────────────────────────
 
-  /** A pill, the grouping or hiding changed. */
+  /** A pill or the grouping changed. */
   #changed() {
     this.#toUrl(true);
     void this.refresh();
-  }
-
-  setHideIndirect(hide: boolean) {
-    if (hide === this.hideIndirect) return;
-    this.hideIndirect = hide;
-    this.#changed();
   }
 
   /** Changes the grouping; the selected entity stays selected, with its
@@ -238,9 +228,9 @@ export class AppState {
     return l.item.type === "group" && contents(l.item.header).nodes.length > 0;
   }
 
-  /** Whether a line can show details: rows and album headers. */
+  /** Whether a line can show details: only recordings have any (D53). */
   static hasDetails(l: Line): boolean {
-    return l.item.type === "result" || (l.item.type === "group" && headerAlbum(l.item.header) !== null);
+    return lineRecording(l) !== null;
   }
 
   select(path: string) {
@@ -255,17 +245,11 @@ export class AppState {
   async toggleDetails(l: Line) {
     if (this.expanded.delete(l.path)) return;
     const key = lineEntity(l);
-    if (key === null || !AppState.hasDetails(l)) return;
+    const row = lineRecording(l);
+    if (key === null || row === null) return;
     if (!this.details.has(key)) {
       try {
-        const it = l.item;
-        if (it.type === "result" && it.result.row.type === "recording") {
-          this.details.set(key, { type: "recording", detail: await api.recording(it.result.row.id) });
-        } else if (it.type === "result") {
-          this.details.set(key, { type: "album", detail: await api.album(it.result.row.id) });
-        } else if (it.type === "group") {
-          this.details.set(key, { type: "album", detail: await api.album(headerAlbum(it.header)!.id) });
-        }
+        this.details.set(key, await api.recording(row.id));
       } catch (e) {
         return this.error("details", e);
       }
@@ -273,7 +257,7 @@ export class AppState {
     this.expanded.add(l.path);
   }
 
-  detailsOf(l: Line): Expansion | undefined {
+  detailsOf(l: Line): RecordingDetail | undefined {
     if (!this.expanded.has(l.path)) return undefined;
     const key = lineEntity(l);
     return key === null ? undefined : this.details.get(key);
@@ -300,7 +284,7 @@ export class AppState {
     if (i !== null) this.selectedPath = this.lines[i]!.path;
   }
 
-  /** →: opens a group; shows the details of a row or of an album without members. */
+  /** →: opens a group; shows the details of a recording. */
   right() {
     const l = this.selected;
     if (!l) return;
@@ -318,7 +302,7 @@ export class AppState {
     else if (l.parent !== null) this.selectedPath = l.parent;
   }
 
-  /** Enter: shows or hides details; opens or closes a group that has none. */
+  /** Enter: shows or hides a recording's details; opens or closes a group. */
   enter() {
     const l = this.selected;
     if (!l) return;

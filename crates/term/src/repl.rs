@@ -1,7 +1,7 @@
 //! `kv repl`: an interactive session over the HTTP API (D27). The session holds
 //! the selection state (pills, the search field's text) and
 //! the last suggestion and result lists, so walkthroughs need no copy-pasted
-//! MBIDs: `rachma` → `1` (pick) → `concerto` → `1` → `expand 2`.
+//! MBIDs: `rachma` → `1` (pick) → `concerto` → `1` → `e 2` (details).
 //!
 //! A typed line is the search field's whole text: its words are free-text
 //! words (D29), so it prints the result count and the
@@ -17,23 +17,22 @@ use rustyline::error::ReadlineError;
 
 use koechel_api::client::Client;
 use crate::display::{by, listed_tracks, names, title, track_ranges};
-use crate::outline::{self, Header, Item, Known, Line, count, divider, duration, grouping_name, summary, year};
-use koechel_api::{EntityKind, GroupKey, Pill, Query, Results, Row, Suggestion};
+use crate::outline::{self, Header, Item, Known, Line, count, divider, duration, grouping_name, summary};
+use koechel_api::{EntityKind, GroupKey, Pill, Query, RecordingRow, Results, Suggestion};
 
 /// Result lines (headers and rows) listed by default.
 const MAX_ROWS: usize = 20;
 
-const HELP: [(&str, &str); 11] = [
+const HELP: [(&str, &str); 10] = [
     ("[s | suggest] <text>", "set the free text, show suggestions (the default command; `s 30` for a number)"),
-    ("<n>", "act on item n of the last list: pick a suggestion / expand a row"),
+    ("<n>", "act on item n of the last list: pick a suggestion / show a recording's details"),
     ("pick <n>", "turn suggestion n into a pill (shows results)"),
     ("x [<n>]", "remove pill n (default: the last one)"),
     ("clear", "remove all pills and the free text"),
     ("text [<text>]", "set / clear the free text, show results"),
     ("r | <enter>", "show results (`r all`: without the cap of 20 lines)"),
     ("group [a|w|c|p …]", "group by album, work, composer, performer, outermost first; without keys: not at all"),
-    ("direct", "hide / show indirect results"),
-    ("e <n> | expand <n>", "expand result n: a recording or album"),
+    ("e <n> | expand <n>", "show the details of recording n: its tracks, the albums it is on"),
     ("q | quit | Ctrl-D", "leave;  `help` / `?` shows this"),
 ];
 
@@ -74,7 +73,6 @@ struct Session {
     pills: Vec<(Pill, String)>,
     /// The search field's text.
     text: Option<String>,
-    hide_indirect: bool,
     suggestions: Vec<Suggestion>,
     grouping: Vec<GroupKey>,
     results: Results,
@@ -94,7 +92,6 @@ impl Session {
             client,
             pills,
             text: q.text,
-            hide_indirect: q.hide_indirect,
             suggestions: vec![],
             grouping: q.grouping,
             results: Results::default(),
@@ -108,7 +105,6 @@ impl Session {
             pills: self.pills.iter().map(|(p, _)| p.clone()).collect(),
             text: self.text.clone(),
             grouping: self.grouping.clone(),
-            hide_indirect: self.hide_indirect,
         }
     }
 
@@ -140,10 +136,6 @@ impl Session {
                 self.grouping = parse_grouping(rest).unwrap_or_default();
                 self.show_results()?;
             }
-            ("direct", _) if rest.is_empty() => {
-                self.hide_indirect = !self.hide_indirect;
-                self.show_results()?;
-            }
             ("expand" | "e", Some(n)) => self.expand(n)?,
             ("drop" | "x", Some(n)) => self.drop_pill(Some(n))?,
             ("drop" | "x", None) if rest.is_empty() => self.drop_pill(None)?,
@@ -172,13 +164,8 @@ impl Session {
         if let Some(t) = &self.text {
             line.push_str(&format!("{}{} {}", if line.is_empty() { "" } else { "  " }, self.c.dim("text:"), self.c.bold(&format!("\"{t}\""))));
         }
-        for part in [
-            (!self.grouping.is_empty()).then(|| format!("by {}", grouping_name(&self.grouping))),
-            self.hide_indirect.then(|| "direct only".to_string()),
-        ]
-        .into_iter()
-        .flatten()
-        {
+        if !self.grouping.is_empty() {
+            let part = format!("by {}", grouping_name(&self.grouping));
             line.push_str(&format!("{}{}", if line.is_empty() { "" } else { "  " }, self.c.dim(&part)));
         }
         println!("{}", if line.is_empty() { self.c.dim("everything") } else { line });
@@ -189,7 +176,7 @@ impl Session {
         self.text = Some(text.to_string());
         self.status();
         self.refresh()?;
-        println!("{}", self.c.dim(&format!("  {} (enter lists them)", summary(&self.results.counts, &self.grouping))));
+        println!("{}", self.c.dim(&format!("  {} (enter lists them)", summary(&self.results.counts))));
         self.suggestions = self.client.suggest(&self.query())?;
         if self.suggestions.is_empty() {
             println!("{}", self.c.dim("  (no suggestions)"));
@@ -251,7 +238,7 @@ impl Session {
         self.refresh()?;
         let c = &self.c;
         let pills = self.query().pills;
-        if self.lines.is_empty() && self.hidden() == 0 {
+        if self.lines.is_empty() {
             println!("{}", c.dim("  (no results)"));
         }
         let mut n = 0;
@@ -281,21 +268,13 @@ impl Session {
         if self.lines.len() > max {
             println!("{}", c.dim(&format!("  … {} more (`r all` lists all)", self.lines.len() - max)));
         }
-        if self.hidden() > 0 {
-            println!("{}", c.dim(&format!("  {} indirect hidden (`direct` shows them)", self.hidden())));
-        }
         let narrow = if self.pills.is_empty() { "type text to narrow down" } else { "type text to narrow down, `x` drops the last pill" };
         if self.lines.is_empty() {
             println!("  {}", c.dim(narrow));
         } else {
-            println!("  {}", c.dim(&format!("enter {} to expand a result; {narrow}", range(self.lines.len()))));
+            println!("  {}", c.dim(&format!("enter the number of a recording for its details; {narrow}")));
         }
         Ok(())
-    }
-
-    /// The number of indirect results left out.
-    fn hidden(&self) -> u32 {
-        if self.hide_indirect { self.results.counts.indirect } else { 0 }
     }
 
     fn header(&self, h: &Header, known: &Known) -> String {
@@ -314,83 +293,54 @@ impl Session {
         parts.join(" — ")
     }
 
-    fn row(&self, line: &Line, row: &Row, known: &Known) -> String {
+    fn row(&self, line: &Line, p: &RecordingRow, known: &Known) -> String {
         let c = &self.c;
-        let text = match row {
-            Row::Recording(p) => {
-                let shown = known.credits(p);
-                let mut parts = vec![];
-                if shown.title {
-                    let work = c.bold(&p.work);
-                    parts.push(if shown.composers.is_empty() { work } else { format!("{}: {work}", names(&shown.composers, ", ")) });
-                }
-                match (shown.performers.is_empty(), shown.side) {
-                    (false, 0) => parts.push(names(&shown.performers, " / ")),
-                    (false, n) => parts.push(format!("{} {}", names(&shown.performers, " / "), c.dim(&format!("+{n}")))),
-                    (true, 0) => {}
-                    (true, n) => parts.push(c.dim(&format!("+{n}"))),
-                }
-                parts.extend(shown.year.map(|y| c.dim(&y.to_string())));
-                if let Some(l) = p.length_ms {
-                    parts.push(c.dim(&duration(l)));
-                }
-                // Under its only album, the badge says nothing.
-                if !(line.within_kind(EntityKind::Album) && p.owned_on.len() == 1) {
-                    parts.push(c.green(&format!("on {}", count(p.owned_on.len(), "album"))));
-                }
-                parts.join(" — ")
-            }
-            Row::Album(a) => {
-                let mut parts = vec![c.bold(&a.title)];
-                parts.extend(known.credit(a));
-                parts.push(c.dim(&year(a.year)));
-                if let Some(v) = &a.owned_via {
-                    parts.push(c.green(&format!("via {v}")));
-                }
-                parts.join(" — ")
-            }
-        };
-        format!("{} {text}", c.magenta(row_kind(row)))
+        let shown = known.credits(p);
+        let mut parts = vec![];
+        if shown.title {
+            let work = c.bold(&p.work);
+            parts.push(if shown.composers.is_empty() { work } else { format!("{}: {work}", names(&shown.composers, ", ")) });
+        }
+        match (shown.performers.is_empty(), shown.side.len()) {
+            (false, 0) => parts.push(names(&shown.performers, " / ")),
+            (false, n) => parts.push(format!("{} {}", names(&shown.performers, " / "), c.dim(&format!("+{n}")))),
+            (true, 0) => {}
+            (true, n) => parts.push(c.dim(&format!("+{n}"))),
+        }
+        parts.extend(shown.year.map(|y| c.dim(&y.to_string())));
+        if let Some(l) = p.length_ms {
+            parts.push(c.dim(&duration(l)));
+        }
+        // Under its only album, the badge says nothing.
+        if !(line.within_kind(EntityKind::Album) && p.owned_on.len() == 1) {
+            parts.push(c.green(&format!("on {}", count(p.owned_on.len(), "album"))));
+        }
+        format!("{} {}", c.magenta("rec  "), parts.join(" — "))
     }
 
     fn line(&self, n: usize) -> Result<&Line> {
         self.lines.get(n.wrapping_sub(1)).ok_or_else(|| anyhow::anyhow!("no result {n} (search a number with `s {n}`)"))
     }
 
+    /// The details of a recording: only recordings have any (D53).
     fn expand(&self, n: usize) -> Result<()> {
         let line = self.line(n)?;
-        let row = match &line.item {
-            Item::Result(r) => &r.row,
-            Item::Group(h) if h.album().is_some() => &Row::Album(h.album().unwrap().clone()),
-            _ => anyhow::bail!("only recordings and albums can be expanded"),
-        };
+        let Some(row) = line.recording() else { anyhow::bail!("only recordings have details") };
         let known = line.known(&self.query().pills);
         let dur = |ms: Option<i64>| ms.map_or(String::new(), duration);
-        match row {
-            Row::Recording(p) => {
-                let p = self.client.recording(&p.id)?;
-                println!("{}", self.c.bold(&row_title(row)));
-                let side = p.summary.side_performers();
-                if !side.is_empty() {
-                    println!("  {} {}", self.c.dim("with"), names(&side, ", "));
-                }
-                for r in listed_tracks(&p) {
-                    println!("    {}  {}", r.title, self.c.dim(&dur(r.length_ms)));
-                }
-                for c in &p.owned_on {
-                    // The enclosing album need not be named again.
-                    let on = if known.album(&c.album.id) { self.c.dim("track") } else { format!("{} {}", self.c.dim("on"), self.c.green(&c.album.title)) };
-                    println!("  {on} {}", self.c.dim(&track_ranges(c)));
-                }
-            }
-            Row::Album(a) => {
-                let a = self.client.album(&a.id)?;
-                println!("{}", self.c.bold(&row_title(row)));
-                for t in &a.tracks {
-                    let pos = format!("{}-{:<2} ", t.position.disc, t.position.position);
-                    println!("    {}{}  {}", self.c.dim(&pos), t.title, self.c.dim(&dur(t.length_ms)));
-                }
-            }
+        let p = self.client.recording(&row.id)?;
+        println!("{}", self.c.bold(&format!("{} — {}", title(row), names(&row.performers(), " / "))));
+        let side = p.summary.side_performers();
+        if !side.is_empty() {
+            println!("  {} {}", self.c.dim("with"), names(&side, ", "));
+        }
+        for r in listed_tracks(&p) {
+            println!("    {}  {}", r.title, self.c.dim(&dur(r.length_ms)));
+        }
+        for c in &p.owned_on {
+            // The enclosing album need not be named again.
+            let on = if known.album(&c.album.id) { self.c.dim("track") } else { format!("{} {}", self.c.dim("on"), self.c.green(&c.album.title)) };
+            println!("  {on} {}", self.c.dim(&track_ranges(c)));
         }
         Ok(())
     }
@@ -412,20 +362,6 @@ fn parse_grouping(s: &str) -> Option<Vec<GroupKey>> {
         out.push(key);
     }
     Some(out)
-}
-
-fn row_kind(r: &Row) -> &'static str {
-    match r {
-        Row::Recording(_) => "rec  ",
-        Row::Album(_) => "album",
-    }
-}
-
-fn row_title(r: &Row) -> String {
-    match r {
-        Row::Recording(p) => format!("{} — {}", title(p), names(&p.performers(), " / ")),
-        Row::Album(a) => format!("{} — {}", a.title, a.artist),
-    }
 }
 
 /// ANSI styling, off when stdout is not a terminal or `NO_COLOR` is set.
