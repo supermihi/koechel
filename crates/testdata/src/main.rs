@@ -22,13 +22,13 @@ enum Command {
         #[arg(long, env = "MUSICBRAINZ_DATABASE_URL")]
         database_url: String,
         #[command(flatten)]
-        covers: Covers,
+        covers: CoverArgs,
     },
     /// Download the cover images of the instance's albums that are missing
     /// (from the Cover Art Archive; needs no mirror).
     Covers {
         #[command(flatten)]
-        covers: Covers,
+        covers: CoverArgs,
     },
     /// Re-record the MusicBrainz extract of the matching tests
     /// (testdata/matching/extract.json), for the releases it has or those given.
@@ -47,14 +47,14 @@ enum Command {
 }
 
 #[derive(clap::Args)]
-struct Covers {
+struct CoverArgs {
     /// Directory for the images; default: `koechel/covers` in the user's
     /// cache directory.
     #[arg(long = "covers", env = "KOECHEL_COVERS")]
     dir: Option<PathBuf>,
 }
 
-fn download(instance: &Instance, covers: Covers) -> Result<()> {
+fn download(instance: &Instance, covers: CoverArgs) -> Result<()> {
     let dir = covers.dir.or_else(koechel::covers::default_dir).context("no cache directory: pass --covers")?;
     let d = koechel::covers::download(&instance.snapshot(), &dir)?;
     for e in &d.failed {
