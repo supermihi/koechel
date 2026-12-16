@@ -675,6 +675,29 @@ fn work_title_a_work_header_reads_like_its_rows() {
     assert_eq!(seen.len(), 2, "both kinds are among the works");
 }
 
+// --- ENTITY-MENU ------------------------------------------------------------
+
+#[test]
+fn entity_menu_a_row_identifies_its_work() {
+    let rows = recordings(&query(&[work(RACH_PC3), artist(ARGERICH)]), true);
+    assert!(rows.iter().all(|r| r.work_id.as_deref() == Some(RACH_PC3)), "{rows:#?}");
+}
+
+#[test]
+fn entity_menu_a_single_track_row_identifies_its_mb_recording() {
+    assert!(recording_named("Something").mb_recording_id.is_some());
+}
+
+#[test]
+fn entity_menu_tracks_identify_their_mb_recording_and_works() {
+    let rows = recordings(&query(&[work(RACH_PC3), artist(ARGERICH)]), true);
+    let detail = client().recording(&rows[0].id).unwrap();
+    assert!(detail.summary.mb_recording_id.is_none(), "several tracks");
+    for t in &detail.tracks {
+        assert!(!t.mb_recording_id.is_empty() && !t.works.is_empty(), "{t:#?}");
+    }
+}
+
 // --- SIDE-ARTIST ------------------------------------------------------------
 
 #[test]

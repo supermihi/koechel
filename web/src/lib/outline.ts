@@ -234,8 +234,10 @@ export function knownOutside(l: Line, pills: Pill[]): Known {
  * into the header unchanged. */
 export interface Shown {
   step: Group;
-  composers: string;
+  composers: ArtistRef[];
   composerFirst: boolean;
+  /** The artists `name` names, if the step is one of artists. */
+  artists: ArtistRef[];
   name: string;
   by: string;
   year: number | null;
@@ -258,17 +260,18 @@ export function shown(h: Header, k: Known): Shown[] {
       name = key.type === "artist" ? key.name : key.title;
     }
     if (name !== null) {
-      const composers = key.type === "work" ? names(known.left(key.composers, key.composers), ", ") : "";
+      const composers = key.type === "work" ? known.left(key.composers, key.composers) : [];
+      const artists = key.type === "artist" ? known.left(artistsOf(step), artistsOf(step)) : [];
       const by = key.type === "album" ? (known.credit(key) ?? "") : "";
       const year = key.type === "album" ? known.year(key.year) : null;
       const composerFirst = key.type === "work" && key.composer_first;
-      out.push({ step, composers, composerFirst, name, by, year });
+      out.push({ step, composers, composerFirst, artists, name, by, year });
     }
     for (const k of step.keys) known.push(k);
   }
   if (out.length === 0) {
     const step = h.steps[0]!;
-    out.push({ step, composers: "", composerFirst: false, name: names(artistsOf(step), ", "), by: "", year: null });
+    out.push({ step, composers: [], composerFirst: false, artists: artistsOf(step), name: names(artistsOf(step), ", "), by: "", year: null });
   }
   return out;
 }

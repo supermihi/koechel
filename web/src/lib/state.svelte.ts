@@ -7,6 +7,7 @@ import * as api from "./client.ts";
 import { entityName, entityPill, pillKey } from "./display.ts";
 import { contents, lineEntity, lineIs, lineTracklist, outline, type Line } from "./outline.ts";
 import { fromSearch, toQuery, toSearch, type Selection } from "./selection.ts";
+import type { Target } from "./menu.ts";
 import type { GroupKey, RecordingDetail, Pill, Results, Suggestion } from "./types.ts";
 
 /** The typing pause after which the suggestion list opens (ui.md, *Suggestion list*). */
@@ -45,6 +46,8 @@ export class AppState {
   /** The selected line, by path. */
   selectedPath = $state<string | null>(null);
   message = $state<Message | null>(null);
+  /** The open entity menu: where, and for what. */
+  menu = $state.raw<{ x: number; y: number; targets: Target[] } | null>(null);
 
   lines: Line[] = $derived(outline(this.results, this.resultsGrouping, this.pills, (p) => this.isOpen(p)));
   /** The selected line's index: the line at `selectedPath`, else the first that is no divider. */
@@ -136,6 +139,23 @@ export class AppState {
     this.text = s.remaining_text ? `${s.remaining_text} ` : "";
     this.closeSuggestions();
     this.#changed();
+  }
+
+  addPill(pill: Pill, name: string) {
+    if (this.pills.some((p) => pillKey(p) === pillKey(pill))) return;
+    this.names.set(pillKey(pill), name);
+    this.pills = [...this.pills, pill];
+    this.closeSuggestions();
+    this.#changed();
+  }
+
+  /** Opens the entity menu instead of the browser's; without targets, the
+   * browser's stays. */
+  openMenu(e: MouseEvent, targets: Target[]) {
+    if (targets.length === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.menu = { x: e.clientX, y: e.clientY, targets };
   }
 
   removePill(index: number) {

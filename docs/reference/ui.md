@@ -33,6 +33,8 @@ How many names fit is up to the client (screen size, configuration).
 
 **Track list** — The only details: a recording's tracks, shown in place by an action of their own and set off from the tree, so that they do not read as its children. Only a recording whose tracks say more than its row has one, and its row is marked so, where a group has its chevron but with a mark unlike it: several tracks, or one that is a part of the work (D53).
 
+**Entity menu** — The context menu of a name, in the web app: on the artists, works and albums a line names, on pills and on the tracks of a track list. *Add to search* makes the entity a pill, if it can be one and is none; *Open in MusicBrainz* opens its page in a new tab. Text that stands for several entities (an album's artist credit, side performers, "also on 2 albums") has one menu with a section for each. A recording is no MB entity: its title is its work, plus its MB recording if it has a single track; a track is its MB recording and its works.
+
 ## Look of the web app
 
 One theme in the logo's colours (`web/src/app.css`). Components use semantic colour names only, and light or dark follows the system setting; the app has no switch of its own. Instrument Sans for text and titles, JetBrains Mono for numbers and keys, Fraunces (the wordmark's face) only for "Verzeichnis" and "your" in the subtitle. Fonts are bundled, as a local app should not call out.

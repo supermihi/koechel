@@ -19,7 +19,7 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension, params_from_iter};
 
 pub use koechel_api::{
     AlbumDetail, AlbumRef, AlbumRow, ArtistDetail, ArtistRef, Credit, Entity, EntityKind, RecordingDetail, RecordingTrack,
-    RecordingRow, Pill, Query, Results, Role, Suggestion, WorkDetail, WorkRow,
+    RecordingRow, Pill, Query, Results, Role, Suggestion, WorkDetail, WorkRef, WorkRow,
 };
 
 /// SQL for the id of the release whose tracklist is the album's: its
@@ -273,6 +273,12 @@ impl Engine {
               WHERE pr.recording = ?1",
         )?.query_row((id, &work_id), |r| r.get(0))?;
         let tracks = if count == 1 && whole { 0 } else { count };
+        let mb_recording_id = if count == 1 {
+            let mut stmt = self.conn.prepare_cached("SELECT track FROM recording_track WHERE recording = ?1")?;
+            Some(stmt.query_row([id], |r| r.get(0))?)
+        } else {
+            None
+        };
         let mut stmt = self.conn.prepare(
             "SELECT c.role, a.id, a.display_name, c.instrument FROM credit c JOIN artist a ON a.id = c.artist
               WHERE c.subject_kind = 'recording' AND c.subject_id = ?1 ORDER BY c.rowid",
@@ -307,6 +313,8 @@ impl Engine {
         Ok(RecordingRow {
             id: id.to_string(),
             work,
+            work_id,
+            mb_recording_id,
             composer_first,
             credits,
             year,
@@ -409,7 +417,7 @@ impl Engine {
         let recs: Vec<(String, String, Option<i64>)> =
             recs.query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<rusqlite::Result<_>>()?;
         let mut works = self.conn.prepare_cached(
-            "SELECT coalesce(c.relative_name, w.display_name) AS title
+            "SELECT coalesce(c.relative_name, w.display_name) AS title, w.id, w.display_name
                FROM track_work rw
                JOIN work w ON w.id = rw.work
                LEFT JOIN work_closure c ON c.ancestor = ?2 AND c.descendant = rw.work
@@ -417,10 +425,13 @@ impl Engine {
         )?;
         let mut tracks = vec![];
         for (rec, name, length_ms) in recs {
-            let titles: Vec<String> =
-                works.query_map((&rec, &work), |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+            let (titles, refs): (Vec<String>, Vec<WorkRef>) = works
+                .query_map((&rec, &work), |r| Ok((r.get(0)?, WorkRef { id: r.get(1)?, title: r.get(2)? })))?
+                .collect::<rusqlite::Result<Vec<_>>>()?
+                .into_iter()
+                .unzip();
             let title = if titles.is_empty() { name } else { titles.join(" / ") };
-            tracks.push(RecordingTrack { title, length_ms });
+            tracks.push(RecordingTrack { mb_recording_id: rec, works: refs, title, length_ms });
         }
         Ok(tracks)
     }

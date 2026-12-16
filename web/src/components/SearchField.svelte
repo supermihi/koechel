@@ -4,6 +4,7 @@
      suggestions go to the results. -->
 <script lang="ts">
   import { entityBy, entityName } from "../lib/display.ts";
+  import * as menu from "../lib/menu.ts";
   import type { AppState } from "../lib/state.svelte.ts";
   import Covers from "./Covers.svelte";
   import KindTag from "./KindTag.svelte";
@@ -39,7 +40,11 @@
     onclick={() => input?.focus()}
   >
     {#each app.pills as pill, i (`${pill.kind}:${pill.id}`)}
-      <span class="flex items-center gap-1 rounded-md bg-sunken py-0.5 pr-1 pl-1.5 text-sm">
+      <span
+        role="group"
+        class="flex items-center gap-1 rounded-md bg-sunken py-0.5 pr-1 pl-1.5 text-sm"
+        oncontextmenu={(e) => app.openMenu(e, [menu.pill(pill, app.pillName(pill))])}
+      >
         <KindTag kind={pill.kind} />
         <span class="max-w-64 truncate">{app.pillName(pill)}</span>
         <button

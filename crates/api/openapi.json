@@ -1996,6 +1996,8 @@
         "required": [
           "id",
           "work",
+          "work_id",
+          "mb_recording_id",
           "composer_first",
           "credits",
           "year",
@@ -2025,6 +2027,13 @@
             ],
             "format": "int64"
           },
+          "mb_recording_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The MusicBrainz id of its recording, if it has a single track."
+          },
           "owned_on": {
             "type": "array",
             "items": {
@@ -2042,6 +2051,13 @@
             "type": "string",
             "description": "The work's display name; the first track's name if it has no work."
           },
+          "work_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The work's id; null if it has no work."
+          },
           "year": {
             "type": [
               "integer",
@@ -2054,6 +2070,8 @@
       "RecordingTrack": {
         "type": "object",
         "required": [
+          "mb_recording_id",
+          "works",
           "title",
           "length_ms"
         ],
@@ -2065,9 +2083,20 @@
             ],
             "format": "int64"
           },
+          "mb_recording_id": {
+            "type": "string",
+            "description": "The track's MusicBrainz recording."
+          },
           "title": {
             "type": "string",
             "description": "Its work's name relative to the recording's work (\"I. Allegro ma\nnon tanto\"); the track name if it has no work."
+          },
+          "works": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRef"
+            },
+            "description": "The works it is a performance of."
           }
         }
       },
@@ -2277,6 +2306,22 @@
             "type": "string"
           },
           "name": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkRef": {
+        "type": "object",
+        "description": "A work by id, with its display name.",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
             "type": "string"
           }
         }

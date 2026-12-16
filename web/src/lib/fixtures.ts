@@ -11,6 +11,8 @@ export function rec(id: string, credits: ([ArtistRef, Role] | [ArtistRef, Role, 
   return {
     id,
     work: "Concerto",
+    work_id: "w-concerto",
+    mb_recording_id: null,
     composer_first: true,
     credits: credits.map(([artist, role, instruments = []]) => ({ artist, role, instruments })),
     year: 1988,

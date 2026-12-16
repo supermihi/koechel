@@ -39,6 +39,7 @@
     type Known,
     type Line,
   } from "../lib/outline.ts";
+  import * as menu from "../lib/menu.ts";
   import { AppState } from "../lib/state.svelte.ts";
   import CountOf from "./CountOf.svelte";
   import Covers from "./Covers.svelte";
@@ -61,6 +62,8 @@
   const albums = $derived(lineAlbums(line, app.pills, selected));
   const allAlbums = $derived(lineAlbums(line, app.pills, true));
   const details = $derived(app.detailsOf(line));
+  const viaAlbums = $derived(line.item.type === "result" ? line.item.result.via.map(menu.album) : []);
+  const ownedOn = $derived(recording ? recording.owned_on.map(menu.album) : []);
   const firstStep = $derived(header ? shown(header, line.heading ? knownOutside(line, app.pills) : knows)[0] : null);
   const firstKey = $derived(firstStep?.step.keys[0]);
   const named = $derived(namedAlbums(line, app.pills));
@@ -144,7 +147,7 @@
         {#if c.title}
           <div class="flex items-baseline gap-x-3">
             <span class="min-w-0">
-              {@render workTitle(row.work, names(c.composers, ", "), row.composer_first)}
+              {@render workTitle(row.work, menu.title(row), c.composers, row.composer_first)}
               {#if c.year !== null}<span class="ml-1 font-mono text-[13px] text-faint tabular-nums">{year(c.year)}</span>{/if}
             </span>
             {#if !second}{@render sidePerformers(c.side)}{/if}
@@ -154,7 +157,8 @@
           <div class="flex flex-wrap items-baseline gap-x-3 {withinKind(line, 'work') ? '' : 'text-sm text-muted'}">
             {#each c.performers as a (a.id)}
               {@const label = performerLabel(row, a)}
-              <span class="inline-flex items-baseline gap-1">
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <span class="entity inline-flex items-baseline gap-1" oncontextmenu={(e) => app.openMenu(e, [menu.artist(a)])}>
                 <span class="text-faint"><Icon name={performerIcon(row, a)} {label} class="size-[0.85em]" /></span
                 >{a.name}
               </span>
@@ -166,16 +170,24 @@
       {/if}
       {#if via(line) || albums}
         <div class="flex flex-wrap items-baseline gap-x-3 text-sm">
-          {#if via(line)}<span>{via(line)}</span>{/if}
+          {#if via(line)}{@render entity(via(line)!, viaAlbums)}{/if}
           {#if albums}
             {#if inlineAlbums.length}
-              <span class="inline-flex items-center gap-1.5 text-faint"
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <span
+                class="entity inline-flex items-center gap-1.5 text-faint"
+                oncontextmenu={(e) => app.openMenu(e, inlineAlbums.map(menu.album))}
                 ><Covers albums={inlineAlbums} size="small" /><span title={allAlbums}>{albums}</span></span
               >
             {:else if slotAlbums.length}
-              <span class="text-faint" title={allAlbums}>{albums}</span>
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <span class="entity text-faint" title={allAlbums} oncontextmenu={(e) => app.openMenu(e, ownedOn)}>{albums}</span>
             {:else}
-              <span class="inline-flex items-baseline gap-1 text-faint" title={allAlbums}
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <span
+                class="entity inline-flex items-baseline gap-1 text-faint"
+                title={allAlbums}
+                oncontextmenu={(e) => app.openMenu(e, ownedOn)}
                 ><span class="text-album"><Icon name="album" class="size-[0.85em]" /></span>{albums}</span
               >
             {/if}
@@ -195,22 +207,31 @@
     {/if}
   </div>
   {#if details}
-    <div class="border-b border-line pr-3 pb-2" style:padding-left={indent}><Details detail={details} /></div>
+    <div class="border-b border-line pr-3 pb-2" style:padding-left={indent}><Details {app} detail={details} /></div>
   {/if}
 {/if}
 
+<!-- Text that names entities, with their menu. -->
+{#snippet entity(text: string, targets: menu.Target[])}<!-- svelte-ignore a11y_no_static_element_interactions --><span
+    class="entity"
+    oncontextmenu={(e) => app.openMenu(e, targets)}>{text}</span
+  >{/snippet}
+
+{#snippet artists(list: ArtistRef[])}{#each list as a, i (a.id)}{#if i > 0},{" "}{/if}{@render entity(a.name, [menu.artist(a)])}{/each}{/snippet}
+
 <!-- A work's title with its composers, or any other name of a header. -->
-{#snippet workTitle(title: string, composers: string, composerFirst: boolean)}
+{#snippet workTitle(title: string, targets: menu.Target[], composers: ArtistRef[], composerFirst: boolean)}
   <span
-    >{#if composers && composerFirst}{composers}:{" "}{/if}<span class="font-semibold">{title}</span
-    >{#if composers && !composerFirst}{" "}<span class="text-muted">– {composers}</span>{/if}</span
+    >{#if composers.length && composerFirst}{@render artists(composers)}:{" "}{/if}<span class="font-semibold"
+      >{@render entity(title, targets)}</span
+    >{#if composers.length && !composerFirst}{" "}<span class="text-muted">– {@render artists(composers)}</span>{/if}</span
   >
 {/snippet}
 
 <!-- Side performers of the line's row, on a line it has anyway. -->
 {#snippet sidePerformers(side: ArtistRef[])}
   {#if side.length && line.item.type === "result"}
-    <SidePerformers row={line.item.result.row} {side} />
+    <SidePerformers {app} row={line.item.result.row} {side} />
   {/if}
 {/snippet}
 
@@ -229,13 +250,18 @@
         <span class="text-faint">›</span>
         {#if key.type === "album"}<Covers albums={[key]} size="small" />{:else}<KindTag kind={key.type} />{/if}
       {/if}
-      {@render workTitle(s.name, s.composers, s.composerFirst)}
-      {#if s.by && !credit}<span class="text-muted">{s.by}</span>{/if}
+      {@const key = s.step.keys[0]!}
+      {#if key.type === "artist"}
+        <span class="font-semibold">{@render artists(s.artists)}</span>
+      {:else}
+        {@render workTitle(s.name, [key.type === "work" ? menu.work(key.id, key.title) : menu.album(key)], s.composers, s.composerFirst)}
+      {/if}
+      {#if s.by && !credit}<span class="text-muted">{@render entity(s.by, album?.artists.map(menu.artist) ?? [])}</span>{/if}
       {#if s.year !== null}<span class="font-mono text-[13px] text-faint tabular-nums">{year(s.year)}</span>{/if}
     {/each}
     {#if album?.owned_via}<span class="text-sm text-owned">via {album.owned_via}</span>{/if}
     {#if note}<span class="text-sm"><CountOf count={note} /></span>{/if}
     {@render sidePerformers(side)}
   </div>
-  {#if credit}<div class="text-sm text-muted">{credit}</div>{/if}
+  {#if credit}<div class="text-sm text-muted">{@render entity(credit, album!.artists.map(menu.artist))}</div>{/if}
 {/snippet}

@@ -536,7 +536,7 @@ mod tests {
 
     fn rec(id: &str, credits: &[(&str, Role)]) -> Node {
         let credits = credits.iter().map(|(n, role)| Credit { artist: artist(n), role: *role, instruments: vec![] }).collect();
-        let row = RecordingRow { id: id.into(), work: "Song".into(), composer_first: false, credits, year: Some(1969), length_ms: None, owned_on: vec![], tracks: 1 };
+        let row = RecordingRow { id: id.into(), work: "Song".into(), work_id: None, mb_recording_id: None, composer_first: false, credits, year: Some(1969), length_ms: None, owned_on: vec![], tracks: 1 };
         Node::Result(ResultNode { row, via: vec![] })
     }
 
@@ -618,6 +618,8 @@ mod tests {
         let solo = RecordingRow {
             id: "s".into(),
             work: "Scherzo".into(),
+            work_id: None,
+            mb_recording_id: None,
             composer_first: true,
             credits: vec![Credit { artist: artist("Argerich"), role: Role::Soloist, instruments: vec![] }, Credit { artist: artist("Chopin"), role: Role::Composer, instruments: vec![] }],
             year: None,

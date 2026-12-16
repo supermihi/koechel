@@ -389,6 +389,14 @@ pub struct ResultNode {
     pub via: Vec<AlbumRef>,
 }
 
+/// A work by id, with its display name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct WorkRef {
+    pub id: String,
+    pub title: String,
+}
+
 /// An album by id, with its title.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -406,6 +414,12 @@ pub struct RecordingRow {
     pub id: String,
     /// The work's display name; the first track's name if it has no work.
     pub work: String,
+    /// The work's id; null if it has no work.
+    #[cfg_attr(feature = "openapi", schema(required = true))]
+    pub work_id: Option<String>,
+    /// The MusicBrainz id of its recording, if it has a single track.
+    #[cfg_attr(feature = "openapi", schema(required = true))]
+    pub mb_recording_id: Option<String>,
     /// The work's `composer_first`; false if it has no work.
     pub composer_first: bool,
     /// Everyone the recording credits, composers included, in display
@@ -485,6 +499,10 @@ pub struct RecordingDetail {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct RecordingTrack {
+    /// The track's MusicBrainz recording.
+    pub mb_recording_id: String,
+    /// The works it is a performance of.
+    pub works: Vec<WorkRef>,
     /// Its work's name relative to the recording's work ("I. Allegro ma
     /// non tanto"); the track name if it has no work.
     pub title: String,

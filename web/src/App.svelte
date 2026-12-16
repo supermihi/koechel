@@ -2,6 +2,7 @@
      or a message. The selection state lives in the URL (D40). -->
 <script lang="ts">
   import { onMount } from "svelte";
+  import EntityMenu from "./components/EntityMenu.svelte";
   import ResultList from "./components/ResultList.svelte";
   import SearchField from "./components/SearchField.svelte";
   import Toolbar from "./components/Toolbar.svelte";
@@ -36,6 +37,8 @@
 <svelte:head>
   <link rel="icon" type="image/svg+xml" href={icon} />
 </svelte:head>
+
+<EntityMenu {app} done={() => tree?.focus()} />
 
 <svelte:window onkeydowncapture={() => (app.message = null)} />
 

@@ -105,7 +105,7 @@ Deno.test("a single child shares the header", () => {
   eq(lines[1]!.parent, lines[0]!.path);
   const steps = shown(h.header, new Known([]));
   eq(steps.map((s) => s.name), ["Abbey Road", "Maxwell"]);
-  eq(steps[1]!.composers, "John Lennon, Paul McCartney");
+  eq(names(steps[1]!.composers, ", "), "John Lennon, Paul McCartney");
 });
 
 Deno.test("a lone row that would say nothing shares the header", () => {
