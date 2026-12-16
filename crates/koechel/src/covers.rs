@@ -50,13 +50,13 @@ pub struct Downloaded {
     pub new: usize,
     /// Images that were there already.
     pub present: usize,
-    /// One message per image that could not be downloaded.
-    pub failed: Vec<String>,
+    /// Images that could not be downloaded.
+    pub failed: usize,
 }
 
 /// Download the thumbnails of the covers of the snapshot's albums into `dir`,
-/// as far as they are not there. An image that fails is reported and does
-/// not stop the others.
+/// as far as they are not there. Reports each image on stderr as it goes; one
+/// that fails does not stop the others.
 pub fn download(snapshot: &Snapshot, dir: &Path) -> Result<Downloaded> {
     let releases: BTreeMap<String, mb::Release> = snapshot
         .entities("release")?
@@ -73,12 +73,20 @@ pub fn download(snapshot: &Snapshot, dir: &Path) -> Result<Downloaded> {
         .user_agent("koechel")
         .build()
         .into();
+    let chosen: Vec<_> = albums.values().filter_map(|owned| Some((owned, choose(owned)?))).collect();
+    let total = chosen.len() * SIZES.len();
+    let width = total.to_string().len();
     let mut out = Downloaded::default();
-    for cover in albums.values().filter_map(|owned| choose(owned)) {
+    for (owned, cover) in chosen {
+        let title = &owned[0].release_group.name;
         for size in SIZES {
+            let n = out.new + out.present + out.failed + 1;
+            // Before the request, so that a slow one shows what it waits for.
+            eprint!("[{n:width$}/{total}] {title} ({size} px) … ");
             let path = file(dir, cover.id, size);
             if path.exists() {
                 out.present += 1;
+                eprintln!("already there");
                 continue;
             }
             let url = format!("https://coverartarchive.org/release/{}/{}-{size}.jpg", cover.release, cover.id);
@@ -91,8 +99,12 @@ pub fn download(snapshot: &Snapshot, dir: &Path) -> Result<Downloaded> {
                         .and_then(|()| fs::rename(&partial, &path))
                         .with_context(|| format!("writing {}", path.display()))?;
                     out.new += 1;
+                    eprintln!("downloaded");
                 }
-                Err(e) => out.failed.push(format!("{url}: {e}")),
+                Err(e) => {
+                    out.failed += 1;
+                    eprintln!("failed\n    {url}: {e}");
+                }
             }
         }
     }

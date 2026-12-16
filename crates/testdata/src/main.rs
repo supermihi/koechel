@@ -57,10 +57,7 @@ struct CoverArgs {
 fn download(instance: &Instance, covers: CoverArgs) -> Result<()> {
     let dir = covers.dir.or_else(koechel::covers::default_dir).context("no cache directory: pass --covers")?;
     let d = koechel::covers::download(&instance.snapshot(), &dir)?;
-    for e in &d.failed {
-        eprintln!("{e}");
-    }
-    eprintln!("covers in {}: {} downloaded, {} already there, {} failed", dir.display(), d.new, d.present, d.failed.len());
+    eprintln!("covers in {}: {} downloaded, {} already there, {} failed", dir.display(), d.new, d.present, d.failed);
     Ok(())
 }
 
