@@ -1,4 +1,4 @@
-//! Matching files to releases (D43, D50): [`candidates`] is a pure function of
+//! Matching files to releases (D43; rules in docs/reference/files.md): [`candidates`] is a pure function of
 //! the files and of MB's data. Reading and storing: `candidates.rs`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};

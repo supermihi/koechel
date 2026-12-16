@@ -1,0 +1,37 @@
+# Files
+
+How audio files become owned releases (D38). The collection database `collection.sqlite` has three layers: the *inventory*, what is on disk; *candidates*, what it could be; the *review*, what the user decided. Files are never written to or moved.
+
+## Inventory
+
+- A file is identified by its path (D49). A retagged file stays the same, a moved one becomes a missing and a new one.
+- All textual tags are stored as they are in the file; which IDs they contain is derived when reading. Formats that cannot be read are recorded as unreadable.
+- A scan reads a file again only if its size or modification time changed, or on request. Files that vanish are marked missing, never deleted. A root that is unavailable or suddenly empty fails the scan.
+
+## Candidates
+
+A candidate is a set of files and an MB release they could be, with a mapping of files to MB tracks (D43). Every audio MB track needs a file of its own; data and video MB tracks don't count.
+
+Release IDs, disc IDs, MB recording IDs and directories nominate releases. A file can be in several candidates, and contradicting IDs are all followed. Merged MBIDs are resolved, unknown ones counted and ignored.
+
+The *tier* is the kind of evidence. It is shown to the user and orders the queue, but decides nothing:
+
+| Tier | Evidence |
+|---|---|
+| A | release or MB track IDs, all MB tracks covered: files are mapped by MB track ID, otherwise by MB recording ID, among the files with the release's ID or one of its MB tracks' |
+| B | disc IDs: every medium has one with its number of MB tracks, and each MB track is confirmed by MB recording ID, or by position and duration (±3 s). A differing MB recording ID is shown as a conflict |
+| C | MB recording IDs, joined across all directories, cover exactly one release completely. Releases with fewer than 5 MB tracks need a directory with nothing else. Dropped if its files are part of a larger candidate |
+| D | several editions fit the same files equally well. Editions that fit the same files are always one candidate, best evidence first |
+| E | incomplete coverage, or text / AcoustID only |
+
+Matching is a pure function of the inventory and MB, and each match replaces all candidates, so nothing may refer to their IDs. What is shown of MB is copied, so viewing candidates needs no mirror.
+
+## Parking
+
+Parking means "propose nothing for this until I say so" (D51). It is a review decision, reversible and distinct from rejecting a candidate.
+
+- Marks are stored per path, for files and directories, with an optional note. The mark on the nearest ancestor counts, so an album can be unparked inside a parked directory. Marks below stay when a directory is parked or unparked, unless asked to clear them.
+- Scans ignore marks, so unparking takes effect at once. Coverage counts parked files separately.
+- Matching uses parked files neither as evidence nor for completeness. Candidates with files parked later are hidden until they are unparked.
+- Parking a directory does not affect accepted files in it.
+- A mark on a file does not follow it when moved.

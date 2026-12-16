@@ -1,4 +1,4 @@
-//! What matching (D50) reads from MusicBrainz: [`Data`], either loaded from
+//! What matching (D43) reads from MusicBrainz: [`Data`], either loaded from
 //! the mirror or from an extract recorded for tests.
 
 use std::collections::{BTreeMap, BTreeSet};

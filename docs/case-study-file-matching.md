@@ -40,7 +40,7 @@ Tags of one personal collection (25,018 audio files in 2,754 directories), check
 - Not used: release and MB track IDs, durations, titles, AcoustID. So these are lower bounds.
 - 400 pop directories (4,575 files) have MB recordings on every file but match no release exactly. Cause not examined; near-complete matches are the obvious next signal.
 
-## What the rules of D50 recover
+## What the [matching rules](reference/files.md#candidates) recover
 
 Without children's records and audiobooks, 22,031 readable files; 750 candidates contain 10,846 of them (49%).
 

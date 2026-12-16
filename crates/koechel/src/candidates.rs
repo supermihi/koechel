@@ -1,4 +1,4 @@
-//! Candidates in `collection.sqlite` (D50): running a match, and reading its
+//! Candidates in `collection.sqlite` (D43): running a match, and reading its
 //! outcome. The rules are in `matching.rs`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};

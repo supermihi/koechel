@@ -31,6 +31,7 @@ Then read what the increment concerns: its stories, the decisions with its tags,
 - `data-model.md`: entities, recording detection, credits, `about`
 - `ui.md`: UI vocabulary (search field, pill, result row, …)
 - `architecture.md`: principles and scope, data flow, crates, API, clients, test instances
+- `files.md`: inventory, matching files to releases, parking
 - `musicbrainz.md`: how MB data behaves
 
 How to build, run and test: `README.md`. Vision: `docs/index.md`.
