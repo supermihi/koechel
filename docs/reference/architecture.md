@@ -11,7 +11,7 @@
 
 Owned releases + MB mirror → **fetch** → snapshot (raw JSON, one file per entity) → **project** → SQLite → query engine → HTTP API → clients.
 
-Only fetch and match need the mirror (D3). It includes owned releases, their tracks, linked works with all `parts` ancestors, and all referenced artists with aliases and band memberships; other relationships stay references (D5). All model logic is in project.
+Only fetch and match need the mirror (D3). It includes owned releases, their tracks, linked works with all `parts` ancestors, and all referenced artists with aliases and band memberships; other relationships stay references. All model logic is in project.
 
 Independent of that, **scan** records the user's audio files and their tags in the durable `collection.sqlite` (D38, D49): table definitions in `collection.sql`, scan and coverage report in `collection.rs`, tag reading in `tags.rs`. Parked paths (D51, `parking.rs`) are scanned like all others. Scanning needs neither MB nor `kv.sqlite`.
 
@@ -37,7 +37,7 @@ The search API is stateless: every request carries the whole selection state and
 
 ## Test instances
 
-A test instance is a collection whose owned releases are written by hand and whose snapshot is committed. `testdata/<name>/instance.yaml` lists owned releases and settings; each entry's `why` states what it exercises (D2). `media:` trims a release in the snapshot and does not affect ownership (D4).
+A test instance is a collection whose owned releases are written by hand and whose snapshot is committed. `testdata/<name>/instance.yaml` lists owned releases and settings; each entry's `why` states what it exercises (D6). `media:` trims a release in the snapshot and does not affect ownership (D38).
 
 The `testdata` crate supplies an instance's owned releases and settings to the two ingestion stages: `fetch` writes `testdata/<name>/snapshot/`, `rebuild` projects it into `target/instances/<name>/kv.sqlite`. The acceptance tests rebuild `mvp` into a database of their own and serve it over HTTP.
 

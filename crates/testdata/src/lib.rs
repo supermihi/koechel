@@ -33,7 +33,7 @@ pub struct ReleaseEntry {
     #[serde(default)]
     pub why: Option<String>,
     /// Test-data trim: only these discs are written to the snapshot; the
-    /// release is still owned as a whole (decisions D4).
+    /// release is still owned as a whole (decisions D38).
     #[serde(default)]
     pub media: Option<Vec<i32>>,
 }

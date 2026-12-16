@@ -11,7 +11,7 @@ These terms mean the same in code, schema, API, clients and docs. MB's own conce
 | artist | an MB artist |
 | work | an MB work; works form a hierarchy through `parts` links |
 | album | an MB release group of an owned release |
-| release (*product*) | an owned MB release, always owned as a whole (D4) |
+| release (*product*) | an owned MB release, always owned as a whole (D38) |
 | track | an MB recording: the audio of a song or movement, on any number of releases |
 | position | an MB track: where a track is on an owned release (disc, position) |
 | recording | derived: the tracks that together perform one work, or one song; the unit of search results |

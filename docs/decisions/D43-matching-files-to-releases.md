@@ -17,6 +17,6 @@ summary: Candidates come from disc IDs first, then directories; explainable tier
 | D | several editions fit equally well |
 | E | incomplete coverage, or text / AcoustID only |
 
-Tiers only order the queue, they decide nothing (D38). Missing MB tracks raise a flag (D4). `.album` files, dumps of an outdated predecessor of Köchel, are at best evidence for grouping files, never for choosing a release.
+Tiers only order the queue, they decide nothing (D38). Missing MB tracks raise a flag (D38). `.album` files, dumps of an outdated predecessor of Köchel, are at best evidence for grouping files, never for choosing a release.
 
 **Rejected:** a numeric confidence (not explainable, needs calibration); the directory as the unit (see D38); relying on `musicbrainz_trackid` as an MB track ID (it is an MB recording ID, [reference](../reference/musicbrainz.md)).

@@ -1,20 +1,16 @@
 ---
 title: Ingestion of real collections
-tags: "#files"
+tags: "#files #projection"
 status: accepted
-summary: A durable collection database holds files, candidates and manual review decisions; kv.sqlite stays a projection.
+summary: The user truth is whole owned releases, accepted by hand into a durable collection database; kv.sqlite stays a projection.
 ---
 
 **Context:** A large collection of audio files has to be mapped to MB releases, step by step, over a long time. The result is user data, whereas `kv.sqlite` is rebuilt from scratch (D3).
 
-**Choice:** A separate database `collection.sqlite` with three layers:
-1. *Inventory*, what is on disk: path, duration, tags. A repeatable scan; files are never written to (D49).
-2. *Candidates*, what it could be: a set of files ↔ one MB release, with a file → MB track mapping. Recomputable (D43).
-3. *Review*, what the user decided: accepted releases with their mapping, rejected candidates, parked paths (D51), flags. Irreplaceable, so its schema is migrated, never rebuilt.
+**Choice:** A separate database `collection.sqlite` with three layers: the *inventory* of files (D49), *candidates* for what they could be (D43, recomputable), and the *review*, what the user decided (irreplaceable, so migrated, never rebuilt).
 
-- The accepted releases are the user truth (D4). Whether a file is resolved is derived from the review, not stored.
-- The user reviews every candidate by hand, and picks the edition if several fit; a default is suggested.
-- An accepted file links to an MB track by its MBID, with release, disc, position and MB recording as fallback when MB changes. Through this link a track in `kv.sqlite` finds its file, for playback.
-- Both databases live in `~/.local/share/koechel/`; `KOECHEL_COLLECTION` overrides the path of `collection.sqlite`, `KOECHEL_DB` that of the other (D26).
+- The user reviews every candidate by hand. The accepted releases are the user truth.
+- A release is owned as a whole; search and derivation never look below it. Missing files are flagged in review; partial ownership could at most become per-track playability.
+- An accepted file links to an MB track by its MBID, with release, disc, position and MB recording as fallback when MB changes.
 
-**Rejected:** tables in `kv.sqlite` (lost on rebuild); a table per directory as the unit of work (a classical directory is often a recording, and a release spans several, [case study](../case-study-file-matching.md)); bulk signoff (for now).
+**Rejected:** tables in `kv.sqlite` (lost on rebuild); the directory as the unit of work (a classical directory is often a recording, and a release spans several, [case study](../case-study-file-matching.md)).

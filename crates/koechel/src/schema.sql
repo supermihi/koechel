@@ -71,7 +71,7 @@ CREATE TABLE album_artist (
     PRIMARY KEY (album, artist)
 );
 
--- Product = owned MB release, always owned as a whole (D4).
+-- Product = owned MB release, always owned as a whole (D38).
 CREATE TABLE release (
     id    TEXT PRIMARY KEY,
     album TEXT NOT NULL REFERENCES album(id),
