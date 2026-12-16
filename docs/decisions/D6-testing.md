@@ -1,7 +1,6 @@
 ---
 title: "Testing: one small test instance, assertions on stable properties"
 tags: "#dev"
-status: accepted
 summary: Tests run against a fixed set of owned releases with targeted noise and assert only stable properties.
 ---
 

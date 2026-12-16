@@ -1,7 +1,6 @@
 ---
 title: "Web frontend: Svelte 5 and Ark UI, served by `kv serve`"
 tags: "#ui #web"
-status: accepted
 summary: A Svelte 5 single-page app with Ark UI, types generated from the spec, served from the API's origin.
 ---
 

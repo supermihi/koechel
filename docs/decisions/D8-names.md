@@ -1,7 +1,6 @@
 ---
 title: "Names: one display name, several searchable ones, matched by word prefix"
 tags: "#search"
-status: accepted
 summary: One time-independent display name per entity; MB name, aliases and credited-as names are searchable by diacritic-insensitive word prefixes.
 ---
 

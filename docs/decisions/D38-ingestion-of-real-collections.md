@@ -1,7 +1,6 @@
 ---
 title: Ingestion of real collections
 tags: "#files #projection"
-status: accepted
 summary: The user truth is whole owned releases, accepted by hand into a durable collection database; kv.sqlite stays a projection.
 ---
 

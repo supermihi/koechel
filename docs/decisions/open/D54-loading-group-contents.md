@@ -1,7 +1,6 @@
 ---
 title: Loading the contents of groups
 tags: "#api #ui"
-status: open
 summary: Should results carry only the members of open groups, and how do clients ask for them? How does an album offer its other recordings?
 ---
 

@@ -1,7 +1,6 @@
 ---
 title: What-if diff and flags
 tags: "#files #ui"
-status: open
 summary: How to show what a release would change in the collection, and what flagging a part of it does.
 ---
 
@@ -13,4 +12,4 @@ summary: How to show what a release would change in the collection, and what fla
 - The same diff answers "what if I re-fetch?" and "what if I change a heuristic?".
 - A flag points at a diff line and never overrides data. *Wrong match* sends the files back to the queue; *MB wrong or incomplete* is fixed in MB and re-fetched; *projection wrong* is input for decisions such as D35 and D37.
 
-**Questions:** what identifies a flagged line across rebuilds; whether flags block accepting; whether projecting everything per candidate is fast enough; where the personal snapshot lives, and whether a candidate is fetched into it or into a temporary one; how much detail the diff shows by default.
+**Questions:** what identifies a flagged line across rebuilds; whether flags block accepting; whether projecting everything per candidate is fast enough; where the personal snapshot lives, and whether a candidate is fetched into it or into a temporary one; how much detail the diff shows by default; whether there are user rules for which entities and relationships of a collection are relevant (they would be user data that survives a rebuild, so they would belong to `collection.sqlite`, D38).

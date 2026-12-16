@@ -1,7 +1,6 @@
 ---
 title: Matching files to releases
 tags: "#files"
-status: accepted
 summary: The release is the unit of matching; candidates are ordered by explainable tiers of evidence instead of scores.
 ---
 

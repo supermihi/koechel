@@ -1,7 +1,6 @@
 ---
 title: "Results are grouped by keys; indirect results rank low"
 tags: "#search"
-status: accepted
 summary: Results are grouped by any list of keys; indirect results rank below direct ones; albums stand for their songs.
 ---
 

@@ -1,7 +1,6 @@
 ---
 title: "Search as graph reachability: a fixed list of qualifying paths"
 tags: "#search"
-status: accepted
 summary: A result has a qualifying path from every term, pill or free word; the paths are a fixed list per entity type.
 ---
 

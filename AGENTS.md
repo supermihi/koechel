@@ -5,7 +5,7 @@
 Start every session by skimming the headers, not the files:
 
 ```sh
-# stories: what it should do, and whether it does; decisions: why it is as it is, and what is undecided
+# stories: what it should do, and whether it does; decisions: why it is as it is; decisions/open: what is undecided
 rg -N --heading --sort path '^(title|tags|status|summary|missing):' docs/{stories,decisions}
 ```
 
@@ -39,7 +39,7 @@ How to build, run and test: `README.md`. Vision: `docs/index.md`.
 ## Working mode
 
 - Iterative: the user names the next increment, you implement it, the user tests.
-- **Escalate design decisions to the user before implementing them**, especially the data model (entities, relationships) and ingestion logic (how the model is derived from owned products + MB). Propose, recommend, wait. An increment that depends on an `open` decision starts with that decision.
+- **Escalate design decisions to the user before implementing them**, especially the data model (entities, relationships) and ingestion logic (how the model is derived from owned products + MB). Propose, recommend, wait. An increment that depends on a decision in `docs/decisions/open/` starts with that decision.
 - **API first** (D27): a new use case starts as an endpoint (`#[utoipa::path]` handler in `serve.rs`, wire types in `crates/api`); clients and acceptance tests never call `Engine`. After API changes, regenerate the spec: `cargo kv openapi > crates/api/openapi.json` (a test fails while it is stale). The spec is the API reference: don't restate endpoints or wire formats in docs, and don't refer to docs or decisions in its descriptions.
 - Acceptance tests assert stable properties only (D6); no shell scripts unless trivial.
 - The repo is not `cargo fmt`-clean: don't reformat files.
@@ -53,12 +53,13 @@ Every fact has exactly one home. Link to it instead of repeating it.
 |---|---|
 | What should it do for the user, and does it? | `docs/stories/` |
 | How does it work now? | `docs/reference/` (API: the OpenAPI spec; details: code comments) |
-| Why this way, what was rejected, what is undecided? | `docs/decisions/` |
+| Why this way, what was rejected? | `docs/decisions/` |
+| What is undecided? | `docs/decisions/open/` |
 | How do I build, run, test? | `README.md` |
 | What changed, and when? | git log |
 
 **Reference** describes what is true now, in the present tense: behaviour and concepts.
-- No progress, plans, dates, history, test counts, or "new" / "currently" / "not yet". Something that does not exist is a story (or its `missing`), an undecided question is an open decision.
+- No progress, plans, dates, history, test counts, or "new" / "currently" / "not yet". Something that does not exist is a story (or its `missing`), an undecided question is a decision in `docs/decisions/open/`.
 - No rationale: cite the decision (`D32`).
 - Nothing that the code or the spec already says better.
 - Edit the affected passage in place, never append a change note.

@@ -1,7 +1,6 @@
 ---
 title: "What clients show: grouping chosen by hand, nothing said twice"
 tags: "#ui"
-status: accepted
 summary: The user chooses the grouping, initially none, and a line leaves out what the pills and its headers already say.
 ---
 

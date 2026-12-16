@@ -1,7 +1,6 @@
 ---
 title: Recording detection
 tags: "#model"
-status: accepted
 summary: Adjacent tracks with the same root work and key performers form a recording; every track is in exactly one.
 ---
 

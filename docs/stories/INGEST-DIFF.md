@@ -8,7 +8,7 @@ missing:
 
 Before I accept a release, I see how my collection would change: new entities, new edges, and what else becomes different. I can flag lines that are wrong, or that something is missing.
 
-**Open**: [D44](../decisions/D44-what-if-diff.md)
+**Open**: [D44](../decisions/open/D44-what-if-diff.md)
 
 ## Acceptance criteria
 

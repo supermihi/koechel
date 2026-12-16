@@ -1,7 +1,6 @@
 ---
 title: "Credits: closed roles; the track's artist credit decides main and side performers"
 tags: "#model"
-status: accepted
 summary: One credit table with a closed role set; the track artist credit decides main and side performers.
 ---
 

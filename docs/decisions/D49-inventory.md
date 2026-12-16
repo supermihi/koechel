@@ -1,7 +1,6 @@
 ---
 title: "Inventory: a file is its path, tags are stored raw"
 tags: "#files"
-status: accepted
 summary: A file is identified by its path for now; all its tags are stored raw, and identifications derived from them.
 ---
 

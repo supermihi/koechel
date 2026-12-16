@@ -13,4 +13,4 @@ I want to list all recordings of Wagner's opera _Tannhäuser_ that I own. Partia
 - MB release `cd113d99-2f8d-4a10-b891-d6a1d9a32410`, full recording of the opera
 - MB release `aa5caaac-9f92-47c6-976f-1d9490615cb0`, collection of opera arias by singer Thomas Quasthoff, contains 2 Tannhäuser arias.
 
-**Open**: [D37](../decisions/D37-partial-recordings.md)
+**Open**: [D37](../decisions/open/D37-partial-recordings.md)

@@ -21,4 +21,4 @@ When searching for _Miles Davis_, grouped by album, I expect both to show up as 
 
 **UI**: an *owned-via badge* on the album header names the box set; shown only when the album is owned just as part of a box set. The row field `owned_via` exists and is always null.
 
-**Open**: [D36](../decisions/D36-box-set-containment.md). Until then a box set is an album of its own.
+**Open**: [D36](../decisions/open/D36-box-set-containment.md). Until then a box set is an album of its own.

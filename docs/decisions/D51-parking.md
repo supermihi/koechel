@@ -1,7 +1,6 @@
 ---
 title: "Parking: files are left alone until unparked"
 tags: "#files"
-status: accepted
 summary: Files and directories can be parked at any time and are left alone until unparked; scan exclusions do not exist.
 ---
 

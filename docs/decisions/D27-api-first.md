@@ -1,7 +1,6 @@
 ---
 title: "API first: every client uses only the HTTP API"
 tags: "#api #ui"
-status: accepted
 summary: All clients and acceptance tests use only a stateless HTTP API, specified by a generated OpenAPI spec.
 ---
 

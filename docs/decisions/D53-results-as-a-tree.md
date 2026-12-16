@@ -1,7 +1,6 @@
 ---
 title: "Results are a tree built by the server, ending at recordings"
 tags: "#api #search #ui"
-status: accepted
 summary: The server returns a tree of groups with recordings as leaves; an album is always a group of its recordings.
 ---
 
