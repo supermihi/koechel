@@ -13,11 +13,11 @@
   import Icon from "./Icon.svelte";
 
   type Album = { id: string; title: string; cover: number | null };
-  let { albums, size, hover = true }: { albums: Album[]; size: "large" | "medium" | "small"; hover?: boolean } =
+  /** `base` is the side of a large cover; a small one is half of it. */
+  let { albums, size, base = 40, hover = true }: { albums: Album[]; size: "large" | "medium" | "small"; base?: number; hover?: boolean } =
     $props();
 
-  const SIDE = { large: 40, medium: 32, small: 20 };
-  const side = $derived(SIDE[size]);
+  const side = $derived({ large: base, medium: 32, small: base / 2 }[size]);
   const step = $derived(size === "small" ? 3 : 4);
   const stack = $derived(albums.slice(0, 3));
 

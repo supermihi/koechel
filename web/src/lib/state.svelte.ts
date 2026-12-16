@@ -14,6 +14,17 @@ import type { GroupKey, RecordingDetail, Pill, Results, Suggestion } from "./typ
 export const SUGGEST_DELAY_MS = 250;
 
 const ZEN_KEY = "koechel.zen";
+const COVER_SIZE_KEY = "koechel.coverSize";
+
+/** The cover sizes to choose from, in pixels; 0 is no covers. */
+export const COVER_SIZES: readonly number[] = [0, 24, 32, 40, 56, 72, 96];
+const DEFAULT_COVER_SIZE = 40;
+
+function storedCoverSize(): number {
+  const stored = localStorage.getItem(COVER_SIZE_KEY);
+  const size = Number(stored);
+  return stored !== null && COVER_SIZES.includes(size) ? size : DEFAULT_COVER_SIZE;
+}
 
 export interface Message {
   kind: "info" | "error";
@@ -34,6 +45,14 @@ export class AppState {
   setZen(on: boolean) {
     this.zen = on;
     localStorage.setItem(ZEN_KEY, String(on));
+  }
+
+  /** The size of an album cover in the results, 0 for none; kept in the browser. */
+  coverSize = $state(storedCoverSize());
+
+  setCoverSize(size: number) {
+    this.coverSize = size;
+    localStorage.setItem(COVER_SIZE_KEY, String(size));
   }
 
   /** Display names of pills, by `kind:id`: from the suggestion picked, else fetched. */

@@ -96,7 +96,7 @@
           }}
         >
           <span class="flex w-8 shrink-0 justify-center">
-            {#if s.entity.type === "album"}
+            {#if s.entity.type === "album" && app.coverSize}
               <Covers albums={[s.entity]} size="medium" hover={false} />
             {:else}
               <KindTag kind={s.entity.type} />

@@ -74,10 +74,10 @@
   /** The albums whose covers take the place of the kind's icon: a header's
    * that starts with its album, or those a row outside of any album names. */
   const slotAlbums = $derived(
-    firstKey ? (firstKey.type === "album" ? [firstKey] : []) : inAlbum ? [] : named,
+    !app.coverSize ? [] : firstKey ? (firstKey.type === "album" ? [firstKey] : []) : inAlbum ? [] : named,
   );
   /** Those named below a header's album or within one: beside the text. */
-  const inlineAlbums = $derived(header && !line.heading ? [] : inAlbum ? named : []);
+  const inlineAlbums = $derived(!app.coverSize || (header && !line.heading) ? [] : inAlbum ? named : []);
   const open = $derived(hasMembers && app.isOpen(line.path));
   const indent = $derived(`${line.depth * 1.5}rem`);
 
@@ -141,10 +141,11 @@
       class="flex min-h-6 shrink-0 justify-center {group ? 'self-center' : ''} {slotAlbums.length ? 'items-start' : 'h-6 items-center'} {inAlbum &&
       !(line.heading && firstKey?.type === 'album')
         ? ''
-        : 'w-12'}"
+        : app.coverSize ? '' : 'w-6'}"
+      style:width={app.coverSize && !(inAlbum && !(line.heading && firstKey?.type === 'album')) ? `${app.coverSize + 8}px` : undefined}
     >
       {#if slotAlbums.length}
-        <Covers albums={slotAlbums} size="large" />
+        <Covers albums={slotAlbums} size="large" base={app.coverSize} />
       {:else}
         <KindTag kind={firstKey?.type ?? "recording"} />
       {/if}
@@ -191,10 +192,10 @@
         <div class="flex flex-wrap items-baseline gap-x-3 text-sm">
           {#if via(line)}{@render entity(via(line)!, viaAlbums)}{/if}
           {#if albums && app.zen && !bare}
-            {#if !slotAlbums.length}
+            {#if !slotAlbums.length && app.coverSize}
               <!-- svelte-ignore a11y_no_static_element_interactions -->
               <span class="entity inline-flex" oncontextmenu={(e) => app.openMenu(e, named.map(menu.album))}
-                ><Covers albums={named} size="small" /></span
+                ><Covers albums={named} size="small" base={app.coverSize} /></span
               >
             {/if}
           {:else if albums}
@@ -203,7 +204,7 @@
               <span
                 class="entity inline-flex items-center gap-1.5 text-faint"
                 oncontextmenu={(e) => app.openMenu(e, inlineAlbums.map(menu.album))}
-                ><Covers albums={inlineAlbums} size="small" /><span title={allAlbums}>{albums}</span></span
+                ><Covers albums={inlineAlbums} size="small" base={app.coverSize} /><span title={allAlbums}>{albums}</span></span
               >
             {:else if slotAlbums.length}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -277,7 +278,7 @@
       {#if i > 0}
         {@const key = s.step.keys[0]!}
         <span class="text-faint">›</span>
-        {#if key.type === "album"}<Covers albums={[key]} size="small" />{:else}<KindTag kind={key.type} />{/if}
+        {#if key.type === "album" && app.coverSize}<Covers albums={[key]} size="small" base={app.coverSize} />{:else}<KindTag kind={key.type} />{/if}
       {/if}
       {@const key = s.step.keys[0]!}
       {#if key.type === "artist"}

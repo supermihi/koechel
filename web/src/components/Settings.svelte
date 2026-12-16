@@ -1,35 +1,59 @@
-<!-- The cog in the header: the client's preferences (ui.md, *Settings*). -->
+<!-- The cog in the header: the client's preferences (ui.md, *Settings*). A
+     popover rather than a menu, as a slider needs the arrow keys. -->
 <script lang="ts">
-  import { Menu } from "@ark-ui/svelte/menu";
+  import { Popover } from "@ark-ui/svelte/popover";
   import { Portal } from "@ark-ui/svelte/portal";
-  import type { AppState } from "../lib/state.svelte.ts";
+  import { Slider } from "@ark-ui/svelte/slider";
+  import { Switch } from "@ark-ui/svelte/switch";
+  import { COVER_SIZES, type AppState } from "../lib/state.svelte.ts";
   import Icon from "./Icon.svelte";
 
   let { app }: { app: AppState } = $props();
 </script>
 
-<Menu.Root positioning={{ placement: "bottom-end" }}>
-  <Menu.Trigger
+<Popover.Root positioning={{ placement: "bottom-end" }}>
+  <Popover.Trigger
     class="cursor-pointer rounded-md p-1.5 text-muted outline-none hover:bg-sunken hover:text-ink focus-visible:ring-1 focus-visible:ring-accent data-[state=open]:bg-sunken"
   >
     <Icon name="cog" class="size-5" label="Settings" />
-  </Menu.Trigger>
+  </Popover.Trigger>
   <Portal>
-    <Menu.Positioner>
-      <Menu.Content class="z-30 min-w-40 rounded-lg border border-line bg-surface p-1 text-sm text-ink shadow-lg outline-none">
-        <Menu.CheckboxItem
-          value="zen"
+    <Popover.Positioner>
+      <Popover.Content class="z-30 w-52 space-y-4 rounded-lg border border-line bg-surface p-3 text-sm text-ink shadow-lg outline-none">
+        <Switch.Root
           checked={app.zen}
-          onCheckedChange={(on) => app.setZen(on)}
-          closeOnSelect={false}
-          class="flex cursor-pointer items-center justify-between gap-6 rounded-md px-2.5 py-1.5 outline-none data-highlighted:bg-sunken"
+          onCheckedChange={(e) => app.setZen(e.checked)}
+          class="flex cursor-pointer items-center justify-between"
         >
-          <Menu.ItemText>Zen</Menu.ItemText>
-          <span class="flex h-4 w-7 rounded-full p-0.5 transition-colors {app.zen ? 'bg-primary' : 'bg-line-strong'}">
-            <span class="size-3 rounded-full bg-surface transition-transform {app.zen ? 'translate-x-3' : ''}"></span>
-          </span>
-        </Menu.CheckboxItem>
-      </Menu.Content>
-    </Menu.Positioner>
+          <Switch.Label>Zen</Switch.Label>
+          <Switch.Control class="flex h-4 w-7 rounded-full bg-line-strong p-0.5 transition-colors data-[state=checked]:bg-primary data-focus-visible:ring-1 data-focus-visible:ring-accent">
+            <Switch.Thumb class="size-3 rounded-full bg-surface transition-transform data-[state=checked]:translate-x-3" />
+          </Switch.Control>
+          <Switch.HiddenInput />
+        </Switch.Root>
+        <Slider.Root
+          min={0}
+          max={COVER_SIZES.length - 1}
+          step={1}
+          value={[COVER_SIZES.indexOf(app.coverSize)]}
+          onValueChange={(e) => app.setCoverSize(COVER_SIZES[e.value[0]!]!)}
+          thumbAlignment="contain"
+          class="space-y-1.5"
+        >
+          <div class="flex justify-between">
+            <Slider.Label>Album covers</Slider.Label>
+            <span class="text-faint">{app.coverSize ? `${app.coverSize} px` : "off"}</span>
+          </div>
+          <Slider.Control class="relative flex h-4 cursor-pointer items-center">
+            <Slider.Track class="h-1 flex-1 overflow-hidden rounded-full bg-line-strong">
+              <Slider.Range class="h-full bg-primary" />
+            </Slider.Track>
+            <Slider.Thumb index={0} class="size-4 rounded-full border-2 border-primary bg-surface outline-none focus-visible:ring-1 focus-visible:ring-accent">
+              <Slider.HiddenInput />
+            </Slider.Thumb>
+          </Slider.Control>
+        </Slider.Root>
+      </Popover.Content>
+    </Popover.Positioner>
   </Portal>
-</Menu.Root>
+</Popover.Root>

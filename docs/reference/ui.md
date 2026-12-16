@@ -35,7 +35,7 @@ How many names fit is up to the client (screen size, configuration).
 
 **Entity menu** — The context menu of a name, in the web app: on the artists, works and albums a line names, on pills and on the tracks of a track list. *Add to search* makes the entity a pill, if it can be one and is none; *Open in MusicBrainz* opens its page in a new tab. Text that stands for several entities (an album's artist credit, side performers, "also on 2 albums") has one menu with a section for each. A recording is no MB entity: its title is its work, plus its MB recording if it has a single track; a track is its MB recording and its works.
 
-**Settings** — The preferences of the web app, behind a cog in its header and kept in the browser. The only one is *Zen*, which leaves out all but the core data (D46):
+**Settings** — The preferences of the web app, behind a cog in its header and kept in the browser. *Album covers* sets their size in the results, or turns them off, also in the suggestions: the icon of the kind takes their place, and albums are named as without them. *Zen* leaves out all but the core data (D46):
 - Side performers, and composers that would follow a title. Both are named on hover instead, the composers also in the title's entity menu.
 - The albums a row says it is on. Their covers stay, and "via album" does.
 - All lengths: of recordings, albums and tracks.
