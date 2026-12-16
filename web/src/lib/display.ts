@@ -110,14 +110,15 @@ export function sideNames(p: RecordingRow, side: ArtistRef[]): string {
 }
 
 /** Side performers as far as they fit: all of them, else the first ones and
- * the number of the others, "with A (piano) +4", else only their number. */
+ * the number of the others, "with A (piano) and 4 others", else only their
+ * number, "with 5 others". */
 export function sideText(p: RecordingRow, side: ArtistRef[], fits: (s: string) => boolean): string {
   for (let n = side.length; n > 0; n--) {
     const rest = side.length - n;
-    const s = `with ${sideNames(p, side.slice(0, n))}${rest ? ` +${rest}` : ""}`;
+    const s = `with ${sideNames(p, side.slice(0, n))}${rest ? ` and ${count(rest, "other")}` : ""}`;
     if (fits(s)) return s;
   }
-  return `+${side.length}`;
+  return `with ${count(side.length, "other")}`;
 }
 
 /** The side performers (D32): guests, session players, sidemen. */

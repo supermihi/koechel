@@ -1,5 +1,5 @@
 <!-- Side performers of a row, at the end of a line it has anyway: it takes
-     the width left there and names as many as fit, the rest as "+N", with
+     the width left there and names as many as fit and the number of the others, with
      all of them on hover (D46). Its width does not depend on its content. -->
 <script lang="ts">
   import { sideNames, sideText } from "../lib/display.ts";
@@ -16,7 +16,7 @@
   const context = document.createElement("canvas").getContext("2d");
   const text = $derived.by(() => {
     void fonts;
-    if (!el || !context) return `+${side.length}`;
+    if (!el || !context) return sideText(row, side, () => false);
     context.font = getComputedStyle(el).font;
     return sideText(row, side, (s) => Math.ceil(context.measureText(s).width) <= width);
   });

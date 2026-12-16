@@ -305,7 +305,7 @@ impl Session {
             (false, 0) => parts.push(names(&shown.performers, " / ")),
             (false, n) => parts.push(format!("{} {}", names(&shown.performers, " / "), c.dim(&format!("+{n}")))),
             (true, 0) => {}
-            (true, n) => parts.push(c.dim(&format!("+{n}"))),
+            (true, n) => parts.push(c.dim(&others(n))),
         }
         parts.extend(shown.year.map(|y| c.dim(&y.to_string())));
         if let Some(l) = p.length_ms {
@@ -388,4 +388,9 @@ impl Colors {
     fn pill(&self, s: &str) -> String {
         if self.on { format!("\x1b[7m {s} \x1b[0m") } else { format!("[{s}]") }
     }
+}
+
+/// Side performers, which the REPL only counts.
+fn others(n: usize) -> String {
+    format!("with {n} other{}", if n == 1 { "" } else { "s" })
 }

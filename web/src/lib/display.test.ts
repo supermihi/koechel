@@ -58,10 +58,11 @@ Deno.test("side performers are named with their instruments", () => {
 });
 
 Deno.test("sideText names as many as fit", () => {
-  const side = ["Ann", "Bob", "Cid"].map((name) => ({ id: name, name }));
+  const side = ["A", "B", "C"].map((c) => c.repeat(20)).map((name) => ({ id: name, name }));
   const row = { credits: [] } as unknown as RecordingRow;
   const within = (width: number) => sideText(row, side, (s) => s.length <= width);
-  const got = [within(30), within(17), within(11), within(3)];
-  const want = ["with Ann, Bob, Cid", "with Ann, Bob +1", "with Ann +2", "+3"];
+  const got = [within(69), within(59), within(38), within(3)];
+  const [a, b, c] = side.map((s) => s.name);
+  const want = [`with ${a}, ${b}, ${c}`, `with ${a}, ${b} and 1 other`, `with ${a} and 2 others`, "with 3 others"];
   if (got.join("|") !== want.join("|")) throw new Error(got.join("|"));
 });

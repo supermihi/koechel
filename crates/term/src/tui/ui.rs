@@ -268,10 +268,11 @@ fn side_text(p: &RecordingRow, side: &[&ArtistRef], room: Option<usize>) -> Stri
             i => format!("{} ({i})", a.name),
         })
         .collect();
-    let count = format!("+{}", side.len());
+    let others = |n: usize| format!("{n} other{}", plural(n));
+    let count = format!("with {}", others(side.len()));
     for n in (1..=named.len()).rev() {
         let rest = named.len() - n;
-        let rest = if rest > 0 { format!(" +{rest}") } else { String::new() };
+        let rest = if rest > 0 { format!(" and {}", others(rest)) } else { String::new() };
         let s = format!("with {}{rest}", named[..n].join(", "));
         if room.is_none_or(|r| Span::raw(s.as_str()).width() <= count.len() + r) {
             return s;
