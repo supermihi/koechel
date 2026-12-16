@@ -4,7 +4,7 @@ How search behaves, in terms a user would understand. Stories must be consistent
 
 ## Search model
 
-The collection is a graph of entities and relations. A *term* is a pill or a free-text word. A pill stands for one entity (an artist, work or album), a word for all entities with a matching name (see *Names*; D15), including recordings, which are no pills (D42).
+The collection is a graph of entities and relations. A *term* is a pill or a free-text word. A pill stands for one entity (an artist, work or album), a word for all entities with a matching name (see *Names*; D15), including recordings, which are no pills (D53).
 
 A recording or album *matches* a term if a *qualifying path* leads to it from (one of) the term's entities. It is a result if it matches every term (D15).
 
@@ -35,7 +35,7 @@ Results are grouped by a list of keys, empty for none (D41). Groups may overlap:
 | performer | main performers: conductors, ensembles, soloists and performers. Pills are no keys. |
 
 - A matching album is a group of its matching recordings wherever it is listed, grouped by album or not (D53).
-- Grouped by album, the groups are the matching albums (*direct*) and the albums that only contain matching recordings (*indirect*). Whether an album is direct depends on the query only, not on enclosing groups (D42).
+- Grouped by album, the groups are the matching albums (*direct*) and the albums that only contain matching recordings (*indirect*). Whether an album is direct depends on the query only, not on enclosing groups (D53).
 - Results without a key follow at the end of the level, grouped by the remaining keys.
 - An album has only the album key. Without it in the grouping, an album is listed only if none of its recordings is listed as a direct result.
 - Within an album group, recordings of the same rank are in track order, as in the tracklist the album shows.

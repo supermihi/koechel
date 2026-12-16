@@ -12,7 +12,7 @@ Each term is a control or display element, not a data-model entity.
 
 **Grouping switch** — Sets the list of group keys, outermost first. It lasts for the session, whatever the pills and words; initially there is no grouping (D46).
 
-**Group header** — One group in the result list: an album (title, artist credit, year, total length of its recordings), a work (composer: title, as on its rows; D46) or an artist. Sibling groups by composer or by performer with the same recordings are one group naming all of them (*John Lennon, Paul McCartney*; D48), and a group whose only member is a group shares its header with it (*Abbey Road › Maxwell's Silver Hammer*), on every level (D46); each step of such a header shows its kind. An album of which only some recordings match says how many (n of m), the others show their number of recordings. Headers can be opened and closed, independently in each place where they appear; they start closed, except a single one at the top level. Changing the grouping keeps the selected entity and opens its parents.
+**Group header** — One group in the result list: an album (title, artist credit, year, total length of its recordings), a work (composer: title, as on its rows; D46) or an artist. Sibling groups by composer or by performer with the same recordings are one group naming all of them (*John Lennon, Paul McCartney*; D53), and a group whose only member is a group shares its header with it (*Abbey Road › Maxwell's Silver Hammer*), on every level (D46); each step of such a header shows its kind. An album of which only some recordings match says how many (n of m), the others show their number of recordings. Headers can be opened and closed, independently in each place where they appear; they start closed, except a single one at the top level. Changing the grouping keeps the selected entity and opens its parents.
 
 **Divider** — Precedes the results of a level that lack its key and says so ("no work"; "no other performer", since pills are no keys), and the indirect results that follow direct ones ("indirect results").
 
@@ -25,6 +25,7 @@ A line does not repeat what the pills and its enclosing headers say (D46):
 - An enclosing album's artist credit and a work's composers, where they name exactly the row's performers or composers: under *Abbey Road — The Beatles* a song shows its composers but not the Beatles. A step of a header that would name only known artists is left out.
 - An enclosing album's year.
 - Under its work, a row shows only the performers, or the work if it has none. A row whose headers say everything shows only its length.
+- A group with a single result looks like any other, unless the result would say nothing but its length: then it shares the header.
 
 How many names fit is up to the client (screen size, configuration).
 

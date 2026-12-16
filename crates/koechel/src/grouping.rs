@@ -1,5 +1,5 @@
-//! Presentation of a query's matches (D41, D42, D53): the tree of groups,
-//! ranking, subsumption, merging (D48) and counts. None of it affects what
+//! Presentation of a query's matches (D41, D53): the tree of groups,
+//! ranking, subsumption, merging (D53) and counts. None of it affects what
 //! matches.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -261,7 +261,7 @@ impl<'a> Tree<'a> {
 }
 
 /// Groups with the same recordings as one, with the keys of all, where the
-/// first of them is (D48). Their subtrees are the same, as the recordings
+/// first of them is (D53). Their subtrees are the same, as the recordings
 /// are.
 fn merged(groups: Vec<(Group, Vec<usize>)>) -> Vec<(Group, Vec<usize>)> {
     let mut out: Vec<(Group, Vec<usize>)> = vec![];
