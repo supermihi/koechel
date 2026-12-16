@@ -21,13 +21,13 @@ Two owned editions of one album are one album. Its name, artist credit and year 
 
 ## Works
 
-The *work closure* contains all ancestors-or-self over all `parts` links. A work's *root* climbs `parts`, except `part of collection` (D11): a movement's root is the concerto, a single prélude's root is "10 Preludes, Op. 23". Composers and lyricists are inherited down `parts`.
+The *work closure* contains all ancestors-or-self over all `parts` links. A work's *root* climbs `parts`, except `part of collection` (D12): a movement's root is the concerto, a single prélude's root is "10 Preludes, Op. 23". Composers and lyricists are inherited down `parts`.
 
-A part's *relative name* is its display name without a leading name of the ancestor ("I. Allegro ma non tanto" under the concerto); intermediate levels stay (D21).
+A part's *relative name* is its display name without a leading name of the ancestor ("I. Allegro ma non tanto" under the concerto); intermediate levels stay (D12).
 
 ## Recordings
 
-Every track belongs to exactly one recording (D14). Detection (D12) walks each owned release in (disc, position) order. A position continues the current run iff
+Every track belongs to exactly one recording (D12). Detection (D12) walks each owned release in (disc, position) order. A position continues the current run iff
 
 - its track has exactly one root work, the same as the previous position's, and
 - it has the same *key performers*: conductors and ensembles, or all performers if there are none (before any distinction of main and side), and
@@ -41,7 +41,7 @@ An excerpt is a recording of the root work and is titled as such.
 
 ## Credits
 
-One table for works and recordings with a closed set of roles (D13):
+One table for works and recordings with a closed set of roles (D32):
 
 | Role | From |
 |---|---|

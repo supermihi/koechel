@@ -328,7 +328,7 @@ impl<'a> Projection<'a> {
         }
     }
 
-    /// The root work: climb `parts` links, except collection membership (D11).
+    /// The root work: climb `parts` links, except collection membership (D12).
     fn root(&self, work: &str) -> String {
         let mut current = work.to_string();
         let mut visited = BTreeSet::new();
@@ -786,7 +786,7 @@ impl<'a> Projection<'a> {
     }
 }
 
-/// A part's name as seen from an ancestor work (D21): `title` without a
+/// A part's name as seen from an ancestor work (D12): `title` without a
 /// leading name of the ancestor. "Piano Concerto no. 3 in D minor, op. 30: I.
 /// Allegro ma non tanto" → "I. Allegro ma non tanto". Any of the ancestor's
 /// names counts, case-insensitively, the longest first; only at a word

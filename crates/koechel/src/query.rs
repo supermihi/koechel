@@ -377,7 +377,7 @@ impl Engine {
     }
 
     /// The recording with id `id`, if any: summary and its tracks once
-    /// each, titled by their works as seen from the recording's work (D21).
+    /// each, titled by their works as seen from the recording's work (D12).
     pub fn recording(&self, id: &str) -> Result<Option<RecordingDetail>> {
         let work: Option<Option<String>> = self
             .conn
@@ -387,7 +387,7 @@ impl Engine {
         Ok(Some(RecordingDetail { summary: self.recording_row(id)?, tracks: self.tracks(id, work.as_deref())? }))
     }
 
-    /// The tracks of a recording of `work`, titled relative to it (D21).
+    /// The tracks of a recording of `work`, titled relative to it (D12).
     fn tracks(&self, id: &str, work: Option<&str>) -> Result<Vec<RecordingTrack>> {
         let mut recs = self.conn.prepare_cached(
             "SELECT rec.id, rec.name, rec.length_ms FROM recording_track pr

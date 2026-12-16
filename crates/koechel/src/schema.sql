@@ -45,7 +45,7 @@ CREATE TABLE work_part (
 
 -- Reflexive-transitive closure over all `parts` links. `relative_name` is
 -- the descendant's display name as seen from the ancestor ("I. Allegro ma
--- non tanto" under the concerto, D21); NULL for the work itself.
+-- non tanto" under the concerto, D12); NULL for the work itself.
 CREATE TABLE work_closure (
     ancestor      TEXT NOT NULL REFERENCES work(id),
     descendant    TEXT NOT NULL REFERENCES work(id),
@@ -106,7 +106,7 @@ CREATE TABLE mb_track (
 
 -- Derived layer --------------------------------------------------------------
 
--- Every track belongs to exactly one recording (D14). `work` is the
+-- Every track belongs to exactly one recording (D12). `work` is the
 -- root work; NULL for tracks without (a single) work.
 CREATE TABLE recording (
     id        TEXT PRIMARY KEY,
@@ -122,7 +122,7 @@ CREATE TABLE recording_track (
     PRIMARY KEY (recording, track)
 );
 
--- One credit table for works and recordings (D13); roles are a closed set. A
+-- One credit table for works and recordings (D32); roles are a closed set. A
 -- recording's credits are inserted in display order (D32; see *Credits* in
 -- docs/reference/data-model.md); readers order by rowid. An artist has one
 -- row per role and instrument, or one with a NULL instrument if none. UNIQUE
