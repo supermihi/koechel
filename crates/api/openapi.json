@@ -833,7 +833,7 @@
     "/api/suggest": {
       "post": {
         "summary": "Suggestions completing the trailing words of the query's text.",
-        "description": "The pill entities with a name matching the last word, or the last few\nwords together (every word starts a word of one name, case- and\ndiacritic-insensitive), that co-occur with a result of the query with\nthose words removed: picking one never empties the\nresult list. They are artists, works and albums. Pills already in the query are not suggested.",
+        "description": "The pill entities with a name matching the last word, or the last few\nwords together (every word starts a word of one name, case- and\ndiacritic-insensitive), that co-occur with a result of the query with\nthose words removed: picking one never empties the\nresult list. They are artists, works and albums. Pills already in the query are not suggested, nor are artists who are\nside performers wherever the collection credits them.",
         "operationId": "suggest",
         "requestBody": {
           "content": {

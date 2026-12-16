@@ -1,0 +1,80 @@
+{
+  "mbid": "006307bc-af41-4da1-aa11-b35a9c6f0316",
+  "name": "Curtis Fuller",
+  "sort_name": "Fuller, Curtis",
+  "type": "Person",
+  "gender": "Male",
+  "area": "United States",
+  "begin": "1932-12-15",
+  "end": "2021-05-08",
+  "ended": true,
+  "aliases": [
+    {
+      "name": "Curtis Fuller Quintet",
+      "sort_name": "Fuller Quintet, Curtis",
+      "primary": false,
+      "ended": false
+    }
+  ],
+  "relationships": [
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "02ba63f3-4891-45c7-a058-4e7e49721877",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "209ddf15-ee0a-41a1-a1f5-6f4c0409d2ee",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "7b27ddb9-0267-43c1-aa7f-c59434734bf0",
+      "attributes": [
+        {
+          "name": "eponymous"
+        },
+        {
+          "name": "original"
+        }
+      ],
+      "ended": false
+    },
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "8ae40b08-6a6a-4c15-a4c2-f193540852ab",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "b42e983a-c853-42b6-973a-d881faccccc7",
+      "attributes": [
+        {
+          "name": "trombone"
+        }
+      ],
+      "ended": false
+    },
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "c49d862f-6b82-464a-a39f-b031533df784",
+      "attributes": [],
+      "ended": false
+    }
+  ]
+}

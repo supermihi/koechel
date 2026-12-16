@@ -1,0 +1,176 @@
+{
+  "mbid": "d0ed7184-32f2-3f1e-a22e-8ade953167ed",
+  "name": "Moment’s Notice",
+  "type": "Song",
+  "languages": [
+    "zxx"
+  ],
+  "attributes": [
+    {
+      "type": "AGADU ID",
+      "value": "6138942"
+    },
+    {
+      "type": "AKM ID",
+      "value": "12258301"
+    },
+    {
+      "type": "AKM ID",
+      "value": "2731984901"
+    },
+    {
+      "type": "AMRA ID",
+      "value": "AWK697395"
+    },
+    {
+      "type": "APDAYC ID",
+      "value": "4157976"
+    },
+    {
+      "type": "APRA ID",
+      "value": "GW03020009"
+    },
+    {
+      "type": "BMI ID",
+      "value": "1002603"
+    },
+    {
+      "type": "BUMA/STEMRA ID",
+      "value": "W-000401581"
+    },
+    {
+      "type": "COMPASS ID",
+      "value": "1171004"
+    },
+    {
+      "type": "COMPASS ID",
+      "value": "13335449"
+    },
+    {
+      "type": "ECAD ID",
+      "value": "3867949"
+    },
+    {
+      "type": "GEMA ID",
+      "value": "413009-001"
+    },
+    {
+      "type": "JASRAC ID",
+      "value": "0M1-8820-9"
+    },
+    {
+      "type": "PRS tune code",
+      "value": "17057C"
+    },
+    {
+      "type": "SABAM ID",
+      "value": "008505100"
+    },
+    {
+      "type": "SACEM ID",
+      "value": "65 955 665 01"
+    },
+    {
+      "type": "SACM ID",
+      "value": "052888255"
+    },
+    {
+      "type": "SACVEN ID",
+      "value": "3322688"
+    },
+    {
+      "type": "SAYCE ID",
+      "value": "1300444"
+    },
+    {
+      "type": "SAYCO ID",
+      "value": "1300444"
+    },
+    {
+      "type": "SGAE ID",
+      "value": "36.089"
+    },
+    {
+      "type": "SOCAN ID",
+      "value": "12320581"
+    },
+    {
+      "type": "SPA ID",
+      "value": "138865"
+    },
+    {
+      "type": "SUISA ID",
+      "value": "000115 144 39"
+    }
+  ],
+  "iswcs": [
+    "T-071.001.008-4"
+  ],
+  "aliases": [
+    {
+      "name": "Moments Notice",
+      "sort_name": "Moments Notice",
+      "primary": false,
+      "type": "Search hint",
+      "ended": false
+    }
+  ],
+  "relationships": [
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "b625448e-bf4a-41c3-a421-72ad46cdb831",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "other version",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "58f02382-b403-4004-a0f5-6c9bf8b9e5e0",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "other version",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "5a93f606-1ea7-4c9a-af07-40b937c37531",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "other version",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "72459aa5-9ad8-47b2-a4a2-fb6650894e1c",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "other version",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "76db8742-d1a1-494e-9843-a45941cbd7a4",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "other version",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "cc7287e1-466a-4bd0-9979-aca7721d0fee",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "other version",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "dba87d5a-afd2-427e-9e63-d76e46640549",
+      "attributes": [],
+      "ended": false
+    }
+  ]
+}

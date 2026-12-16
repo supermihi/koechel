@@ -1,0 +1,125 @@
+{
+  "mbid": "3b1206b6-2173-406f-bb92-213e2fcef63b",
+  "name": "Blue Train",
+  "status": "Official",
+  "barcode": "",
+  "artist_credit": [
+    {
+      "artist": "b625448e-bf4a-41c3-a421-72ad46cdb831",
+      "name": "John Coltrane",
+      "join_phrase": ""
+    }
+  ],
+  "release_group": {
+    "mbid": "12349ce8-2087-3d16-93da-70cd65621774",
+    "name": "Blue Train",
+    "comment": "original 1958 studio album, Blue Note",
+    "primary_type": "Album",
+    "secondary_types": [],
+    "first_release_date": "1958-02",
+    "artist_credit": [
+      {
+        "artist": "b625448e-bf4a-41c3-a421-72ad46cdb831",
+        "name": "John Coltrane",
+        "join_phrase": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "date": "1984-02-20",
+      "country": "Japan"
+    }
+  ],
+  "labels": [
+    {
+      "label": "Blue Note",
+      "catalog_number": "CP35-3088"
+    }
+  ],
+  "medium_count": 1,
+  "relationships": [],
+  "media": [
+    {
+      "position": 1,
+      "format": "CD",
+      "tracks": [
+        {
+          "mbid": "540f85b4-8a99-4fd5-aaa4-8635e518be57",
+          "position": 1,
+          "number": "1",
+          "name": "Blue Train",
+          "length_ms": 643960,
+          "artist_credit": [
+            {
+              "artist": "b625448e-bf4a-41c3-a421-72ad46cdb831",
+              "name": "John Coltrane",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "1f1fd94d-35f2-4ca4-8b29-01100caa2a19"
+        },
+        {
+          "mbid": "890e0a37-36e9-4829-ae17-461430c92053",
+          "position": 2,
+          "number": "2",
+          "name": "Moment’s Notice",
+          "length_ms": 550906,
+          "artist_credit": [
+            {
+              "artist": "b625448e-bf4a-41c3-a421-72ad46cdb831",
+              "name": "John Coltrane",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "6b2408c4-ced6-4c72-ba51-2d02f014f60a"
+        },
+        {
+          "mbid": "7f43ce12-201b-4b60-a341-c445ea1b243d",
+          "position": 3,
+          "number": "3",
+          "name": "Locomotion",
+          "length_ms": 434493,
+          "artist_credit": [
+            {
+              "artist": "b625448e-bf4a-41c3-a421-72ad46cdb831",
+              "name": "John Coltrane",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "ca9af83b-ebe2-4e81-88d9-21a7ffe94bde"
+        },
+        {
+          "mbid": "d2c9e313-b356-47c6-aee0-2dde092f4028",
+          "position": 4,
+          "number": "4",
+          "name": "I’m Old Fashioned",
+          "length_ms": 478133,
+          "artist_credit": [
+            {
+              "artist": "b625448e-bf4a-41c3-a421-72ad46cdb831",
+              "name": "John Coltrane",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "6dc63505-78a7-4cd7-a59d-f26bbe2cf62d"
+        },
+        {
+          "mbid": "d8f50c09-a202-4b3f-accb-83047f70272d",
+          "position": 5,
+          "number": "5",
+          "name": "Lazy Bird",
+          "length_ms": 425600,
+          "artist_credit": [
+            {
+              "artist": "b625448e-bf4a-41c3-a421-72ad46cdb831",
+              "name": "John Coltrane",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "6426daf4-340a-453f-8be3-7c60989e070a"
+        }
+      ]
+    }
+  ]
+}

@@ -154,7 +154,8 @@ struct ApiDoc;
 /// words together (every word starts a word of one name, case- and
 /// diacritic-insensitive), that co-occur with a result of the query with
 /// those words removed: picking one never empties the
-/// result list. They are artists, works and albums. Pills already in the query are not suggested.
+/// result list. They are artists, works and albums. Pills already in the query are not suggested, nor are artists who are
+/// side performers wherever the collection credits them.
 #[utoipa::path(
     post,
     path = "/api/suggest",

@@ -1,0 +1,47 @@
+{
+  "mbid": "7ab64c43-2dc8-3ee6-8cf2-3d92b0bd20f9",
+  "name": "Blue Train",
+  "type": "Song",
+  "languages": [
+    "zxx"
+  ],
+  "attributes": [],
+  "iswcs": [
+    "T-070.880.862-1"
+  ],
+  "aliases": [
+    {
+      "name": "Blue Trane",
+      "sort_name": "Blue Trane",
+      "primary": false,
+      "type": "Search hint",
+      "ended": false
+    }
+  ],
+  "relationships": [
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "b625448e-bf4a-41c3-a421-72ad46cdb831",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "other version",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "a1c32f33-78f9-40e1-ac43-9260b3813c43",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "other version",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "ceb87e3d-6f03-4bcb-8b39-85f0085f5dbc",
+      "attributes": [],
+      "ended": false
+    }
+  ]
+}

@@ -138,6 +138,8 @@ CREATE TABLE credit (
     UNIQUE (subject_kind, subject_id, artist, role, instrument)
 );
 
+CREATE INDEX credit_by_artist ON credit (artist);
+
 -- Query bridge ---------------------------------------------------------------
 
 -- A qualifying path leads from the term's entity to the result (D15). Pills

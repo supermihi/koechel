@@ -12,8 +12,8 @@
      shown, and the list appears below the line, not as lines of the tree.
      Colour marks an entity's kind on its icon only; text is ink, muted or
      faint by how much it matters. Everything else is on the line: the albums it is on
-     beyond those its headers name, and side performers as a count, both
-     named in full on hover and when the line is selected. Indirect lines look like
+     beyond those its headers name, named in full on hover and when the line
+     is selected, and as many side performers as fit. Indirect lines look like
      any other: they come last, after a divider. A recording row has two lines, composer and work over
      the performers, each with an icon for their role (a keyboard for
      keyboard players), role and instruments on hover; names wrap rather
@@ -21,7 +21,7 @@
      only the length, a fact about the audio, has a column at the right:
      a recording's, or an album's in total. -->
 <script lang="ts">
-  import { names, performerIcon, performerLabel, sideNames, year, duration } from "../lib/display.ts";
+  import { names, performerIcon, performerLabel, year, duration } from "../lib/display.ts";
   import {
     dividerText,
     headerAlbum,
@@ -43,6 +43,7 @@
   import Details from "./Details.svelte";
   import Icon from "./Icon.svelte";
   import KindTag from "./KindTag.svelte";
+  import SidePerformers from "./SidePerformers.svelte";
   import type { ArtistRef } from "../lib/types.ts";
 
   let { app, line, selected, focused }: { app: AppState; line: Line; selected: boolean; focused: boolean } = $props();
@@ -121,14 +122,18 @@
       {:else}
         {@const row = line.item.result.row}
         {@const c = knows.credits(row)}
+        {@const second = c.performers.length > 0 || !c.title}
         {#if c.title}
-          <div>
-            {#if c.composers.length}<span>{names(c.composers, ", ")}:</span>{/if}
-            <span class="font-semibold">{row.work}</span>
-            {#if c.year !== null}<span class="ml-1 font-mono text-[13px] text-faint tabular-nums">{year(c.year)}</span>{/if}
+          <div class="flex items-baseline gap-x-3">
+            <span class="min-w-0">
+              {#if c.composers.length}<span>{names(c.composers, ", ")}:</span>{/if}
+              <span class="font-semibold">{row.work}</span>
+              {#if c.year !== null}<span class="ml-1 font-mono text-[13px] text-faint tabular-nums">{year(c.year)}</span>{/if}
+            </span>
+            {#if !second}{@render sidePerformers(c.side)}{/if}
           </div>
         {/if}
-        {#if c.performers.length || c.side.length || (!c.title && c.year !== null)}
+        {#if c.performers.length || (!c.title && (c.side.length || c.year !== null))}
           <div class="flex flex-wrap items-baseline gap-x-3 {withinKind(line, 'work') ? '' : 'text-sm text-muted'}">
             {#each c.performers as a (a.id)}
               {@const label = performerLabel(row, a)}
@@ -169,12 +174,10 @@
   {/if}
 {/if}
 
-<!-- Side performers of the line's row: their number, their names and
-     instruments on hover and when the line is selected (D32, D53). -->
+<!-- Side performers of the line's row, on a line it has anyway. -->
 {#snippet sidePerformers(side: ArtistRef[])}
   {#if side.length && line.item.type === "result"}
-    {@const full = `with ${sideNames(line.item.result.row, side)}`}
-    <span class="text-faint" title={full}>{selected ? full : `+${side.length}`}</span>
+    <SidePerformers row={line.item.result.row} {side} />
   {/if}
 {/snippet}
 

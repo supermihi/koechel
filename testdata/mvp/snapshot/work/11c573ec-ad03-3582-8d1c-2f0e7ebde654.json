@@ -1,0 +1,23 @@
+{
+  "mbid": "11c573ec-ad03-3582-8d1c-2f0e7ebde654",
+  "name": "Locomotion",
+  "type": "Song",
+  "languages": [
+    "zxx"
+  ],
+  "attributes": [],
+  "iswcs": [
+    "T-071.000.782-1"
+  ],
+  "aliases": [],
+  "relationships": [
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "b625448e-bf4a-41c3-a421-72ad46cdb831",
+      "attributes": [],
+      "ended": false
+    }
+  ]
+}

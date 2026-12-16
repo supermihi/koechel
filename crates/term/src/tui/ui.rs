@@ -3,7 +3,7 @@
 
 use crate::display::{by, names};
 use crate::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary};
-use koechel_api::{Entity, EntityKind, GroupKey, Pill, RecordingDetail, RecordingRow, Role};
+use koechel_api::{ArtistRef, Entity, EntityKind, GroupKey, Pill, RecordingDetail, RecordingRow, Role};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -162,8 +162,20 @@ fn sep() -> Span<'static> {
 const INDENT: &str = "  ";
 
 /// One line of the result tree. Pills and enclosing groups are not repeated.
-/// A selected recording names its side performers.
+/// A recording names as many side performers as fit the line, all of them
+/// when selected: there is no hover.
 fn outline_line(line: &outline::Line, open: bool, selected: bool, pills: &[Pill], width: usize) -> Line<'static> {
+    if selected {
+        return outline_line_with(line, open, None, pills, width);
+    }
+    let short = outline_line_with(line, open, Some(0), pills, width);
+    let room = width.saturating_sub(short.width());
+    if room == 0 { short } else { outline_line_with(line, open, Some(room), pills, width) }
+}
+
+/// `room`: the columns side performers may take beyond their number; None: any.
+fn outline_line_with(line: &outline::Line, open: bool, room: Option<usize>, pills: &[Pill], width: usize) -> Line<'static> {
+    let selected = room.is_none();
     let indent = INDENT.repeat(line.depth);
     let known = line.known(pills);
     // Groups open and close; a recording is a leaf, its details are no
@@ -179,7 +191,7 @@ fn outline_line(line: &outline::Line, open: bool, selected: bool, pills: &[Pill]
             (marker, group_spans(h, &known))
         }
         Item::Result(r) => {
-            let row = row_spans(&r.row, &known, selected);
+            let row = row_spans(&r.row, &known, room);
             let s = match &line.heading {
                 // The heading in place of the kind tag and what is known.
                 Some(h) => {
@@ -246,7 +258,29 @@ fn group_spans(h: &Header, known: &Known) -> Vec<Span<'static>> {
     s
 }
 
-fn row_spans(p: &RecordingRow, known: &Known, selected: bool) -> Vec<Span<'static>> {
+/// Side performers within `room` columns beyond their number: all of them,
+/// else the first ones and the number of the others, else only their number.
+fn side_text(p: &RecordingRow, side: &[&ArtistRef], room: Option<usize>) -> String {
+    let named: Vec<String> = side
+        .iter()
+        .map(|a| match p.instruments(a, &[Role::Side]).join(", ") {
+            i if i.is_empty() => a.name.clone(),
+            i => format!("{} ({i})", a.name),
+        })
+        .collect();
+    let count = format!("+{}", side.len());
+    for n in (1..=named.len()).rev() {
+        let rest = named.len() - n;
+        let rest = if rest > 0 { format!(" +{rest}") } else { String::new() };
+        let s = format!("with {}{rest}", named[..n].join(", "));
+        if room.is_none_or(|r| Span::raw(s.as_str()).width() <= count.len() + r) {
+            return s;
+        }
+    }
+    count
+}
+
+fn row_spans(p: &RecordingRow, known: &Known, room: Option<usize>) -> Vec<Span<'static>> {
     let shown = known.credits(p);
     let mut parts: Vec<Vec<Span>> = vec![];
     if shown.title {
@@ -261,20 +295,7 @@ fn row_spans(p: &RecordingRow, known: &Known, selected: bool) -> Vec<Span<'stati
         parts.push(vec![Span::raw(names(&shown.performers, " / "))]);
     }
     if !shown.side.is_empty() {
-        // Their number, their names and instruments when selected (D32, D53).
-        let side = if selected {
-            let named: Vec<String> = shown
-                .side
-                .iter()
-                .map(|a| match p.instruments(a, &[Role::Side]).join(", ") {
-                    i if i.is_empty() => a.name.clone(),
-                    i => format!("{} ({i})", a.name),
-                })
-                .collect();
-            format!("with {}", named.join(", "))
-        } else {
-            format!("+{}", shown.side.len())
-        };
+        let side = side_text(p, &shown.side, room);
         match parts.last_mut() {
             Some(last) => last.push(dim(format!(" {side}"))),
             None => parts.push(vec![dim(side)]),

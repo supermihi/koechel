@@ -1,6 +1,7 @@
 import { deepStrictEqual as eq } from "node:assert/strict";
 import { abbado, bpo, concerto, guest, rec, pollini, schoenberg } from "./fixtures.ts";
-import { duration, entityBy, parsePill, performerIcon, performerLabel, performerRole, performers, sideNames, sidePerformers, title } from "./display.ts";
+import { duration, entityBy, parsePill, performerIcon, performerLabel, performerRole, performers, sideNames, sidePerformers, sideText, title } from "./display.ts";
+import type { RecordingRow } from "./types.ts";
 
 const ids = (l: { id: string }[]) => l.map((a) => a.id);
 
@@ -54,4 +55,13 @@ Deno.test("performers: a keyboard player has a keyboard, the label names the ins
 Deno.test("side performers are named with their instruments", () => {
   eq(sideNames(concerto, [guest]), "A Guest (celesta, triangle)");
   eq(sideNames(concerto, [pollini]), "Maurizio Pollini");
+});
+
+Deno.test("sideText names as many as fit", () => {
+  const side = ["Ann", "Bob", "Cid"].map((name) => ({ id: name, name }));
+  const row = { credits: [] } as unknown as RecordingRow;
+  const within = (width: number) => sideText(row, side, (s) => s.length <= width);
+  const got = [within(30), within(17), within(11), within(3)];
+  const want = ["with Ann, Bob, Cid", "with Ann, Bob +1", "with Ann +2", "+3"];
+  if (got.join("|") !== want.join("|")) throw new Error(got.join("|"));
 });

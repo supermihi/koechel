@@ -128,6 +128,10 @@ impl Engine {
                    FROM m JOIN path a ON a.result_kind = m.kind AND a.result_id = m.id
                    JOIN hit h ON h.kind = a.term_kind AND h.id = a.term_id
                   WHERE a.term_kind <> 'recording'
+                    -- Side-only artists are not suggested (D32).
+                    AND (a.term_kind <> 'artist'
+                         OR EXISTS (SELECT 1 FROM credit c WHERE c.artist = a.term_id AND c.role <> 'side')
+                         OR EXISTS (SELECT 1 FROM album_artist aa WHERE aa.artist = a.term_id))
                   GROUP BY a.term_kind, a.term_id
                   ORDER BY main DESC, n DESC, name"
             );
@@ -411,5 +415,48 @@ impl Engine {
             tracks.push(RecordingTrack { title, length_ms });
         }
         Ok(tracks)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two recordings crediting artists named alike: Ann as soloist on both,
+    /// Abe as side on the first and soloist on a third, Al only as side.
+    fn suggested(pills: &[Pill]) -> Vec<String> {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(include_str!("schema.sql")).unwrap();
+        let credits = [
+            ("r1", "Ann", "soloist"), ("r2", "Ann", "soloist"),
+            ("r1", "Abe", "side"), ("r2", "Abe", "side"), ("r3", "Abe", "soloist"),
+            ("r1", "Al", "side"), ("r2", "Al", "side"),
+            ("r1", "Work", "soloist"), ("r2", "Work", "soloist"),
+        ];
+        for name in ["Ann", "Abe", "Al", "Work"] {
+            conn.execute("INSERT INTO artist VALUES (?1, 'person', ?1)", [name]).unwrap();
+            conn.execute("INSERT INTO name_fts VALUES (?1, 'artist', ?1)", [name]).unwrap();
+        }
+        for r in ["r1", "r2", "r3"] {
+            conn.execute("INSERT INTO recording (id) VALUES (?1)", [r]).unwrap();
+        }
+        for (r, artist, role) in credits {
+            conn.execute("INSERT INTO credit VALUES ('recording', ?1, ?2, ?3, NULL)", [r, artist, role]).unwrap();
+            conn.execute("INSERT INTO path VALUES ('recording', ?1, 'artist', ?2)", [r, artist]).unwrap();
+        }
+        let query = Query { pills: pills.to_vec(), text: Some("a".into()), ..Query::default() };
+        let suggestions = Engine { conn }.suggest(&query).unwrap();
+        suggestions.into_iter().map(|s| s.entity.pill().id().to_string()).collect()
+    }
+
+    #[test]
+    fn side_only_artists_are_not_suggested() {
+        assert!(!suggested(&[]).contains(&"Al".to_string()));
+    }
+
+    #[test]
+    fn matches_only_as_side_performer_rank_below_main_credits() {
+        // Among the results with `Work`, Abe is only a side performer.
+        assert_eq!(suggested(&[Pill::Artist("Work".into())]), ["Ann", "Abe"]);
     }
 }

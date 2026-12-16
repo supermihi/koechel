@@ -391,7 +391,8 @@ fn pop_sng_a_song_is_one_line() {
     type_text(&mut app, "maxwel");
     assert_eq!(app.lines.len(), 1);
     let s = screen(&app);
-    assert!(s.contains("Silver Hammer") && s.contains("+1") && s.contains("on Abbey Road"), "its side performer counted, its album:\n{s}");
+    assert!(s.contains("Silver Hammer") && s.contains("on Abbey Road"), "its album:\n{s}");
+    assert!(s.contains("+1") || s.contains("with George Martin"), "its side performer, named or counted:\n{s}");
     assert!(!s.contains("▸") && !s.contains("≡"), "nothing to open or expand:\n{s}");
     key(&mut app, KeyCode::Tab);
     let s = screen(&app);

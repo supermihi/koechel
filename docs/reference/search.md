@@ -19,7 +19,7 @@ A recording or album *matches* a term if a *qualifying path* leads to it from (o
 - The edges are the projected ones: band members folded, composers inherited down `parts` ([data model](data-model.md)).
 - Only recordings and albums are results.
 - Each term is tested independently of other terms and results, so adding one never adds a result.
-- Suggestions offer an entity iff picking it leaves a result.
+- Suggestions offer an entity iff picking it leaves a result, except side-only artists (see *Suggestions*).
 
 A recording *borrows* if for some word all qualifying paths come from an album (its title). An album pill does not make it borrow. Borrowing recordings are *indirect* results: see *Grouping*.
 
@@ -62,5 +62,7 @@ Albums are named by their release-group title and the titles of their owned rele
 ## Suggestions
 
 Suggestions complete the *trailing* words of the text: for k from all words down to one, the artists, works and albums with a name that matches the last k words together and that co-occur with a result of the query without those words. An entity is listed once, for its largest k. Words under a cursor elsewhere are not completed.
+
+*Side-only* artists are not suggested: those who are side performers wherever the collection credits them, with no other role on any recording or work and in no album's artist credit (D32). They still match as free-text words.
 
 Within one k, artists that match only as side performers rank below the rest; then by number of results, then by name (D32).

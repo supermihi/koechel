@@ -14,4 +14,4 @@ through release `e50d234a-3737-4f57-a363-0ce3b083d80f`.
 
 ## Acceptance criteria
 
-- `maxwel` lists _Maxwell's Silver Hammer_ as one line naming its album, with nothing to open or expand; George Martin, a side performer, is named on hover or selection.
+- `maxwel` lists _Maxwell's Silver Hammer_ as one line naming its album, with nothing to open or expand; George Martin, a side performer, is named on the line if there is room, else on hover.

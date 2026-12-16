@@ -1,0 +1,160 @@
+{
+  "mbid": "5e426341-c20b-32d5-97e5-2e2a36f885ac",
+  "name": "I’m Old Fashioned",
+  "comment": "from “You Were Never Lovelier”",
+  "type": "Song",
+  "languages": [
+    "eng"
+  ],
+  "attributes": [
+    {
+      "type": "ACAM ID",
+      "value": "3943319"
+    },
+    {
+      "type": "ACDAM ID",
+      "value": "226172"
+    },
+    {
+      "type": "AKM ID",
+      "value": "3137301"
+    },
+    {
+      "type": "ASCAP ID",
+      "value": "390113134"
+    },
+    {
+      "type": "BUMA/STEMRA ID",
+      "value": "W-000052021"
+    },
+    {
+      "type": "CASH ID",
+      "value": "C-1009020322"
+    },
+    {
+      "type": "COMPASS ID",
+      "value": "17968228"
+    },
+    {
+      "type": "COMPASS ID",
+      "value": "17968247"
+    },
+    {
+      "type": "COMPASS ID",
+      "value": "17968249"
+    },
+    {
+      "type": "COMPASS ID",
+      "value": "968935"
+    },
+    {
+      "type": "ECAD ID",
+      "value": "69751"
+    },
+    {
+      "type": "GEMA ID",
+      "value": "5454479-001"
+    },
+    {
+      "type": "GEMA ID",
+      "value": "583929-001"
+    },
+    {
+      "type": "JASRAC ID",
+      "value": "0I0-2310-1"
+    },
+    {
+      "type": "PRS tune code",
+      "value": "3207DN"
+    },
+    {
+      "type": "PRS tune code",
+      "value": "6661350E"
+    },
+    {
+      "type": "SABAM ID",
+      "value": "000891700"
+    },
+    {
+      "type": "SABAM ID",
+      "value": "A08115800"
+    },
+    {
+      "type": "SACEM ID",
+      "value": "64 227 480 11"
+    },
+    {
+      "type": "SAYCO ID",
+      "value": "3245916"
+    },
+    {
+      "type": "SGAE ID",
+      "value": "90.255"
+    },
+    {
+      "type": "SIAE ID",
+      "value": "68200660200"
+    },
+    {
+      "type": "SPA ID",
+      "value": "5410"
+    },
+    {
+      "type": "SUISA ID",
+      "value": "000037 813 07"
+    }
+  ],
+  "iswcs": [
+    "T-070.905.870-7"
+  ],
+  "aliases": [
+    {
+      "name": "I'm Old Fashioned (From 'You Never Were Lovelier')",
+      "sort_name": "I'm Old Fashioned (From 'You Never Were Lovelier')",
+      "primary": false,
+      "ended": false
+    }
+  ],
+  "relationships": [
+    {
+      "type": "arrangement",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "9ae08a9d-3cbb-4204-b782-2c014d1ef2e7",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "8fb64b2e-db8b-4579-ad08-f324ef1bf494",
+      "attributes": [],
+      "begin": "1942",
+      "end": "1942",
+      "ended": true
+    },
+    {
+      "type": "lyricist",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "b342d50e-401c-4c77-b7e4-2b3e7beaf00a",
+      "attributes": [],
+      "begin": "1942",
+      "end": "1942",
+      "ended": true
+    },
+    {
+      "type": "other version",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "b6a70288-3420-4f86-bf21-c2a2d2446967",
+      "attributes": [
+        {
+          "name": "translated"
+        }
+      ],
+      "ended": false
+    }
+  ]
+}

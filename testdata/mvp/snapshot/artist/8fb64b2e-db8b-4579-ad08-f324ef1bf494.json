@@ -1,0 +1,41 @@
+{
+  "mbid": "8fb64b2e-db8b-4579-ad08-f324ef1bf494",
+  "name": "Jerome Kern",
+  "sort_name": "Kern, Jerome",
+  "type": "Person",
+  "gender": "Male",
+  "area": "United States",
+  "begin": "1885-01-27",
+  "end": "1945-11-11",
+  "ended": true,
+  "aliases": [
+    {
+      "name": "J. Kern",
+      "sort_name": "Kern, J.",
+      "locale": "en",
+      "primary": false,
+      "ended": false
+    },
+    {
+      "name": "Kern",
+      "sort_name": "Kern",
+      "locale": "en",
+      "primary": false,
+      "ended": false
+    },
+    {
+      "name": "Jerome David Kern",
+      "sort_name": "Kern, Jerome David",
+      "primary": false,
+      "type": "Legal name",
+      "ended": false
+    },
+    {
+      "name": "Kern & Harbach",
+      "sort_name": "Kern & Harbach",
+      "primary": false,
+      "ended": false
+    }
+  ],
+  "relationships": []
+}

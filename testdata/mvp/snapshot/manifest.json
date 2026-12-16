@@ -1,6 +1,7 @@
 {
   "owned_releases": [
     "356e4651-4cfd-4b22-a130-eb17154be7f8",
+    "3b1206b6-2173-406f-bb92-213e2fcef63b",
     "62fce4a5-bb8f-4980-a800-b72314819cc5",
     "9537cf50-756f-4cd8-91fe-48cc5f491cdc",
     "9e53c190-5621-3848-8ae4-39ad9f7d9ace",
@@ -14,9 +15,9 @@
   ],
   "mb_replication_sequence": 188758,
   "counts": {
-    "artist": 226,
-    "recording": 353,
-    "release": 11,
-    "work": 363
+    "artist": 234,
+    "recording": 358,
+    "release": 12,
+    "work": 368
   }
 }

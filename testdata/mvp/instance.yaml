@@ -71,6 +71,13 @@ releases:
     title: Kind of Blue (Miles Davis, CD 1986)
     why: Unrelated jazz album; should match no pill in either walkthrough.
 
+  # --- SIDE-ARTIST ----------------------------------------------------------
+  - mbid: 3b1206b6-2173-406f-bb92-213e2fcef63b
+    title: Blue Train (John Coltrane, CD)
+    why: >
+      Coltrane, a side performer on Kind of Blue, leads this album: he must be
+      suggested. Paul Chambers is a side performer on both and must not be.
+
 # Projection settings for this instance.
 settings:
   languages: [de, en]

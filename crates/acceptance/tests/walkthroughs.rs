@@ -25,7 +25,10 @@ const ARGERICH: &str = "3bb8b89e-5700-4d7a-aa0b-d48f8706831d";
 const RACH_PRELUDES_OP23: &str = "820e42e0-a3ea-4d23-981b-16e20ccd87e9";
 const RACH_PRELUDES_OP32: &str = "b1fc68bd-e444-40d7-b019-5623cce498dd";
 const HARRISON: &str = "42a8f507-8412-4611-854f-926571049fa0";
+const GEORGE_MARTIN: &str = "26fa8b67-6c7f-406c-ad64-a1d070092df2";
+const PAUL_CHAMBERS: &str = "b6ff4fd0-03ae-41a6-942e-7de13124b970";
 const LENNON: &str = "4d5447d7-c61c-4120-ba1b-d7f471d385b9";
+const BILL_EVANS: &str = "8247a3f2-3a8e-4256-b322-6c57b03a4e36";
 const NORMAN_JONES: &str = "17ee462b-d251-40f6-96dd-8605114e851a";
 const MILES_DAVIS: &str = "561d854a-6a28-4aa7-8c99-323e6ce46c2a";
 const COLTRANE: &str = "b625448e-bf4a-41c3-a421-72ad46cdb831";
@@ -641,11 +644,28 @@ fn classical_main_performers_in_credit_order() {
     assert!(row.side_performers().is_empty(), "{row:#?}");
 }
 
+// --- SIDE-ARTIST ------------------------------------------------------------
+
 #[test]
-fn side_only_matches_rank_below_main_credits() {
-    let s = suggested(&client(), &query(&[]), "jo");
-    let pos = |id: &str| s.iter().position(|p| *p == artist(id)).unwrap_or_else(|| panic!("{id} suggested: {s:?}"));
-    assert!(pos(LENNON) < pos(COLTRANE), "{s:?}");
+fn side_artist_side_only_artists_are_not_suggested() {
+    for (text, id) in [("george martin", GEORGE_MARTIN), ("paul chambers", PAUL_CHAMBERS)] {
+        assert!(!suggests(text, artist(id)), "{text}");
+    }
+}
+
+#[test]
+fn side_artist_artists_with_other_credits_in_the_collection_are_suggested() {
+    for (text, id) in [("coltrane", COLTRANE), ("bill evans", BILL_EVANS)] {
+        assert!(suggests(text, artist(id)), "{text}");
+        let within = suggested(&client(), &query(&[artist(MILES_DAVIS)]), text);
+        assert!(within.contains(&artist(id)), "{text}, with Miles Davis: {within:?}");
+    }
+}
+
+#[test]
+fn side_artist_side_only_artists_are_found_by_name() {
+    let rows = recordings(&typed(&query(&[]), "so what paul chambers"), true);
+    assert!(rows.iter().any(|r| r.work == "So What"), "{rows:#?}");
 }
 
 // --- ALIAS ------------------------------------------------------------------
