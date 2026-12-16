@@ -134,7 +134,7 @@ async fn blocking<T: Send + 'static>(
 #[derive(OpenApi)]
 #[openapi(info(
     title = "Köchel API",
-    description = "The API of Köchel, the music organizer for classical nerds.
+    description = "The API of Köchel, the music organizer with classical music superpowers.
 
 Searching is stateless: every request carries the whole selection state (pills, free text, grouping) \
 and gets complete results; there are no sessions and no pagination. Queries are `POST`ed with a \

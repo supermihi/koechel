@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Köchel API",
-    "description": "The API of Köchel, the music organizer for classical nerds.\n\nSearching is stateless: every request carries the whole selection state (pills, free text, grouping) and gets complete results; there are no sessions and no pagination. Queries are `POST`ed with a JSON body because pills nest; entities are `GET` by kind and MBID-derived id, and their contents do not depend on the query.\n\nThe inventory records the user's audio files. It is durable state of the server; the audio files themselves are never written to.\n\nErrors carry an `ErrorBody`. This document is served at `GET /api/openapi.json`.",
+    "description": "The API of Köchel, the music organizer with classical music superpowers.\n\nSearching is stateless: every request carries the whole selection state (pills, free text, grouping) and gets complete results; there are no sessions and no pagination. Queries are `POST`ed with a JSON body because pills nest; entities are `GET` by kind and MBID-derived id, and their contents do not depend on the query.\n\nThe inventory records the user's audio files. It is durable state of the server; the audio files themselves are never written to.\n\nErrors carry an `ErrorBody`. This document is served at `GET /api/openapi.json`.",
     "license": {
       "name": ""
     },

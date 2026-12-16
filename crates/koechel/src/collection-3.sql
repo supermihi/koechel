@@ -1,4 +1,4 @@
--- collection.sqlite, version 3: candidates (D50), layer 2 of D38: recomputed
+-- collection.sqlite, version 3: candidates (D43), layer 2 of D38: recomputed
 -- as a whole by every match. Nothing may refer to their IDs across matches.
 -- Don't edit this file once released, add a migration.
 

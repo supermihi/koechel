@@ -1,4 +1,4 @@
--- collection.sqlite, version 4: MB terms are prefixed (D52). Don't edit this
+-- collection.sqlite, version 4: MB terms are prefixed. Don't edit this
 -- file once released, add a migration.
 
 ALTER TABLE candidate_track RENAME TO candidate_mb_track;
