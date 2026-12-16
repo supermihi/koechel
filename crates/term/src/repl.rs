@@ -125,7 +125,7 @@ impl Session {
             ("help" | "?", _) if rest.is_empty() => help(&self.c),
             ("" | "r" | "results", _) if rest.is_empty() => self.show_results()?,
             ("r" | "results", _) if rest == "all" => self.list_results(usize::MAX)?,
-            // A bare number refers to the list printed last (D19).
+            // A bare number refers to the list printed last.
             (_, _) if rest.is_empty() && cmd.parse::<usize>().is_ok() => {
                 let n = cmd.parse()?;
                 if self.suggestions.is_empty() { self.expand(n)? } else { self.pick(n)? }

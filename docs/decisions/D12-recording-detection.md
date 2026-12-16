@@ -5,7 +5,7 @@ status: accepted
 summary: Runs of adjacent tracks with the same root work and key performers form a recording.
 ---
 
-**Context:** MB has no entity for a recording; its recordings are tracks (D52).
+**Context:** MB has no entity for a recording; its recordings are tracks.
 
 **Choice:** Detect runs of tracks with the same root work and key performers; merge runs that share tracks; derive identity from the track set. Exact rule: data model reference.
 

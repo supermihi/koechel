@@ -54,7 +54,7 @@ CREATE TABLE work_closure (
     PRIMARY KEY (ancestor, descendant)
 );
 
--- Album = MB release group of an owned release (D10).
+-- Album = MB release group of an owned release.
 CREATE TABLE album (
     id            TEXT PRIMARY KEY,
     title         TEXT NOT NULL,

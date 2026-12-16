@@ -4,15 +4,18 @@ Köchel's model is a deterministic projection of owned releases and MusicBrainz,
 
 ## Entities
 
+These terms mean the same in code, schema, API, clients and docs. MB's own concepts carry an MB prefix wherever Köchel names them (*MB recording*, *MB track*, `MbTrack`, `mb_recording_id`), since its *recording* and *track* are different things; snapshots and queries against the mirror keep MB's names.
+
 | Entity | Is |
 |---|---|
 | artist | an MB artist |
 | work | an MB work; works form a hierarchy through `parts` links |
-| album | an MB release group of an owned release (D10) |
+| album | an MB release group of an owned release |
 | release (*product*) | an owned MB release, always owned as a whole (D4) |
-| track | an MB recording: the audio of a song or movement, on any number of releases (D52) |
+| track | an MB recording: the audio of a song or movement, on any number of releases |
 | position | an MB track: where a track is on an owned release (disc, position) |
-| recording | derived: the tracks that together perform one work |
+| recording | derived: the tracks that together perform one work, or one song; the unit of search results |
+| file | the physical source of a track |
 
 Two owned editions of one album are one album. Its name, artist credit and year are the release group's, and its *album artists* are the artists of that credit, except Various Artists and [unknown]; its tracklist is that of the earliest owned release. A box set is an album like any other.
 

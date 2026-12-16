@@ -5,7 +5,7 @@ status: accepted
 summary: Recordings are the leaves of the result tree, an album is always a group of its recordings, only a recording's track list expands, all else is on its line; the response counts every kind of entity.
 ---
 
-**Context:** Expanding the song *Maxwell's Silver Hammer* showed "with George Martin" and "Abbey Road (1-3)" as if they were its children. Ungrouped, *Abbey Road* was a leaf whose details were a plain tracklist, as subsumption left its recordings out; grouped by album, the same album opened to 17 heavy, expandable rows and "17 performances" in the title. The distinction between recording and track surfaced for pop (POP-ALB). Vocabulary: D52.
+**Context:** Expanding the song *Maxwell's Silver Hammer* showed "with George Martin" and "Abbey Road (1-3)" as if they were its children. Ungrouped, *Abbey Road* was a leaf whose details were a plain tracklist, as subsumption left its recordings out; grouped by album, the same album opened to 17 heavy, expandable rows and "17 performances" in the title. The distinction between recording and track surfaced for pop (POP-ALB).
 
 **Choice:**
 - The tree is group keys › recordings. An album is its recordings: wherever an album is listed, grouped or not, it is a group of its matching recordings (subsumption moves them into the album instead of leaving them out). Further keys (album › composer for a box set) put groups in between.

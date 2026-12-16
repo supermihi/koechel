@@ -22,7 +22,7 @@ pub use koechel_api::{
     RecordingRow, Pill, Query, Results, Role, Suggestion, WorkDetail, WorkRow,
 };
 
-/// SQL for the id of the release whose tracklist is the album's (D10): its
+/// SQL for the id of the release whose tracklist is the album's: its
 /// earliest owned one. `album` is the SQL expression for the album's id.
 fn tracklist_release(album: &str) -> String {
     format!("(SELECT id FROM release WHERE album = {album} ORDER BY date IS NULL, date, id LIMIT 1)")
@@ -356,7 +356,7 @@ impl Engine {
     }
 
     /// The album with id `id`, if any: summary and its recordings, in the
-    /// order of its tracklist (D10), then those only on other releases.
+    /// order of its tracklist, then those only on other releases.
     pub fn album(&self, id: &str) -> Result<Option<AlbumDetail>> {
         let exists = self.conn.query_row("SELECT 1 FROM album WHERE id = ?1", [id], |_| Ok(())).optional()?;
         if exists.is_none() {
