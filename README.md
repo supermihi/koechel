@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-<p align="center">a Verzeichnis for <em>your</em> music</p>
+<p align="center">a Verzeichnis of <em>your</em> music</p>
 
 Köchel lets you search and explore your digital music collection through a data model built around the *music* (works, recordings, albums, tracks) rather than the products you bought. MusicBrainz is its data source; you don't edit tags.
 

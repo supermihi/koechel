@@ -50,7 +50,7 @@
          baseline is 6% of its height above the image's bottom edge. -->
     <div class="flex items-baseline gap-3">
       <h1><Wordmark class="inline h-7 w-auto align-baseline translate-y-[6%]" /></h1>
-      <span class="text-sm tracking-wide text-muted">a <span class="font-display text-[1.12em] font-semibold tracking-normal text-accent">Verzeichnis</span> for <span class="font-display text-[1.12em] font-semibold tracking-normal text-brass">your</span> music</span>
+      <span class="text-sm tracking-wide text-muted">a <span class="font-display text-[1.12em] font-semibold tracking-normal text-accent">Verzeichnis</span> of <span class="font-display text-[1.12em] font-semibold tracking-normal text-brass">your</span> music</span>
       <span class="ml-auto self-center"><Settings {app} /></span>
     </div>
     <SearchField {app} bind:input toResults={() => tree?.focus()} />
