@@ -25,6 +25,6 @@
 <span
   bind:this={el}
   bind:clientWidth={width}
-  class="min-w-0 flex-1 basis-8 truncate text-faint"
+  class="min-w-0 flex-1 basis-8 truncate text-sm text-faint"
   title="with {sideNames(row, side)}">{text}</span
 >
