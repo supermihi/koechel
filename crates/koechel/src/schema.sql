@@ -16,7 +16,7 @@ CREATE TABLE work (
     display_name TEXT NOT NULL
 );
 
--- Every searchable name of an artist or work (D9), and the own
+-- Every searchable name of an artist or work (D8), and the own
 -- names of results: album and owned release titles, track names of
 -- work-less recordings.
 CREATE TABLE name (
@@ -26,7 +26,7 @@ CREATE TABLE name (
     PRIMARY KEY (entity_kind, entity_id, name)
 );
 
--- Full-text index over `name` (D17): word-prefix matching, case- and
+-- Full-text index over `name` (D8): word-prefix matching, case- and
 -- diacritic-insensitive. `norm` is the name after `project::fold`.
 CREATE VIRTUAL TABLE name_fts USING fts5(
     norm,

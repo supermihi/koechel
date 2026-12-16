@@ -5,7 +5,7 @@ status: open
 summary: Album-title matches, unconfirmed grouping details, explicit paths.
 ---
 
-**Context:** Left over from D15, D29, D41 and D42, to be decided on a larger collection.
+**Context:** Left over from D15, D15, D41 and D42, to be decided on a larger collection.
 
 **Questions:**
 - A word matching a box's title matches everything in the box (ranked last). Grouped by album, `klavier kaiser` as free text also lists *Rachmaninoff 3 / Tchaikovsky 1* (Argerich's Rach 3 is on both); only the pill avoids it.

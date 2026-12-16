@@ -2,7 +2,7 @@
 //! through [`Client`]; drawing lives in `ui.rs`.
 //!
 //! The search field has focus at start. Its words are free-text words
-//! (D29): the result list follows every keystroke, and the
+//! (D15): the result list follows every keystroke, and the
 //! suggestion list opens after a typing pause of [`SUGGEST_DELAY`] (the event
 //! loop calls [`App::tick`]). Enter picks the selected suggestion, replacing
 //! the words it matched (the others stay); Esc closes the list; Backspace in

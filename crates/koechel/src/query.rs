@@ -5,7 +5,7 @@
 //!
 //! Results and suggestions run on the `path` bridge table (D15): a result
 //! matches a pill iff a qualifying path leads to it from the pill's entity, a
-//! free-text word iff one does from an entity with a matching name (D29), and
+//! free-text word iff one does from an entity with a matching name (D15), and
 //! suggestions are the entities with a path to a matching result, so picking
 //! one always leaves a result.
 

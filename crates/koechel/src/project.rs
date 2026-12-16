@@ -37,7 +37,7 @@ pub use koechel_api::Role;
 
 /// Lowercases and folds the letters that FTS5's `remove_diacritics` cannot
 /// (they have no Unicode decomposition). Applied identically to indexed names
-/// and typed text (D17).
+/// and typed text (D8).
 pub fn fold(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars().flat_map(char::to_lowercase) {
@@ -56,7 +56,7 @@ pub fn fold(s: &str) -> String {
     out
 }
 
-/// The words of typed text (D29): maximal runs of
+/// The words of typed text (D15): maximal runs of
 /// alphanumeric characters, as `(byte offset in text, folded word)`.
 pub fn words(text: &str) -> Vec<(usize, String)> {
     let mut out = vec![];
@@ -650,7 +650,7 @@ impl<'a> Projection<'a> {
                 ins_a.execute((&rg.mbid, &rg.name, year, mb::credit_string(&rg.artist_credit)))?;
                 let date = rel.events.iter().filter_map(|e| e.date.clone()).min();
                 ins_r.execute((&rel.mbid, &rg.mbid, &rel.name, date))?;
-                // An album's own names (D29): its title and
+                // An album's own names (D15): its title and
                 // its owned products' titles.
                 names.insert(("album", rg.mbid.clone(), rg.name.clone()));
                 names.insert(("album", rg.mbid.clone(), rel.name.clone()));
@@ -700,7 +700,7 @@ impl<'a> Projection<'a> {
                 }
                 recording_root.insert(pid, root);
                 // A work-less recording's own name is its track's
-                // (D29); others are named only by their works.
+                // (D15); others are named only by their works.
                 ins_path.execute(("recording", pid, "recording", pid))?;
                 if root.is_none() {
                     for r in tracks {
@@ -764,7 +764,7 @@ impl<'a> Projection<'a> {
             }
         }
 
-        // --- searchable names (D9), for entities we have, and results' own names
+        // --- searchable names (D8), for entities we have, and results' own names
         {
             let mut ins = tx.prepare("INSERT INTO name (entity_kind, entity_id, name) VALUES (?1, ?2, ?3)")?;
             let mut ins_fts =

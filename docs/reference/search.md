@@ -4,7 +4,7 @@ How search behaves, in terms a user would understand. Stories must be consistent
 
 ## Search model
 
-The collection is a graph of entities and relations. A *term* is a pill or a free-text word. A pill stands for one entity (an artist, work or album), a word for all entities with a matching name (see *Names*; D29), including recordings, which are no pills (D42).
+The collection is a graph of entities and relations. A *term* is a pill or a free-text word. A pill stands for one entity (an artist, work or album), a word for all entities with a matching name (see *Names*; D15), including recordings, which are no pills (D42).
 
 A recording or album *matches* a term if a *qualifying path* leads to it from (one of) the term's entities. It is a result if it matches every term (D15).
 
@@ -48,14 +48,14 @@ Results are grouped by a list of keys, empty for none (D41). Groups may overlap:
 
 An artist or work has one global *display name*: its primary alias for the first of the configured languages that has one (e.g. `de, en`), else the MusicBrainz name. Nothing is time-dependent: an orchestra has the same name on every track (D8).
 
-*Searchable names* are the MB name, the aliases in the configured languages and all credited-as names, from relationships and artist credits. Locale-less aliases and sort names are not included (D9). All of an entity's searchable names are equivalent.
+*Searchable names* are the MB name, the aliases in the configured languages and all credited-as names, from relationships and artist credits. Locale-less aliases and sort names are not included (D8). All of an entity's searchable names are equivalent.
 
 Albums are named by their release-group title and the titles of their owned releases, recordings without a work by their track. A recording of a work has no name of its own.
 
 ## Matching
 
 - The text is split into words: maximal runs of letters and digits.
-- Each word must be a prefix of some word of the name, in any order (D17). A word of digits must equal it.
+- Each word must be a prefix of some word of the name, in any order (D8). A word of digits must equal it.
 - Case and diacritics never matter, in either direction. Letters that Unicode does not decompose (`ł`, `ß`, `ø`, …) are folded too.
 - Mid-word fragments (`maninov`) do not match, typos are not tolerated, and spelling conventions such as `oe` for `ö` work only where MB has such an alias.
 

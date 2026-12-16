@@ -15,7 +15,7 @@ I want search to work in both English and German (e.g. _Klavierkonzert_ or _pian
 
 **Note**:
 
-MusicBrainz supports aliases; users configure a list of languages whose aliases are supported in search (decisions D8, D9). Diacritics are ignored (D17).
+MusicBrainz supports aliases; users configure a list of languages whose aliases are supported in search (decisions D8, D8). Diacritics are ignored (D8).
 
 Out of this story: tolerance for typos, and spelling conventions that are not MB aliases (_oe_ for _ö_). Both would need fuzzy matching; wait for a real case.
 

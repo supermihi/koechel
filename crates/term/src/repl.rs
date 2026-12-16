@@ -4,7 +4,7 @@
 //! MBIDs: `rachma` → `1` (pick) → `concerto` → `1` → `e 2` (details).
 //!
 //! A typed line is the search field's whole text: its words are free-text
-//! words (D29), so it prints the result count and the
+//! words (D15), so it prints the result count and the
 //! suggestions completing its trailing words. Picking one replaces the words
 //! it matched; the other words stay free text (`rach 3 arge` → pick Argerich
 //! → text `rach 3`).
