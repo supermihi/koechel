@@ -71,11 +71,11 @@
 <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
   <div class="flex items-center gap-2 text-muted">
     <span class="flex items-center gap-2 font-medium text-ink">
-      {#each summary(app.results.counts) as c, i}
+      {#each app.zen ? [] : summary(app.results.counts) as c, i}
         {#if i > 0}<span class="text-faint">·</span>{/if}<CountOf count={c} />
       {/each}
     </span>
-    {#if indirect > 0}
+    {#if indirect > 0 && !app.zen}
       <span class="text-faint">· {indirect} indirect</span>
     {/if}
     {#if app.loading}<span class="size-1.5 animate-pulse rounded-full bg-brass" title="Loading"></span>{/if}

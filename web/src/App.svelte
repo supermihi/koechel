@@ -5,6 +5,7 @@
   import EntityMenu from "./components/EntityMenu.svelte";
   import ResultList from "./components/ResultList.svelte";
   import SearchField from "./components/SearchField.svelte";
+  import Settings from "./components/Settings.svelte";
   import Toolbar from "./components/Toolbar.svelte";
   import Wordmark from "./components/Wordmark.svelte";
   import { AppState } from "./lib/state.svelte.ts";
@@ -50,6 +51,7 @@
     <div class="flex items-baseline gap-3">
       <h1><Wordmark class="inline h-7 w-auto align-baseline translate-y-[6%]" /></h1>
       <span class="text-sm tracking-wide text-muted">a <span class="font-display text-[1.12em] font-semibold tracking-normal text-accent">Verzeichnis</span> for <span class="font-display text-[1.12em] font-semibold tracking-normal text-brass">your</span> music</span>
+      <span class="ml-auto self-center"><Settings {app} /></span>
     </div>
     <SearchField {app} bind:input toResults={() => tree?.focus()} />
     <Toolbar {app} />

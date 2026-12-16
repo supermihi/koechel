@@ -16,7 +16,7 @@
   {#each detail.tracks as r}
     <li class="py-0.5">
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <span class="entity" oncontextmenu={(e) => app.openMenu(e, track(r))}>{r.title}</span><span class="ml-2 text-xs text-faint italic tabular-nums">{duration(r.length_ms)}</span>
+      <span class="entity" oncontextmenu={(e) => app.openMenu(e, track(r))}>{r.title}</span>{#if !app.zen}<span class="ml-2 text-xs text-faint italic tabular-nums">{duration(r.length_ms)}</span>{/if}
     </li>
   {/each}
 </ul>

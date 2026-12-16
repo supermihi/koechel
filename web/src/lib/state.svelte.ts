@@ -13,6 +13,8 @@ import type { GroupKey, RecordingDetail, Pill, Results, Suggestion } from "./typ
 /** The typing pause after which the suggestion list opens (ui.md, *Suggestion list*). */
 export const SUGGEST_DELAY_MS = 250;
 
+const ZEN_KEY = "koechel.zen";
+
 export interface Message {
   kind: "info" | "error";
   text: string;
@@ -25,6 +27,14 @@ export class AppState {
   text = $state("");
   /** Outermost first. */
   grouping = $state<GroupKey[]>([]);
+
+  /** Only the core data is shown (ui.md, *Settings*); kept in the browser. */
+  zen = $state(localStorage.getItem(ZEN_KEY) === "true");
+
+  setZen(on: boolean) {
+    this.zen = on;
+    localStorage.setItem(ZEN_KEY, String(on));
+  }
 
   /** Display names of pills, by `kind:id`: from the suggestion picked, else fetched. */
   names = new SvelteMap<string, string>();

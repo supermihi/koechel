@@ -21,7 +21,7 @@
      only the length, a fact about the audio, has a column at the right:
      a recording's, or an album's in total. -->
 <script lang="ts">
-  import { names, performerIcon, performerLabel, year, duration } from "../lib/display.ts";
+  import { names, performerIcon, performerLabel, sideNames, year, duration } from "../lib/display.ts";
   import {
     dividerText,
     headerAlbum,
@@ -77,6 +77,19 @@
   const inlineAlbums = $derived(header && !line.heading ? [] : inAlbum ? named : []);
   const open = $derived(hasMembers && app.isOpen(line.path));
   const indent = $derived(`${line.depth * 1.5}rem`);
+
+  /** In zen mode, a row whose headers say all else keeps the albums it is
+   * on, or failing those its length, so that it is not empty. */
+  const bare = $derived.by(() => {
+    if (line.item.type !== "result" || line.heading) return false;
+    const c = knows.credits(line.item.result.row);
+    return !c.title && c.performers.length === 0 && c.year === null;
+  });
+
+  /** The tooltip for side performers that zen mode leaves out. */
+  function sideTip(side: ArtistRef[]): string {
+    return app.zen && side.length && line.item.type === "result" ? `with ${sideNames(line.item.result.row, side)}` : "";
+  }
 
   /** A click does what Enter does. */
   function click() {
@@ -134,7 +147,10 @@
       {/if}
     </span>
 
-    <div class="min-w-0 flex-1 space-y-0.5 leading-6">
+    <div
+      class="min-w-0 flex-1 space-y-0.5 leading-6"
+      title={bare && line.item.type === "result" ? sideTip(knows.credits(line.item.result.row).side) || undefined : undefined}
+    >
       {#if line.heading && line.item.type === "result"}
         {@const side = knows.credits(line.item.result.row).side}
         {@render steps(line.heading, knownOutside(line, app.pills), side)}
@@ -147,14 +163,14 @@
         {#if c.title}
           <div class="flex items-baseline gap-x-3">
             <span class="min-w-0">
-              {@render workTitle(row.work, menu.title(row), c.composers, row.composer_first)}
+              {@render workTitle(row.work, menu.title(row), c.composers, row.composer_first, second ? "" : sideTip(c.side))}
               {#if c.year !== null}<span class="ml-1 font-mono text-[13px] text-faint tabular-nums">{year(c.year)}</span>{/if}
             </span>
             {#if !second}{@render sidePerformers(c.side)}{/if}
           </div>
         {/if}
-        {#if c.performers.length || (!c.title && (c.side.length || c.year !== null))}
-          <div class="flex flex-wrap items-baseline gap-x-3 {withinKind(line, 'work') ? '' : 'text-sm text-muted'}">
+        {#if c.performers.length || (!c.title && ((c.side.length && !app.zen) || c.year !== null))}
+          <div title={sideTip(c.side) || undefined} class="flex flex-wrap items-baseline gap-x-3 {withinKind(line, 'work') ? '' : 'text-sm text-muted'}">
             {#each c.performers as a (a.id)}
               {@const label = performerLabel(row, a)}
               <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -168,10 +184,17 @@
           </div>
         {/if}
       {/if}
-      {#if via(line) || albums}
+      {#if via(line) || (albums && (!app.zen || bare || !slotAlbums.length))}
         <div class="flex flex-wrap items-baseline gap-x-3 text-sm">
           {#if via(line)}{@render entity(via(line)!, viaAlbums)}{/if}
-          {#if albums}
+          {#if albums && app.zen && !bare}
+            {#if !slotAlbums.length}
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <span class="entity inline-flex" oncontextmenu={(e) => app.openMenu(e, named.map(menu.album))}
+                ><Covers albums={named} size="small" /></span
+              >
+            {/if}
+          {:else if albums}
             {#if inlineAlbums.length}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
               <span
@@ -196,7 +219,9 @@
       {/if}
     </div>
 
-    {#if recording}
+    {#if app.zen && !(bare && !albums)}
+      <!-- No lengths. -->
+    {:else if recording}
       <span class="w-16 shrink-0 text-right font-mono text-[13px] leading-6 text-faint tabular-nums"
         >{duration(recording.length_ms)}</span
       >
@@ -220,17 +245,18 @@
 {#snippet artists(list: ArtistRef[])}{#each list as a, i (a.id)}{#if i > 0},{" "}{/if}{@render entity(a.name, [menu.artist(a)])}{/each}{/snippet}
 
 <!-- A work's title with its composers, or any other name of a header. -->
-{#snippet workTitle(title: string, targets: menu.Target[], composers: ArtistRef[], composerFirst: boolean)}
-  <span
+{#snippet workTitle(title: string, targets: menu.Target[], composers: ArtistRef[], composerFirst: boolean, tip: string)}
+  {@const hidden = app.zen && !composerFirst ? composers : []}
+  <span title={[names(hidden, ", "), tip].filter(Boolean).join("\n") || undefined}
     >{#if composers.length && composerFirst}{@render artists(composers)}:{" "}{/if}<span class="font-semibold"
-      >{@render entity(title, targets)}</span
-    >{#if composers.length && !composerFirst}{" "}<span class="text-muted">– {@render artists(composers)}</span>{/if}</span
+      >{@render entity(title, [...targets, ...hidden.map(menu.artist)])}</span
+    >{#if composers.length && !composerFirst && !app.zen}{" "}<span class="text-muted">– {@render artists(composers)}</span>{/if}</span
   >
 {/snippet}
 
 <!-- Side performers of the line's row, on a line it has anyway. -->
 {#snippet sidePerformers(side: ArtistRef[])}
-  {#if side.length && line.item.type === "result"}
+  {#if side.length && !app.zen && line.item.type === "result"}
     <SidePerformers {app} row={line.item.result.row} {side} />
   {/if}
 {/snippet}
@@ -243,7 +269,7 @@
   {@const steps = shown(h, k)}
   {@const note = headerCount(h)}
   {@const credit = steps.length === 1 && album ? steps[0]!.by : ""}
-  <div class="flex flex-wrap items-center gap-x-2">
+  <div class="flex flex-wrap items-center gap-x-2" title={sideTip(side) || undefined}>
     {#each steps as s, i}
       {#if i > 0}
         {@const key = s.step.keys[0]!}
@@ -254,7 +280,7 @@
       {#if key.type === "artist"}
         <span class="font-semibold">{@render artists(s.artists)}</span>
       {:else}
-        {@render workTitle(s.name, [key.type === "work" ? menu.work(key.id, key.title) : menu.album(key)], s.composers, s.composerFirst)}
+        {@render workTitle(s.name, [key.type === "work" ? menu.work(key.id, key.title) : menu.album(key)], s.composers, s.composerFirst, sideTip(side))}
       {/if}
       {#if s.by && !credit}<span class="text-muted">{@render entity(s.by, album?.artists.map(menu.artist) ?? [])}</span>{/if}
       {#if s.year !== null}<span class="font-mono text-[13px] text-faint tabular-nums">{year(s.year)}</span>{/if}
