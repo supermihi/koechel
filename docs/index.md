@@ -1,4 +1,4 @@
-# Köchel – The music organizer for classical nerds
+# Köchel – The music organizer with classical music superpowers
 
 ## Overview
 
