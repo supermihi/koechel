@@ -553,7 +553,7 @@ mod tests {
             year: Some(1969),
             recordings: 17,
             length_ms: None,
-            owned_via: None,
+            cover: None, owned_via: None,
         };
         group(GroupKey::Album, Entity::Album(a), nodes)
     }
@@ -612,7 +612,7 @@ mod tests {
             year: None,
             recordings: 2,
             length_ms: None,
-            owned_via: None,
+            cover: None, owned_via: None,
         };
         let known = Known::new(&[], &[Entity::Album(duo)]);
         let solo = RecordingRow {
@@ -659,7 +659,7 @@ mod tests {
     fn indirect_results_after_direct_ones_follow_a_divider() {
         let borrowing = |id: &str| {
             let Node::Result(mut r) = rec(id, MAXWELL) else { unreachable!() };
-            r.via = vec![koechel_api::AlbumRef { id: "abbey".into(), title: "Abbey Road".into() }];
+            r.via = vec![koechel_api::AlbumRef { id: "abbey".into(), title: "Abbey Road".into(), cover: None }];
             Node::Result(r)
         };
         let lines = lines(vec![rec("a", MAXWELL), borrowing("b"), borrowing("c")], &[]);
@@ -674,7 +674,7 @@ mod tests {
         use koechel_api::AlbumRef;
         let on = |albums: &[&str], via: &[&str]| {
             let Node::Result(mut r) = rec("a", MAXWELL) else { unreachable!() };
-            let r#ref = |id: &&str| AlbumRef { id: id.to_lowercase(), title: id.to_string() };
+            let r#ref = |id: &&str| AlbumRef { id: id.to_lowercase(), title: id.to_string(), cover: None };
             r.row.owned_on = albums.iter().map(r#ref).collect();
             r.via = via.iter().map(r#ref).collect();
             Node::Result(r)

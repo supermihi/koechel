@@ -16,6 +16,10 @@
     "primary_type": "Album",
     "secondary_types": [],
     "first_release_date": "1959-08-17",
+    "cover": {
+      "release": "e7ba3cb7-a074-45ee-870f-3baeb6d3e8bf",
+      "id": 12708426541
+    },
     "artist_credit": [
       {
         "artist": "561d854a-6a28-4aa7-8c99-323e6ce46c2a",

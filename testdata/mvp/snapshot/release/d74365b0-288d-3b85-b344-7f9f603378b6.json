@@ -4,6 +4,7 @@
   "comment": "stereo",
   "status": "Official",
   "barcode": "077774644129",
+  "front_cover": 4532106980,
   "artist_credit": [
     {
       "artist": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
@@ -17,6 +18,10 @@
     "primary_type": "Album",
     "secondary_types": [],
     "first_release_date": "1966-08-05",
+    "cover": {
+      "release": "b2807172-c20a-4aed-a4f2-02c57ce03b6d",
+      "id": 39706846519
+    },
     "artist_credit": [
       {
         "artist": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",

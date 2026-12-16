@@ -395,6 +395,9 @@ pub struct ResultNode {
 pub struct AlbumRef {
     pub id: String,
     pub title: String,
+    /// The id of its front cover, if it has one.
+    #[cfg_attr(feature = "openapi", schema(required = true))]
+    pub cover: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -412,7 +415,7 @@ pub struct RecordingRow {
     pub year: Option<i32>,
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub length_ms: Option<i64>,
-    /// The albums the recording is owned on, by title.
+    /// The albums the recording is owned on, earliest first.
     pub owned_on: Vec<AlbumRef>,
     /// How many tracks its track list shows: 0 if it is a single track
     /// that is all of its work (a song), which the row already names.
@@ -435,6 +438,9 @@ pub struct AlbumRow {
     /// The total length of its recordings, as far as they have one.
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub length_ms: Option<i64>,
+    /// The id of its front cover, if it has one.
+    #[cfg_attr(feature = "openapi", schema(required = true))]
+    pub cover: Option<i64>,
     /// Set when the album is owned only as part of a box set.
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub owned_via: Option<String>,

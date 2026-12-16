@@ -3,6 +3,7 @@ import type { components } from "./api.d.ts";
 
 type S = components["schemas"];
 export type AlbumDetail = S["AlbumDetail"];
+export type AlbumRef = S["AlbumRef"];
 export type AlbumRow = S["AlbumRow"];
 export type ArtistRef = S["ArtistRef"];
 export type Counts = S["Counts"];

@@ -3,6 +3,7 @@
   "name": "Piano Concerto no. 2 / 6 Préludes",
   "status": "Official",
   "barcode": "028947785842",
+  "front_cover": 8933314931,
   "artist_credit": [
     {
       "artist": "44b16e44-da77-4580-b851-0d765904573e",
@@ -31,6 +32,10 @@
     "primary_type": "Album",
     "secondary_types": [],
     "first_release_date": "1959",
+    "cover": {
+      "release": "268711e5-2102-4947-91b4-3cdc7cf9274d",
+      "id": 20290761447
+    },
     "artist_credit": [
       {
         "artist": "44b16e44-da77-4580-b851-0d765904573e",

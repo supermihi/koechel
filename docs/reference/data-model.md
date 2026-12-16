@@ -17,7 +17,7 @@ These terms mean the same in code, schema, API, clients and docs. MB's own conce
 | recording | derived: the tracks that together perform one work, or one song; the unit of search results |
 | file | the physical source of a track |
 
-Two owned editions of one album are one album. Its name, artist credit and year are the release group's, and its *album artists* are the artists of that credit, except Various Artists and [unknown]; its tracklist is that of the earliest owned release. A box set is an album like any other.
+Two owned editions of one album are one album. Its name, artist credit and year are the release group's, and its *album artists* are the artists of that credit, except Various Artists and [unknown]; its tracklist is that of the earliest owned release. Its cover is the front cover of the earliest owned release that has one, else the one MB shows for the release group (D55). A box set is an album like any other.
 
 ## Works
 

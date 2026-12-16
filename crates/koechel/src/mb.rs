@@ -119,6 +119,17 @@ pub struct ReleaseGroup {
     pub first_release_date: Option<String>,
     #[serde(default)]
     pub artist_credit: Vec<CreditName>,
+    /// The front cover MB shows for the release group, of any of its releases.
+    #[serde(default)]
+    pub cover: Option<Cover>,
+}
+
+/// A front image in the Cover Art Archive.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Cover {
+    /// MBID of the release it is of.
+    pub release: String,
+    pub id: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -157,6 +168,16 @@ pub struct Release {
     pub events: Vec<Event>,
     #[serde(default)]
     pub media: Vec<Medium>,
+    /// Id of its front image in the Cover Art Archive.
+    #[serde(default)]
+    pub front_cover: Option<i64>,
+}
+
+impl Release {
+    /// The date of its earliest release event.
+    pub fn date(&self) -> Option<&str> {
+        self.events.iter().filter_map(|e| e.date.as_deref()).min()
+    }
 }
 
 /// The year of an MB partial date ("1982-12" → 1982).

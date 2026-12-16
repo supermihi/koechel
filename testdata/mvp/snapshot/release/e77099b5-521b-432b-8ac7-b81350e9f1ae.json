@@ -4,6 +4,7 @@
   "comment": "Original LP release",
   "status": "Official",
   "barcode": "",
+  "front_cover": 2783759590,
   "artist_credit": [
     {
       "artist": "0e43fe9d-c472-4b62-be9e-55f971a023e1",
@@ -37,6 +38,10 @@
     "primary_type": "Album",
     "secondary_types": [],
     "first_release_date": "1967",
+    "cover": {
+      "release": "d24a1052-a569-41ec-90db-aae9702f42de",
+      "id": 2784102791
+    },
     "artist_credit": [
       {
         "artist": "0e43fe9d-c472-4b62-be9e-55f971a023e1",

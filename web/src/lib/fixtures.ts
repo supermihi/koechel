@@ -15,7 +15,7 @@ export function rec(id: string, credits: ([ArtistRef, Role] | [ArtistRef, Role, 
     credits: credits.map(([artist, role, instruments = []]) => ({ artist, role, instruments })),
     year: 1988,
     length_ms: 1150399,
-    owned_on: [{ id: "kaiser", title: "Klavier Kaiser" }],
+    owned_on: [{ id: "kaiser", title: "Klavier Kaiser", cover: null }],
     tracks: 3,
     ...extra,
   };
@@ -30,11 +30,11 @@ export const concerto = rec("p1", [
 ]);
 
 export function album(id: string, recordings: number): AlbumRow {
-  return { id, title: `Album ${id}`, artist: "Various", artists: [], year: 2000, recordings, length_ms: null, owned_via: null };
+  return { id, title: `Album ${id}`, artist: "Various", artists: [], year: 2000, recordings, length_ms: null, cover: null, owned_via: null };
 }
 
 export function result(p: RecordingRow, via: string[] = []): Node {
-  return { type: "result", row: p, via: via.map((id) => ({ id, title: `Album ${id}` })) };
+  return { type: "result", row: p, via: via.map((id) => ({ id, title: `Album ${id}`, cover: null })) };
 }
 
 /** A group of one key, or of several artists, as the server merges them. */

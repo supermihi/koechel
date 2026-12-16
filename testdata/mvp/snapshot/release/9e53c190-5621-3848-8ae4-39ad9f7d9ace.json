@@ -4,6 +4,7 @@
   "comment": "Apple logo on back cover",
   "status": "Official",
   "barcode": "077774644624",
+  "front_cover": 4532214806,
   "artist_credit": [
     {
       "artist": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
@@ -17,6 +18,10 @@
     "primary_type": "Album",
     "secondary_types": [],
     "first_release_date": "1969-09-26",
+    "cover": {
+      "release": "31765b9f-e969-4257-855f-c7ea1f657b2a",
+      "id": 39706767821
+    },
     "artist_credit": [
       {
         "artist": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",

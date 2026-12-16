@@ -6,7 +6,7 @@
 // line is the result's, headed by the groups.
 import { composers, count, entityPill, names, performers, pillKey, sidePerformers } from "./display.ts";
 import { isArtistKey } from "./types.ts";
-import type { AlbumRow, ArtistRef, Counts, Entity, Group, GroupKey, Node, RecordingRow, Pill, ResultNode, Results } from "./types.ts";
+import type { AlbumRef, AlbumRow, ArtistRef, Counts, Entity, Group, GroupKey, Node, RecordingRow, Pill, ResultNode, Results } from "./types.ts";
 
 export type Item =
   /** The results that follow at this level do not have this key; null:
@@ -277,6 +277,15 @@ export function shown(h: Header, k: Known): Shown[] {
 export function via(l: Line): string | null {
   if (l.item.type !== "result" || l.item.result.via.length === 0) return null;
   return `via album ${l.item.result.via.map((a) => a.title).join(", ")}`;
+}
+
+/** The albums a recording's line names, which are those whose covers it
+ * shows (D55): the ones it is on that no enclosing header is, earliest
+ * first. */
+export function namedAlbums(l: Line, pills: Pill[]): AlbumRef[] {
+  if (l.item.type !== "result") return [];
+  const k = known(l, pills);
+  return l.item.result.row.owned_on.filter((a) => !k.album(a.id));
 }
 
 /** What a recording's line says about the albums it is on, beyond those

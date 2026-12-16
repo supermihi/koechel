@@ -29,6 +29,7 @@
     lineAlbums,
     lineRecording,
     lineTracklist,
+    namedAlbums,
     known,
     knownOutside,
     shown,
@@ -40,6 +41,7 @@
   } from "../lib/outline.ts";
   import { AppState } from "../lib/state.svelte.ts";
   import CountOf from "./CountOf.svelte";
+  import Covers from "./Covers.svelte";
   import Details from "./Details.svelte";
   import Icon from "./Icon.svelte";
   import KindTag from "./KindTag.svelte";
@@ -59,6 +61,17 @@
   const albums = $derived(lineAlbums(line, app.pills, selected));
   const allAlbums = $derived(lineAlbums(line, app.pills, true));
   const details = $derived(app.detailsOf(line));
+  const firstStep = $derived(header ? shown(header, line.heading ? knownOutside(line, app.pills) : knows)[0] : null);
+  const firstKey = $derived(firstStep?.step.keys[0]);
+  const named = $derived(namedAlbums(line, app.pills));
+  const inAlbum = $derived(withinKind(line, "album"));
+  /** The albums whose covers take the place of the kind's icon: a header's
+   * that starts with its album, or those a row outside of any album names. */
+  const slotAlbums = $derived(
+    firstKey ? (firstKey.type === "album" ? [firstKey] : []) : inAlbum ? [] : named,
+  );
+  /** Those named below a header's album or within one: beside the text. */
+  const inlineAlbums = $derived(header && !line.heading ? [] : inAlbum ? named : []);
   const open = $derived(hasMembers && app.isOpen(line.path));
   const indent = $derived(`${line.depth * 1.5}rem`);
 
@@ -103,14 +116,19 @@
         >
       {/if}
     </span>
-    <span class="flex h-6 shrink-0 items-center">
-      <KindTag
-        kind={header
-          ? shown(header, line.heading ? knownOutside(line, app.pills) : knows)[0]!.step.keys[0]!.type
-          : line.item.type === "result"
-            ? "recording"
-            : "album"}
-      />
+    <!-- Outside of albums, the icon column is as wide as a stack of covers,
+         so that the text of all lines starts at the same place. -->
+    <span
+      class="flex min-h-6 shrink-0 justify-center {slotAlbums.length ? 'items-start' : 'h-6 items-center'} {inAlbum &&
+      !(line.heading && firstKey?.type === 'album')
+        ? ''
+        : 'w-12'}"
+    >
+      {#if slotAlbums.length}
+        <Covers albums={slotAlbums} size="large" />
+      {:else}
+        <KindTag kind={firstKey?.type ?? "recording"} />
+      {/if}
     </span>
 
     <div class="min-w-0 flex-1 space-y-0.5 leading-6">
@@ -150,9 +168,17 @@
         <div class="flex flex-wrap items-baseline gap-x-3 text-sm">
           {#if via(line)}<span>{via(line)}</span>{/if}
           {#if albums}
-            <span class="inline-flex items-baseline gap-1 text-faint" title={allAlbums}
-              ><span class="text-album"><Icon name="album" class="size-[0.85em]" /></span>{albums}</span
-            >
+            {#if inlineAlbums.length}
+              <span class="inline-flex items-center gap-1.5 text-faint"
+                ><Covers albums={inlineAlbums} size="small" /><span title={allAlbums}>{albums}</span></span
+              >
+            {:else if slotAlbums.length}
+              <span class="text-faint" title={allAlbums}>{albums}</span>
+            {:else}
+              <span class="inline-flex items-baseline gap-1 text-faint" title={allAlbums}
+                ><span class="text-album"><Icon name="album" class="size-[0.85em]" /></span>{albums}</span
+              >
+            {/if}
           {/if}
         </div>
       {/if}
@@ -198,7 +224,11 @@
   {@const credit = steps.length === 1 && album ? steps[0]!.by : ""}
   <div class="flex flex-wrap items-center gap-x-2">
     {#each steps as s, i}
-      {#if i > 0}<span class="text-faint">›</span><KindTag kind={s.step.keys[0]!.type} />{/if}
+      {#if i > 0}
+        {@const key = s.step.keys[0]!}
+        <span class="text-faint">›</span>
+        {#if key.type === "album"}<Covers albums={[key]} size="small" />{:else}<KindTag kind={key.type} />{/if}
+      {/if}
       {@render workTitle(s.name, s.composers, s.composerFirst)}
       {#if s.by && !credit}<span class="text-muted">{s.by}</span>{/if}
       {#if s.year !== null}<span class="font-mono text-[13px] text-faint tabular-nums">{year(s.year)}</span>{/if}

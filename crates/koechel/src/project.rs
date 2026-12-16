@@ -657,8 +657,7 @@ impl<'a> Projection<'a> {
                 let rg = &rel.release_group;
                 let year = rg.first_release_date.as_deref().and_then(mb::year);
                 ins_a.execute((&rg.mbid, &rg.name, year, mb::credit_string(&rg.artist_credit)))?;
-                let date = rel.events.iter().filter_map(|e| e.date.clone()).min();
-                ins_r.execute((&rel.mbid, &rg.mbid, &rel.name, date))?;
+                ins_r.execute((&rel.mbid, &rg.mbid, &rel.name, rel.date()))?;
                 // An album's own names (D15): its title and
                 // its owned products' titles.
                 names.insert(("album", rg.mbid.clone(), rg.name.clone()));
@@ -676,6 +675,15 @@ impl<'a> Projection<'a> {
                 }
                 for c in rel.artist_credit.iter().chain(&rg.artist_credit) {
                     names.insert(("artist", c.artist.clone(), c.name.clone()));
+                }
+            }
+        }
+
+        {
+            let mut set_cover = tx.prepare("UPDATE album SET cover = ?2 WHERE id = ?1")?;
+            for (album, releases) in &album_releases {
+                if let Some(cover) = crate::covers::choose(releases) {
+                    set_cover.execute((album, cover.id))?;
                 }
             }
         }

@@ -3,6 +3,7 @@
   "name": "Rachmaninoff 3 • Tchaikovsky 1",
   "status": "Official",
   "barcode": "028944667325",
+  "front_cover": 19180131359,
   "artist_credit": [
     {
       "artist": "44b16e44-da77-4580-b851-0d765904573e",
@@ -39,6 +40,10 @@
       "Live"
     ],
     "first_release_date": "1995-05-30",
+    "cover": {
+      "release": "abff3193-46a4-422c-a0c7-2ebd214f1953",
+      "id": 2771528855
+    },
     "artist_credit": [
       {
         "artist": "44b16e44-da77-4580-b851-0d765904573e",

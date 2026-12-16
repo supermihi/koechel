@@ -1232,6 +1232,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "tower-http",
+ "ureq",
  "utoipa",
  "utoipa-axum",
 ]

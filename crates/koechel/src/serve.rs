@@ -16,6 +16,7 @@ use anyhow::{Context, Result};
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{Json, Path as UrlPath, Query as UrlQuery, State};
 use axum::http::StatusCode;
+use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
@@ -32,6 +33,7 @@ use utoipa_axum::routes;
 
 use crate::candidates::MatchRunner;
 use crate::collection::{self, Collection, Scanner};
+use crate::covers;
 use crate::mbdata;
 use crate::query::Engine;
 
@@ -44,12 +46,15 @@ pub struct Databases {
     pub collection: Option<PathBuf>,
     /// MusicBrainz, for matching.
     pub mb: Option<mbdata::Source>,
+    /// Directory of the downloaded cover images.
+    pub covers: Option<PathBuf>,
 }
 
 #[derive(Clone)]
 struct App {
     db: Option<Arc<PathBuf>>,
     collection: Option<Arc<PathBuf>>,
+    covers: Option<Arc<PathBuf>>,
     scanner: Option<Scanner>,
     matcher: Option<MatchRunner>,
 }
@@ -59,6 +64,7 @@ impl App {
         Self {
             db: dbs.db.clone().map(Arc::new),
             collection: dbs.collection.clone().map(Arc::new),
+            covers: dbs.covers.clone().map(Arc::new),
             scanner: dbs.collection.as_deref().map(Scanner::new),
             matcher: dbs.collection.as_deref().zip(dbs.mb.as_ref()).map(|(c, mb)| MatchRunner::new(c, mb)),
         }
@@ -295,6 +301,50 @@ async fn artist(State(app): State<App>, UrlPath(id): UrlPath<String>) -> ApiResu
 async fn work(State(app): State<App>, UrlPath(id): UrlPath<String>) -> ApiResult<WorkDetail> {
     let key = id.clone();
     found("work", &id, with_engine(app, move |e| e.work(&key)).await?)
+}
+
+#[derive(serde::Deserialize)]
+struct CoverParams {
+    size: Option<u32>,
+}
+
+/// A front cover image.
+///
+/// The image of an id never changes.
+#[utoipa::path(
+    get,
+    path = "/api/covers/{id}",
+    params(
+        ("id" = i64, Path, description = "Cover id, as in an album's `cover`"),
+        ("size" = Option<u32>, Query, description = "Width of the thumbnail in pixels: 250 (the default) or 500"),
+    ),
+    responses(
+        (status = 200, description = "The image", body = Vec<u8>, content_type = "image/jpeg"),
+        (status = 400, description = "Unknown size", body = ErrorBody),
+        (status = 404, description = "The server does not have this image", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn cover(
+    State(app): State<App>,
+    UrlPath(id): UrlPath<i64>,
+    UrlQuery(params): UrlQuery<CoverParams>,
+) -> std::result::Result<Response, ApiError> {
+    let size = params.size.unwrap_or(covers::SIZES[0]);
+    if !covers::SIZES.contains(&size) {
+        return Err(ApiError(StatusCode::BAD_REQUEST, "unknown size".into()));
+    }
+    let missing = || ApiError(StatusCode::NOT_FOUND, format!("no image of cover {id}"));
+    let path = covers::file(app.covers.as_deref().ok_or_else(missing)?, id, size);
+    let image = blocking(move || match std::fs::read(&path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e).with_context(|| format!("reading {}", path.display())),
+    })
+    .await?
+    .ok_or_else(missing)?;
+    let headers = [(CONTENT_TYPE, "image/jpeg"), (CACHE_CONTROL, "max-age=31536000, immutable")];
+    Ok((headers, image).into_response())
 }
 
 /// The inventory settings.
@@ -565,6 +615,7 @@ fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
         .routes(routes!(album))
         .routes(routes!(artist))
         .routes(routes!(work))
+        .routes(routes!(cover))
         .routes(routes!(inventory_settings, set_inventory_settings))
         .routes(routes!(start_scan, scan_status))
         .routes(routes!(coverage))

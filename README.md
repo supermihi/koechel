@@ -32,6 +32,12 @@ cargo testdata rebuild     # → target/instances/mvp/kv.sqlite
 
 Run it again after schema changes. A stale database fails with SQL errors such as `no such column`.
 
+Album covers are not committed. To see them, download them once from the Cover Art Archive:
+
+```sh
+cargo testdata covers      # → $KOECHEL_COVERS (with mise: target/covers), else ~/.cache/koechel/covers
+```
+
 ### 2. Point `kv` at it
 
 `kv` reads the database from `--db <path>` or the `KOECHEL_DB` environment variable. `mise.toml` sets `KOECHEL_DB` to the `mvp` database, so with mise there's nothing more to do. Without it:

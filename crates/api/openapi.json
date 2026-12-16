@@ -234,6 +234,83 @@
         }
       }
     },
+    "/api/covers/{id}": {
+      "get": {
+        "summary": "A front cover image.",
+        "description": "The image of an id never changes.",
+        "operationId": "cover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Cover id, as in an album's `cover`",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Width of the thumbnail in pixels: 250 (the default) or 500",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown size",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The server does not have this image",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/inventory/coverage": {
       "get": {
         "summary": "How much of the inventory is identified.",
@@ -959,9 +1036,18 @@
         "description": "An album by id, with its title.",
         "required": [
           "id",
-          "title"
+          "title",
+          "cover"
         ],
         "properties": {
+          "cover": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The id of its front cover, if it has one."
+          },
           "id": {
             "type": "string"
           },
@@ -980,6 +1066,7 @@
           "year",
           "recordings",
           "length_ms",
+          "cover",
           "owned_via"
         ],
         "properties": {
@@ -993,6 +1080,14 @@
               "$ref": "#/components/schemas/ArtistRef"
             },
             "description": "The artists in the artist credit, in its order."
+          },
+          "cover": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The id of its front cover, if it has one."
           },
           "id": {
             "type": "string"
@@ -1935,7 +2030,7 @@
             "items": {
               "$ref": "#/components/schemas/AlbumRef"
             },
-            "description": "The albums the recording is owned on, by title."
+            "description": "The albums the recording is owned on, earliest first."
           },
           "tracks": {
             "type": "integer",

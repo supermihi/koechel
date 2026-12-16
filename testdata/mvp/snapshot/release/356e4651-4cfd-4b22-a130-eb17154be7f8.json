@@ -3,6 +3,7 @@
   "name": "No One’s Gonna Change Our World",
   "status": "Official",
   "barcode": "",
+  "front_cover": 15935071520,
   "artist_credit": [
     {
       "artist": "89ad4ac3-39f7-470e-963a-56509c546377",
@@ -18,6 +19,10 @@
       "Compilation"
     ],
     "first_release_date": "1969-12-12",
+    "cover": {
+      "release": "356e4651-4cfd-4b22-a130-eb17154be7f8",
+      "id": 15935071520
+    },
     "artist_credit": [
       {
         "artist": "89ad4ac3-39f7-470e-963a-56509c546377",

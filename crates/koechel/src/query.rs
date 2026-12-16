@@ -230,7 +230,7 @@ impl Engine {
         let borrowed: Vec<String> = (0..words.len())
             .map(|i| {
                 format!(
-                    "SELECT m.id, al.id, al.title
+                    "SELECT m.id, al.id, al.title, al.cover
                        FROM m JOIN path a ON a.result_kind = m.kind AND a.result_id = m.id AND a.term_kind = 'album'
                        JOIN w{i} h ON h.kind = 'album' AND h.id = a.term_id
                        JOIN album al ON al.id = a.term_id
@@ -243,7 +243,7 @@ impl Engine {
         let sql = format!("WITH {ctes} {} ORDER BY 3, 2", borrowed.join(" UNION "));
         let mut stmt = self.conn.prepare(&sql)?;
         for row in stmt.query_map(params_from_iter(&params), |r| {
-            Ok((r.get::<_, String>(0)?, AlbumRef { id: r.get(1)?, title: r.get(2)? }))
+            Ok((r.get::<_, String>(0)?, AlbumRef { id: r.get(1)?, title: r.get(2)?, cover: r.get(3)? }))
         })? {
             let (recording, album) = row?;
             out.entry(recording).or_default().push(album);
@@ -294,15 +294,15 @@ impl Engine {
             }
         }
         let mut stmt = self.conn.prepare_cached(
-            "SELECT DISTINCT al.id, al.title FROM recording_track pr
+            "SELECT DISTINCT al.id, al.title, al.cover FROM recording_track pr
                JOIN mb_track t ON t.track = pr.track
                JOIN release rl ON rl.id = t.release
                JOIN album al ON al.id = rl.album
               WHERE pr.recording = ?1
-              ORDER BY al.title, al.id",
+              ORDER BY al.year IS NULL, al.year, al.title, al.id",
         )?;
         let owned_on = stmt
-            .query_map([id], |r| Ok(AlbumRef { id: r.get(0)?, title: r.get(1)? }))?
+            .query_map([id], |r| Ok(AlbumRef { id: r.get(0)?, title: r.get(1)?, cover: r.get(2)? }))?
             .collect::<rusqlite::Result<_>>()?;
         Ok(RecordingRow {
             id: id.to_string(),
@@ -325,7 +325,7 @@ impl Engine {
             .query_map([id], |r| Ok(ArtistRef { id: r.get(0)?, name: r.get(1)? }))?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(self.conn.query_row(
-            "SELECT title, artist_credit, year,
+            "SELECT title, artist_credit, year, cover,
                     (SELECT count(*) FROM path WHERE term_kind = 'album' AND term_id = ?1 AND result_kind = 'recording'),
                     (SELECT sum(r.length_ms) FROM path p JOIN recording r ON r.id = p.result_id
                       WHERE p.term_kind = 'album' AND p.term_id = ?1 AND p.result_kind = 'recording')
@@ -338,8 +338,9 @@ impl Engine {
                     artist: r.get(1)?,
                     artists: artists.clone(),
                     year: r.get(2)?,
-                    recordings: r.get(3)?,
-                    length_ms: r.get(4)?,
+                    cover: r.get(3)?,
+                    recordings: r.get(4)?,
+                    length_ms: r.get(5)?,
                     owned_via: None,
                 })
             },

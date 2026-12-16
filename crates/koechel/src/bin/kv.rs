@@ -37,6 +37,10 @@ enum Command {
         /// Directory of a built web frontend to serve as well.
         #[arg(long)]
         web: Option<PathBuf>,
+        /// Directory of the cover images; default: `koechel/covers` in the
+        /// user's cache directory.
+        #[arg(long, env = "KOECHEL_COVERS")]
+        covers: Option<PathBuf>,
     },
     /// Print the OpenAPI spec of the HTTP API (as committed in
     /// crates/api/openapi.json).
@@ -58,8 +62,9 @@ fn main() -> Result<()> {
             };
             cli::run(command, global.json, || serve::connect(global.server, &dbs))
         }
-        Command::Serve { addr, web } => {
-            let dbs = Databases { db: global.db, collection, mb };
+        Command::Serve { addr, web, covers } => {
+            let covers = covers.or_else(koechel::covers::default_dir);
+            let dbs = Databases { db: global.db, collection, mb, covers };
             serve::serve(&dbs, addr, web.as_deref())
         }
         Command::Openapi => {

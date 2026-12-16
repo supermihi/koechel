@@ -3,7 +3,8 @@
 //!
 //! Scope of the walk (deliberately broad and raw; filtering is the
 //! projection's job):
-//! - the owned releases, optionally trimmed to some media (test data only)
+//! - the owned releases, optionally trimmed to some media (test data only),
+//!   with the ids of their front cover and their release group's (D55)
 //! - MB recordings of their MB tracks
 //! - works linked to those MB recordings, plus all their `parts` ancestors
 //! - every artist referenced from any of the above (credits and
@@ -260,6 +261,35 @@ fn aliases(table: &str, fk: &str, id: &str) -> String {
     )
 }
 
+/// Id of the front image of the release `id` in the Cover Art Archive.
+fn front_cover(id: &str) -> String {
+    format!(
+        "(SELECT ca.id FROM cover_art_archive.cover_art ca
+            JOIN cover_art_archive.cover_art_type cat ON cat.id = ca.id
+            JOIN cover_art_archive.art_type art ON art.id = cat.type_id
+           WHERE ca.release = {id} AND art.name = 'Front'
+           ORDER BY ca.ordering, ca.id LIMIT 1)"
+    )
+}
+
+/// The release group's cover, with the release it is of: that of the release
+/// MB's editors chose, else of the earliest one that has a front image.
+fn release_group_cover() -> String {
+    format!(
+        "(SELECT json_build_object('release', cr.gid, 'id', {front})
+            FROM musicbrainz.release cr
+            LEFT JOIN cover_art_archive.release_group_cover_art chosen
+                   ON chosen.release_group = rg.id AND chosen.release = cr.id
+           WHERE cr.release_group = rg.id AND {front} IS NOT NULL
+           ORDER BY chosen.release IS NULL,
+                    (SELECT min(row(coalesce(ce.date_year, 9999), coalesce(ce.date_month, 99), coalesce(ce.date_day, 99)))
+                       FROM musicbrainz.release_event ce WHERE ce.release = cr.id) NULLS LAST,
+                    cr.gid
+           LIMIT 1)",
+        front = front_cover("cr.id")
+    )
+}
+
 fn release_sql() -> String {
     format!(
         "SELECT r.gid::text, json_strip_nulls(json_build_object(
@@ -268,6 +298,7 @@ fn release_sql() -> String {
             'comment', nullif(r.comment, ''),
             'status', rs.name,
             'barcode', r.barcode,
+            'front_cover', {front},
             'artist_credit', {ac},
             'release_group', json_build_object(
                 'mbid', rg.gid,
@@ -279,6 +310,7 @@ fn release_sql() -> String {
                                       JOIN musicbrainz.release_group_secondary_type st ON st.id = sj.secondary_type
                                      WHERE sj.release_group = rg.id),
                 'first_release_date', {rg_date},
+                'cover', {rg_cover},
                 'artist_credit', {rg_ac}),
             'events', (SELECT coalesce(json_agg(json_strip_nulls(json_build_object('date', {ev_date}, 'country', ev_a.name))
                                 ORDER BY re.date_year, re.date_month, re.date_day, ev_a.name), '[]')
@@ -319,6 +351,8 @@ fn release_sql() -> String {
            LEFT JOIN musicbrainz.release_status rs ON rs.id = r.status
           WHERE r.gid = $1::text::uuid",
         ac = artist_credit("r.artist_credit"),
+        front = front_cover("r.id"),
+        rg_cover = release_group_cover(),
         rg_ac = artist_credit("rg.artist_credit"),
         t_ac = artist_credit("t.artist_credit"),
         rg_date = date("rgm.first_release_date"),

@@ -61,7 +61,9 @@ CREATE TABLE album (
     id            TEXT PRIMARY KEY,
     title         TEXT NOT NULL,
     year          INTEGER,
-    artist_credit TEXT NOT NULL
+    artist_credit TEXT NOT NULL,
+    -- Id of its front cover in the Cover Art Archive (D55).
+    cover         INTEGER
 );
 
 -- The artists of an album's artist credit, in its order, except Various

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use testdata::Instance;
 
@@ -16,10 +16,19 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Re-fetch the instance's snapshot from the MusicBrainz mirror.
+    /// Re-fetch the instance's snapshot from the MusicBrainz mirror, and
+    /// download the cover images that are missing.
     Fetch {
         #[arg(long, env = "MUSICBRAINZ_DATABASE_URL")]
         database_url: String,
+        #[command(flatten)]
+        covers: Covers,
+    },
+    /// Download the cover images of the instance's albums that are missing
+    /// (from the Cover Art Archive; needs no mirror).
+    Covers {
+        #[command(flatten)]
+        covers: Covers,
     },
     /// Re-record the MusicBrainz extract of the matching tests
     /// (testdata/matching/extract.json), for the releases it has or those given.
@@ -37,11 +46,30 @@ enum Command {
     },
 }
 
+#[derive(clap::Args)]
+struct Covers {
+    /// Directory for the images; default: `koechel/covers` in the user's
+    /// cache directory.
+    #[arg(long = "covers", env = "KOECHEL_COVERS")]
+    dir: Option<PathBuf>,
+}
+
+fn download(instance: &Instance, covers: Covers) -> Result<()> {
+    let dir = covers.dir.or_else(koechel::covers::default_dir).context("no cache directory: pass --covers")?;
+    let d = koechel::covers::download(&instance.snapshot(), &dir)?;
+    for e in &d.failed {
+        eprintln!("{e}");
+    }
+    eprintln!("covers in {}: {} downloaded, {} already there, {} failed", dir.display(), d.new, d.present, d.failed.len());
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
     let instance = Instance::new(&cli.instance);
     match cli.command {
-        Command::Fetch { database_url } => {
+        Command::Covers { covers } => download(&instance, covers)?,
+        Command::Fetch { database_url, covers } => {
             let m = instance.fetch(&database_url)?;
             eprintln!(
                 "fetched {} owned releases into {} ({:?}, MB replication sequence {:?})",
@@ -50,6 +78,7 @@ fn main() -> Result<()> {
                 m.counts,
                 m.mb_replication_sequence
             );
+            download(&instance, covers)?;
         }
         Command::Extract { database_url, releases } => {
             let path = testdata::workspace_root().join("testdata/matching/extract.json");

@@ -5,6 +5,7 @@
 <script lang="ts">
   import { entityBy, entityName } from "../lib/display.ts";
   import type { AppState } from "../lib/state.svelte.ts";
+  import Covers from "./Covers.svelte";
   import KindTag from "./KindTag.svelte";
 
   let { app, input = $bindable(), toResults }: { app: AppState; input?: HTMLInputElement; toResults: () => void } =
@@ -89,7 +90,13 @@
             app.pick(i);
           }}
         >
-          <KindTag kind={s.entity.type} />
+          <span class="flex w-8 shrink-0 justify-center">
+            {#if s.entity.type === "album"}
+              <Covers albums={[s.entity]} size="medium" hover={false} />
+            {:else}
+              <KindTag kind={s.entity.type} />
+            {/if}
+          </span>
           <span class="truncate">{entityName(s.entity)}</span>
           {#if by}<span class="truncate text-sm text-muted">{by}</span>{/if}
         </li>

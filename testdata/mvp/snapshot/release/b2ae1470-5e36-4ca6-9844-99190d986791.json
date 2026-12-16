@@ -16,6 +16,10 @@
     "primary_type": "Album",
     "secondary_types": [],
     "first_release_date": "1980-05-01",
+    "cover": {
+      "release": "229cd073-5ffc-4dae-9e00-3fd573414379",
+      "id": 4233681873
+    },
     "artist_credit": [
       {
         "artist": "9727e632-c228-47f8-a7ae-398df94f00c7",

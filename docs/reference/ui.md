@@ -29,6 +29,8 @@ A line does not repeat what the pills and its enclosing headers say (D46):
 
 How many names fit is up to the client (screen size, configuration).
 
+**Cover** — The front cover of an album, shown by the web app wherever it names one (D55): on an album's header, on a row for the albums it says the recording is on, and on an album suggestion. So a row within an album has none, unless it is also on others. Several covers are a stack of up to three, earliest album in front; hovering shows all of them, large and with their titles. A missing image is a placeholder.
+
 **Track list** — The only details: a recording's tracks, shown in place by an action of their own and set off from the tree, so that they do not read as its children. Only a recording whose tracks say more than its row has one, and its row is marked so, where a group has its chevron but with a mark unlike it: several tracks, or one that is a part of the work (D53).
 
 ## Look of the web app

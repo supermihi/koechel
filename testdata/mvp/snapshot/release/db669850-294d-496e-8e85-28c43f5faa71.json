@@ -3,6 +3,7 @@
   "name": "Russian Legends: Legendary Russian Soloists of the 20th Century",
   "status": "Official",
   "barcode": "5029365871327",
+  "front_cover": 26130376497,
   "artist_credit": [
     {
       "artist": "89ad4ac3-39f7-470e-963a-56509c546377",
@@ -18,6 +19,10 @@
       "Live"
     ],
     "first_release_date": "2008",
+    "cover": {
+      "release": "db669850-294d-496e-8e85-28c43f5faa71",
+      "id": 26130376497
+    },
     "artist_credit": [
       {
         "artist": "89ad4ac3-39f7-470e-963a-56509c546377",

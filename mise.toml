@@ -14,4 +14,6 @@ _.path = ["{{config_root}}/tools/musicbrainz/target/release"]
 KOECHEL_DB = "{{config_root}}/target/instances/mvp/kv.sqlite"
 # Collection database: not the personal one, which holds irreplaceable data.
 KOECHEL_COLLECTION = "{{config_root}}/target/collection.sqlite"
+# Downloaded cover images.
+KOECHEL_COVERS = "{{config_root}}/target/covers"
 DENO_DIR = "{{config_root}}/target/deno"
