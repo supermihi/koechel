@@ -54,6 +54,9 @@
   const knows = $derived(known(line, app.pills));
   /** The header shown: a group's, or a row's heading. */
   const header = $derived(line.item.type === "group" ? line.item.header : line.heading);
+  /** A group's marker and cover or icon are centred on all of its header,
+   * a row's are on its first line. */
+  const group = $derived(line.item.type === "group");
   const hasMembers = $derived(AppState.hasMembers(line));
   const recording = $derived(lineRecording(line));
   /** A group's album, whose length is in the column of lengths. */
@@ -123,7 +126,7 @@
     style:padding-left={indent}
     onclick={click}
   >
-    <span class="flex size-6 shrink-0 items-center text-faint {hasMembers ? 'justify-center' : 'justify-end pr-0.5'}">
+    <span class="flex size-6 shrink-0 items-center text-faint {hasMembers ? 'justify-center' : 'justify-end pr-0.5'} {group ? 'self-center' : ''}">
       {#if hasMembers}
         <Icon name="chevron" class="size-4 transition-transform duration-150 {open ? 'rotate-90' : ''}" />
       {:else if tracklist && recording}
@@ -135,7 +138,7 @@
     <!-- Outside of albums, the icon column is as wide as a stack of covers,
          so that the text of all lines starts at the same place. -->
     <span
-      class="flex min-h-6 shrink-0 justify-center {slotAlbums.length ? 'items-start' : 'h-6 items-center'} {inAlbum &&
+      class="flex min-h-6 shrink-0 justify-center {group ? 'self-center' : ''} {slotAlbums.length ? 'items-start' : 'h-6 items-center'} {inAlbum &&
       !(line.heading && firstKey?.type === 'album')
         ? ''
         : 'w-12'}"
