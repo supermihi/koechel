@@ -13,7 +13,9 @@ CREATE TABLE artist (
 
 CREATE TABLE work (
     id           TEXT PRIMARY KEY,
-    display_name TEXT NOT NULL
+    display_name TEXT NOT NULL,
+    -- Known by its composer, as classical works are (data model, *Recordings*).
+    composer_first INTEGER NOT NULL DEFAULT 0
 );
 
 -- Every searchable name of an artist or work (D8), and the own

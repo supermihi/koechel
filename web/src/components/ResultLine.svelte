@@ -126,8 +126,7 @@
         {#if c.title}
           <div class="flex items-baseline gap-x-3">
             <span class="min-w-0">
-              {#if c.composers.length}<span>{names(c.composers, ", ")}:</span>{/if}
-              <span class="font-semibold">{row.work}</span>
+              {@render workTitle(row.work, names(c.composers, ", "), row.composer_first)}
               {#if c.year !== null}<span class="ml-1 font-mono text-[13px] text-faint tabular-nums">{year(c.year)}</span>{/if}
             </span>
             {#if !second}{@render sidePerformers(c.side)}{/if}
@@ -174,6 +173,14 @@
   {/if}
 {/if}
 
+<!-- A work's title with its composers, or any other name of a header. -->
+{#snippet workTitle(title: string, composers: string, composerFirst: boolean)}
+  <span
+    >{#if composers && composerFirst}{composers}: {/if}<span class="font-semibold">{title}</span>{#if composers && !composerFirst}
+      <span class="text-muted">– {composers}</span>{/if}</span
+  >
+{/snippet}
+
 <!-- Side performers of the line's row, on a line it has anyway. -->
 {#snippet sidePerformers(side: ArtistRef[])}
   {#if side.length && line.item.type === "result"}
@@ -192,7 +199,7 @@
   <div class="flex flex-wrap items-center gap-x-2">
     {#each steps as s, i}
       {#if i > 0}<span class="text-faint">›</span><KindTag kind={s.step.keys[0]!.type} />{/if}
-      <span>{#if s.composers}<span>{s.composers}:</span> {/if}<span class="font-semibold">{s.name}</span></span>
+      {@render workTitle(s.name, s.composers, s.composerFirst)}
       {#if s.by && !credit}<span class="text-muted">{s.by}</span>{/if}
       {#if s.year !== null}<span class="font-mono text-[13px] text-faint tabular-nums">{year(s.year)}</span>{/if}
     {/each}

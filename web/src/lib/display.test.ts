@@ -24,10 +24,11 @@ Deno.test("performerRole: the performing role, else performer", () => {
 Deno.test("title leaves out composers that are pills", () => {
   eq(title(concerto, []), "Arnold Schönberg: Concerto");
   eq(title(concerto, [{ kind: "artist", id: schoenberg.id }]), "Concerto");
+  eq(title({ ...concerto, composer_first: false }, []), "Concerto – Arnold Schönberg");
 });
 
 Deno.test("entityBy: work composers without pills, album artist", () => {
-  const work = { type: "work" as const, id: "w", title: "W", composers: [schoenberg] };
+  const work = { type: "work" as const, id: "w", title: "W", composers: [schoenberg], composer_first: true };
   eq(entityBy(work, []), "Arnold Schönberg");
   eq(entityBy(work, [{ kind: "artist", id: schoenberg.id }]), "");
 });

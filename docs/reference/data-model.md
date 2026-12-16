@@ -39,6 +39,11 @@ Identity is a hash of the sorted track MBIDs. Year is the earliest date of an MB
 
 An excerpt is a recording of the root work and is titled as such.
 
+A work is *composer-first*, i.e. known by its composer as classical works are (D46), if it is the root of an owned recording for which
+
+- the artist credit of an MB track of it, on an owned release, names one of its composers, and
+- none of its composers is one of its main performers or a member of one.
+
 ## Credits
 
 One table for works and recordings with a closed set of roles (D32):

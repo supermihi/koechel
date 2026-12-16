@@ -126,10 +126,12 @@ export function sidePerformers(p: RecordingRow): ArtistRef[] {
   return artists(p, ["side"]);
 }
 
-/** "Composer: work", leaving out composers that are `pills`. */
+/** "Composer: work" if the work is composer-first, else "work – Composer";
+ * without composers that are `pills`. */
 export function title(p: RecordingRow, pills: Pill[]): string {
   const c = withoutPills(composers(p), pills);
-  return c.length ? `${names(c, ", ")}: ${p.work}` : p.work;
+  if (!c.length) return p.work;
+  return p.composer_first ? `${names(c, ", ")}: ${p.work}` : `${p.work} – ${names(c, ", ")}`;
 }
 
 export function withoutPills(list: ArtistRef[], pills: Pill[]): ArtistRef[] {

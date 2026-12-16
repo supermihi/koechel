@@ -14,7 +14,7 @@ use clap::{Args, Subcommand};
 use serde::Serialize;
 
 use koechel_api::client::Client;
-use crate::display::{by, names, title};
+use crate::display::{around_title, by, names, title};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
 use koechel_api::{
     CandidateDetail, CandidateList, CoverageCounts, Evidence, GroupKey, InventorySettings, ParkChange, ParkMark,
@@ -444,7 +444,8 @@ fn outline_line(l: &Line) -> String {
 
 fn header_line(h: &Header) -> String {
     let steps = h.shown(&Known::default()).into_iter().map(|s| {
-        let name = if s.composers.is_empty() { s.name } else { format!("{}: {}", s.composers, s.name) };
+        let (before, after) = around_title(&s.composers, s.composer_first);
+        let name = format!("{before}{}{after}", s.name);
         let parts = [name, s.by, s.year.map(|y| y.to_string()).unwrap_or_default()];
         parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" — ")
     });

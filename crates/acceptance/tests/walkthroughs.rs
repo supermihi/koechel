@@ -644,6 +644,37 @@ fn classical_main_performers_in_credit_order() {
     assert!(row.side_performers().is_empty(), "{row:#?}");
 }
 
+// --- WORK-TITLE -------------------------------------------------------------
+
+#[test]
+fn work_title_a_classical_work_leads_with_its_composer() {
+    let rows = recordings(&query(&[work(RACH_PC3), artist(ARGERICH)]), true);
+    assert!(!rows.is_empty() && rows.iter().all(|r| r.composer_first), "{rows:#?}");
+}
+
+#[test]
+fn work_title_a_song_leads_with_its_title() {
+    assert!(!recording_named("Something").composer_first);
+}
+
+#[test]
+fn work_title_a_composer_performing_with_their_band_leads_with_the_title() {
+    assert!(!recording_named("Freddie Freeloader").composer_first);
+}
+
+#[test]
+fn work_title_a_work_header_reads_like_its_rows() {
+    let mut seen = BTreeSet::new();
+    for g in grouped(&query(&[]), &[GroupKey::Work]) {
+        let Entity::Work(w) = &g.keys[0] else { continue };
+        for r in leaves(&g) {
+            assert_eq!(r.row.composer_first, w.composer_first, "{w:#?}");
+        }
+        seen.insert(w.composer_first);
+    }
+    assert_eq!(seen.len(), 2, "both kinds are among the works");
+}
+
 // --- SIDE-ARTIST ------------------------------------------------------------
 
 #[test]

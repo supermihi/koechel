@@ -14,7 +14,7 @@ const tree: Results = {
   counts: NO_COUNTS,
   nodes: [
     group("composer", composer, [
-      group("work", { type: "work", id: "w1", title: "Concerto", composers: [schoenberg] }, [result(concerto)]),
+      group("work", { type: "work", id: "w1", title: "Concerto", composers: [schoenberg], composer_first: true }, [result(concerto)]),
     ]),
     result(other),
   ],
@@ -85,7 +85,7 @@ const lennon: ArtistRef = { id: "a-lennon", name: "John Lennon" };
 const mccartney: ArtistRef = { id: "a-mccartney", name: "Paul McCartney" };
 const maxwell = rec("p-maxwell", [[beatles, "performer"], [lennon, "composer"], [mccartney, "composer"]], { work: "Maxwell", year: 1969 });
 const abbey = { type: "album" as const, ...album("abbey", 17), title: "Abbey Road", artist: "The Beatles", artists: [beatles], year: 1969 };
-const maxwellWork = { type: "work" as const, id: "w-maxwell", title: "Maxwell", composers: [lennon, mccartney] };
+const maxwellWork = { type: "work" as const, id: "w-maxwell", title: "Maxwell", composers: [lennon, mccartney], composer_first: false };
 /** A group of the composers, as the server merges them. */
 const byComposers = (as: ArtistRef[], ...ps: RecordingRow[]) =>
   group("composer", as.map((a) => ({ type: "artist" as const, ...a })), (ps.length ? ps : [maxwell]).map((p) => result(p)));

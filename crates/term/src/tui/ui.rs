@@ -1,7 +1,7 @@
 //! Drawing: search field with pills, result tree with details in place, footer with hints or a message;
 //! the suggestion list pops up below the search field.
 
-use crate::display::{by, names};
+use crate::display::{around_title, by, names};
 use crate::outline::{self, Header, Item, Known, divider, duration, grouping_name, summary};
 use koechel_api::{ArtistRef, Entity, EntityKind, GroupKey, Pill, RecordingDetail, RecordingRow, Role};
 use ratatui::Frame;
@@ -234,10 +234,8 @@ fn group_spans(h: &Header, known: &Known) -> Vec<Span<'static>> {
         if matches!(step.step.keys[0], Entity::Album(_)) {
             s.push(kind_span("album"));
         }
-        if !step.composers.is_empty() {
-            s.push(Span::raw(format!("{}: ", step.composers)));
-        }
-        s.push(Span::styled(step.name, Style::new().bold()));
+        let (before, after) = around_title(&step.composers, step.composer_first);
+        s.extend([Span::raw(before), Span::styled(step.name, Style::new().bold()), Span::raw(after)]);
         if !step.by.is_empty() {
             s.extend([sep(), Span::raw(step.by)]);
         }
@@ -285,12 +283,8 @@ fn row_spans(p: &RecordingRow, known: &Known, room: Option<usize>) -> Vec<Span<'
     let shown = known.credits(p);
     let mut parts: Vec<Vec<Span>> = vec![];
     if shown.title {
-        let mut title = vec![];
-        if !shown.composers.is_empty() {
-            title.push(Span::raw(format!("{}: ", names(&shown.composers, ", "))));
-        }
-        title.push(Span::styled(p.work.clone(), Style::new().bold()));
-        parts.push(title);
+        let (before, after) = around_title(&names(&shown.composers, ", "), p.composer_first);
+        parts.push(vec![Span::raw(before), Span::styled(p.work.clone(), Style::new().bold()), Span::raw(after)]);
     }
     if !shown.performers.is_empty() {
         parts.push(vec![Span::raw(names(&shown.performers, " / "))]);

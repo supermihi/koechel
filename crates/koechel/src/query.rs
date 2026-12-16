@@ -150,7 +150,7 @@ impl Engine {
                 }
                 let entity = match pill {
                     Pill::Artist(_) => Entity::Artist(ArtistRef { id, name }),
-                    Pill::Work(_) => Entity::Work(WorkRow { composers: self.work_composers(&id)?, id, title: name }),
+                    Pill::Work(_) => Entity::Work(self.work_row(&id)?),
                     Pill::Album(_) => Entity::Album(self.album_row(&id)?),
                 };
                 out.push(Suggestion { entity, remaining_text: remaining_text.clone() });
@@ -263,6 +263,7 @@ impl Engine {
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )?;
         let work = work.unwrap_or_default();
+        let composer_first = work_id.as_deref().map(|w| self.composer_first(w)).transpose()?.unwrap_or(false);
         // A single track says more than the row only if it is a part of
         // the work, not all of it: unless its works are just the
         // recording's work, or none (D53).
@@ -306,6 +307,7 @@ impl Engine {
         Ok(RecordingRow {
             id: id.to_string(),
             work,
+            composer_first,
             credits,
             year,
             length_ms,
@@ -346,7 +348,12 @@ impl Engine {
 
     fn work_row(&self, id: &str) -> Result<WorkRow> {
         let title = self.display_name("work", id)?.with_context(|| format!("no work {id}"))?;
-        Ok(WorkRow { id: id.to_string(), title, composers: self.work_composers(id)? })
+        Ok(WorkRow { id: id.to_string(), title, composers: self.work_composers(id)?, composer_first: self.composer_first(id)? })
+    }
+
+    fn composer_first(&self, work: &str) -> Result<bool> {
+        let mut stmt = self.conn.prepare_cached("SELECT composer_first FROM work WHERE id = ?1")?;
+        Ok(stmt.query_row([work], |r| r.get(0))?)
     }
 
     fn work_composers(&self, id: &str) -> Result<Vec<ArtistRef>> {

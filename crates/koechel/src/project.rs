@@ -222,6 +222,15 @@ fn performers_by_credit<'s>(credited: &[&'s str], performs: &BTreeSet<&str>, wri
     if performing.is_empty() && performs.is_empty() { without.into_iter().collect() } else { performing }
 }
 
+/// Whether a recording makes its work composer-first (D46): an owned MB
+/// track of it is credited to one of its `composers`, and none of them
+/// performs on it, as one of its main performers `performs` or as a member
+/// of one.
+fn credits_composer(composers: &[(&str, &mb::Artist)], credited: &BTreeSet<&str>, performs: &BTreeSet<&str>) -> bool {
+    composers.iter().any(|(id, _)| credited.contains(id))
+        && !composers.iter().any(|(id, a)| performs.contains(id) || a.groups().any(|g| performs.contains(g)))
+}
+
 /// What a track contributes to recording detection and credits.
 struct TrackFacts {
     works: Vec<String>,
@@ -680,6 +689,12 @@ impl<'a> Projection<'a> {
             "INSERT OR IGNORE INTO path (result_kind, result_id, term_kind, term_id) VALUES (?1, ?2, ?3, ?4)",
         )?;
         let recordings = self.detect_recordings();
+        // MB recording → the artists its owned MB tracks are credited to.
+        let mut track_credits: HashMap<&str, BTreeSet<&str>> = HashMap::new();
+        for t in src.releases.values().flat_map(|r| &r.media).flat_map(|m| &m.tracks) {
+            track_credits.entry(t.recording.as_str()).or_default().extend(t.artist_credit.iter().map(|c| c.artist.as_str()));
+        }
+        let mut composer_first = tx.prepare("UPDATE work SET composer_first = 1 WHERE id = ?1")?;
         let mut recording_of_track: HashMap<&str, &str> = HashMap::new();
         let mut recording_root: BTreeMap<&str, Option<&str>> = BTreeMap::new();
         let mut recording_artists: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
@@ -709,6 +724,18 @@ impl<'a> Projection<'a> {
                 }
 
                 let credits = self.recording_credits(tracks);
+                if let Some(root) = root {
+                    let composers: Vec<(&str, &mb::Artist)> = credits
+                        .iter()
+                        .filter(|(_, role, _)| *role == Role::Composer)
+                        .map(|(a, ..)| (*a, &src.artists[*a]))
+                        .collect();
+                    let performs = credits.iter().filter(|(_, role, _)| Role::PERFORMING.contains(role)).map(|(a, ..)| *a).collect();
+                    let credited = tracks.iter().filter_map(|t| track_credits.get(t.as_str())).flatten().copied().collect();
+                    if credits_composer(&composers, &credited, &performs) {
+                        composer_first.execute([root])?;
+                    }
+                }
                 let artists = recording_artists.entry(pid).or_default();
                 for (a, role, instruments) in credits {
                     // One row per instrument; none without.

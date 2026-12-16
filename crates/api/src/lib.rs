@@ -403,6 +403,8 @@ pub struct RecordingRow {
     pub id: String,
     /// The work's display name; the first track's name if it has no work.
     pub work: String,
+    /// The work's `composer_first`; false if it has no work.
+    pub composer_first: bool,
     /// Everyone the recording credits, composers included, in display
     /// order: show them as they come. The client chooses whom to show.
     pub credits: Vec<Credit>,
@@ -444,6 +446,9 @@ pub struct WorkRow {
     pub id: String,
     pub title: String,
     pub composers: Vec<ArtistRef>,
+    /// Whether the work is known by its composer, as classical works are:
+    /// show "Composer: title" if so, and "title – composer" if not.
+    pub composer_first: bool,
 }
 
 /// An artist: its display name.

@@ -1901,6 +1901,7 @@
         "required": [
           "id",
           "work",
+          "composer_first",
           "credits",
           "year",
           "length_ms",
@@ -1908,6 +1909,10 @@
           "tracks"
         ],
         "properties": {
+          "composer_first": {
+            "type": "boolean",
+            "description": "The work's `composer_first`; false if it has no work."
+          },
           "credits": {
             "type": "array",
             "items": {
@@ -2186,9 +2191,14 @@
         "required": [
           "id",
           "title",
-          "composers"
+          "composers",
+          "composer_first"
         ],
         "properties": {
+          "composer_first": {
+            "type": "boolean",
+            "description": "Whether the work is known by its composer, as classical works are:\nshow \"Composer: title\" if so, and \"title – composer\" if not."
+          },
           "composers": {
             "type": "array",
             "items": {

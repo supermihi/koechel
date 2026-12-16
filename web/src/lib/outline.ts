@@ -229,13 +229,13 @@ export function knownOutside(l: Line, pills: Pill[]): Known {
 }
 
 /** A step of a header as shown: its keys' names, what tells them apart and
- * an album's year, each without what is known. A work's composers come
- * before its title, as on a row ("Composer: work"), so that grouping by work
- * lifts the row's first line into the header unchanged; an album's credit
- * comes after its title. */
+ * an album's year, each without what is known. A work's composers go around
+ * its title as on a row, so that grouping by work lifts the row's first line
+ * into the header unchanged. */
 export interface Shown {
   step: Group;
   composers: string;
+  composerFirst: boolean;
   name: string;
   by: string;
   year: number | null;
@@ -261,13 +261,14 @@ export function shown(h: Header, k: Known): Shown[] {
       const composers = key.type === "work" ? names(known.left(key.composers, key.composers), ", ") : "";
       const by = key.type === "album" ? (known.credit(key) ?? "") : "";
       const year = key.type === "album" ? known.year(key.year) : null;
-      out.push({ step, composers, name, by, year });
+      const composerFirst = key.type === "work" && key.composer_first;
+      out.push({ step, composers, composerFirst, name, by, year });
     }
     for (const k of step.keys) known.push(k);
   }
   if (out.length === 0) {
     const step = h.steps[0]!;
-    out.push({ step, composers: "", name: names(artistsOf(step), ", "), by: "", year: null });
+    out.push({ step, composers: "", composerFirst: false, name: names(artistsOf(step), ", "), by: "", year: null });
   }
   return out;
 }

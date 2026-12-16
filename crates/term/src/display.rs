@@ -24,8 +24,18 @@ pub fn by(e: &Entity, pills: &[Pill]) -> String {
     }
 }
 
-/// "Composer: work".
+/// What goes before and after a work's title to name its `composers`:
+/// "Composer: work" if the work is composer-first, else "work – Composer".
+pub fn around_title(composers: &str, composer_first: bool) -> (String, String) {
+    match composers {
+        "" => Default::default(),
+        c if composer_first => (format!("{c}: "), String::new()),
+        c => (String::new(), format!(" – {c}")),
+    }
+}
+
+/// A recording's work title with its composers.
 pub fn title(p: &RecordingRow) -> String {
-    let composers = p.composers();
-    if composers.is_empty() { p.work.clone() } else { format!("{}: {}", names(&composers, ", "), p.work) }
+    let (before, after) = around_title(&names(&p.composers(), ", "), p.composer_first);
+    format!("{before}{}{after}", p.work)
 }

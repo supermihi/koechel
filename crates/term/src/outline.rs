@@ -90,7 +90,8 @@ impl Header {
                     Entity::Album(a) => a.year.filter(|y| !known.years.contains(y)),
                     Entity::Artist(_) | Entity::Work(_) => None,
                 };
-                out.push(Shown { step, composers, name, by, year });
+                let composer_first = matches!(key, Entity::Work(w) if w.composer_first);
+                out.push(Shown { step, composers, composer_first, name, by, year });
             }
             for e in &step.keys {
                 known.push(e);
@@ -98,7 +99,7 @@ impl Header {
         }
         if out.is_empty() {
             let step = &self.steps[0];
-            out.push(Shown { step, composers: String::new(), name: names(&artists(step), ", "), by: String::new(), year: None });
+            out.push(Shown { step, composers: String::new(), composer_first: false, name: names(&artists(step), ", "), by: String::new(), year: None });
         }
         out
     }
@@ -117,13 +118,13 @@ fn artists(g: &Group) -> Vec<&ArtistRef> {
 
 /// A step of a header as shown: its keys' names, what tells them apart
 /// and an album's year, each without what is known. A work's composers
-/// come before its title, as on a row ("Composer: work"), so that grouping
-/// by work lifts the row's first line into the header unchanged; an
-/// album's credit comes after its title.
+/// go around its title as on a row ([`around_title`]), so that grouping by
+/// work lifts the row's first line into the header unchanged.
 #[derive(Debug, Clone)]
 pub struct Shown<'a> {
     pub step: &'a Group,
     pub composers: String,
+    pub composer_first: bool,
     pub name: String,
     pub by: String,
     pub year: Option<i32>,
@@ -535,7 +536,7 @@ mod tests {
 
     fn rec(id: &str, credits: &[(&str, Role)]) -> Node {
         let credits = credits.iter().map(|(n, role)| Credit { artist: artist(n), role: *role, instruments: vec![] }).collect();
-        let row = RecordingRow { id: id.into(), work: "Song".into(), credits, year: Some(1969), length_ms: None, owned_on: vec![], tracks: 1 };
+        let row = RecordingRow { id: id.into(), work: "Song".into(), composer_first: false, credits, year: Some(1969), length_ms: None, owned_on: vec![], tracks: 1 };
         Node::Result(ResultNode { row, via: vec![] })
     }
 
@@ -558,7 +559,7 @@ mod tests {
     }
 
     fn work(nodes: Vec<Node>) -> Node {
-        let w = WorkRow { id: "maxwell".into(), title: "Maxwell".into(), composers: vec![artist("Lennon"), artist("McCartney")] };
+        let w = WorkRow { id: "maxwell".into(), title: "Maxwell".into(), composers: vec![artist("Lennon"), artist("McCartney")], composer_first: false };
         group(GroupKey::Work, Entity::Work(w), nodes)
     }
 
@@ -617,6 +618,7 @@ mod tests {
         let solo = RecordingRow {
             id: "s".into(),
             work: "Scherzo".into(),
+            composer_first: true,
             credits: vec![Credit { artist: artist("Argerich"), role: Role::Soloist, instruments: vec![] }, Credit { artist: artist("Chopin"), role: Role::Composer, instruments: vec![] }],
             year: None,
             length_ms: None,
