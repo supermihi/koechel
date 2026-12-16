@@ -176,8 +176,8 @@
 <!-- A work's title with its composers, or any other name of a header. -->
 {#snippet workTitle(title: string, composers: string, composerFirst: boolean)}
   <span
-    >{#if composers && composerFirst}{composers}: {/if}<span class="font-semibold">{title}</span>{#if composers && !composerFirst}
-      <span class="text-muted">– {composers}</span>{/if}</span
+    >{#if composers && composerFirst}{composers}:{" "}{/if}<span class="font-semibold">{title}</span
+    >{#if composers && !composerFirst}{" "}<span class="text-muted">– {composers}</span>{/if}</span
   >
 {/snippet}
 
