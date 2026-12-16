@@ -100,8 +100,3 @@ body,
 ::selection {
   background: color-mix(in oklab, var(--brass) 35%, transparent);
 }
-
-/* A name with an entity menu (ui.md): the pointer says so. */
-.entity:hover {
-  cursor: context-menu;
-}
