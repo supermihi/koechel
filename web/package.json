@@ -5,6 +5,7 @@
   "scripts": {
     "gen": "openapi-typescript ../crates/api/openapi.json -o src/lib/api.d.ts",
     "dev": "deno task gen && vite",
+    "serve": "cargo kv serve & deno task dev",
     "build": "deno task gen && vite build",
     "check": "deno task gen && svelte-check --tsconfig ./tsconfig.json",
     "test": "deno task gen && deno test src/"

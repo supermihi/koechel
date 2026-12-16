@@ -104,11 +104,10 @@ curl -s localhost:7878/api/openapi.json | jq '.paths | keys'
 
 ```sh
 cd web && deno install     # once, and after dependency changes
-cargo kv serve             # in one terminal: the API
-cd web && deno task dev    # in another: Vite dev server with hot reload, open the URL it prints
+cd web && deno task serve  # the API (cargo kv serve) and the Vite dev server with hot reload; open the URL it prints
 ```
 
-The dev server proxies `/api` to `http://127.0.0.1:7878`; set `KM_SERVER` to use another API server. To serve the built app from `kv serve` alone instead:
+`deno task dev` runs the Vite dev server alone, e.g. to restart `cargo kv serve` separately after Rust changes. The dev server proxies `/api` to `http://127.0.0.1:7878`; set `KM_SERVER` to use another API server. To serve the built app from `kv serve` alone instead:
 
 ```sh
 cd web && deno task build              # → web/dist
