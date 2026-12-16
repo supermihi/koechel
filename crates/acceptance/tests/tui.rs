@@ -1,4 +1,4 @@
-//! The TUI (decision D24) driven by key events against an in-process
+//! The TUI (decision D27) driven by key events against an in-process
 //! server on the `mvp` instance, rendered to a test backend. Asserts the
 //! keyboard model and what is on screen, not layout details.
 

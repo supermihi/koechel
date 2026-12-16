@@ -1,6 +1,6 @@
-//! The HTTP API (decisions D23) against the `mvp` test instance: what is
+//! The HTTP API (decisions D27) against the `mvp` test instance: what is
 //! specific to HTTP (error statuses) and the
-//! committed OpenAPI spec (D28). The walkthroughs over HTTP are in
+//! committed OpenAPI spec (D27). The walkthroughs over HTTP are in
 //! `walkthroughs.rs`.
 
 use std::sync::OnceLock;

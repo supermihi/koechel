@@ -7,7 +7,7 @@ summary: Results are a tree of groups and rows, with everything query-dependent 
 
 **Context:** The API shape for grouped, direct and indirect results (D41).
 
-**Choice:** A query carries a list of group keys. The response is a tree: group nodes with an entity as key, result nodes with a row. Whatever depends on the query (match counts, indirect, the albums borrowed from) is on the nodes, so rows stay equal to their entity's summary (D23, D30).
+**Choice:** A query carries a list of group keys. The response is a tree: group nodes with an entity as key, result nodes with a row. Whatever depends on the query (match counts, indirect, the albums borrowed from) is on the nodes, so rows stay equal to their entity's summary (D27, D27).
 - An album that is a result is always a group of its matching recordings, ungrouped too (D53); result nodes are recordings. Its other recordings come from the album, independent of the query.
 - Whether an album is indirect depends on the query only, not on the enclosing groups. Whether a recording is depends on where it is: within an album that it borrows from, the album says why it matches, so it is direct there.
 - A group says which key it is by: composers and performers are both artists, so nested groups would not show where the results without a key begin.

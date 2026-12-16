@@ -59,7 +59,7 @@ Other relationships (producer, engineer, …) are dropped.
 
 An artist in a track's artist credit (except Various Artists and [unknown]) who is main on no track of the recording by a relationship is a *performer by credit*, such as a band whose members are folded or a jazz leader, unless they are a composer or lyricist of its works: classical credits often name the composer. If that leaves the recording without main performers, the composers and lyricists in the credit are performers by credit too.
 
-A recording has the union of its tracks' credits, plus composers and lyricists of its works. Their order is the display order: main performers in artist-credit order, main performers outside the credit (soloist, conductor, ensemble, performer), side performers, then composers and lyricists. Its main performers are those with a performing role; clients decide whom to show (D30).
+A recording has the union of its tracks' credits, plus composers and lyricists of its works. Their order is the display order: main performers in artist-credit order, main performers outside the credit (soloist, conductor, ensemble, performer), side performers, then composers and lyricists. Its main performers are those with a performing role; clients decide whom to show (D27).
 
 ## The `path` bridge
 

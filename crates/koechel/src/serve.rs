@@ -1,6 +1,6 @@
-//! `kv serve`: the stateless HTTP API over the query engine (decisions D23),
+//! `kv serve`: the stateless HTTP API over the query engine (decisions D27),
 //! the only way into the engine for every client (D27). The OpenAPI spec
-//! (D28) is generated from the handlers' `#[utoipa::path]` attributes and the
+//! is generated from the handlers' `#[utoipa::path]` attributes and the
 //! wire types of `koechel-api`; router and spec come from the same
 //! `routes!` calls, so they cannot diverge.
 //!

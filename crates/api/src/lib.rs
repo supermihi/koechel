@@ -1,4 +1,4 @@
-//! The Köchel HTTP API (decisions D23): the request and response
+//! The Köchel HTTP API (decisions D27): the request and response
 //! types, shared by the server (`kv serve`), its clients and tests.
 //!
 //! The endpoints are specified in `openapi.json` next to this crate's

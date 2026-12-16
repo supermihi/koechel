@@ -1,4 +1,4 @@
-//! TUI state and the keyboard model (decision D24). Talks to the server only
+//! TUI state and the keyboard model (decision D27). Talks to the server only
 //! through [`Client`]; drawing lives in `ui.rs`.
 //!
 //! The search field has focus at start. Its words are free-text words

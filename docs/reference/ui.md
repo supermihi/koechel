@@ -29,3 +29,7 @@ A line does not repeat what the pills and its enclosing headers say (D46):
 How many names fit is up to the client (screen size, configuration).
 
 **Track list** — The only details: a recording's tracks, shown in place by an action of their own and set off from the tree, so that they do not read as its children. Only a recording whose tracks say more than its row has one, and its row is marked so, where a group has its chevron but with a mark unlike it: several tracks, or one that is a part of the work (D53).
+
+## Look of the web app
+
+One theme in the logo's colours (`web/src/app.css`). Components use semantic colour names only, and light or dark follows the system setting; the app has no switch of its own. Instrument Sans for text and titles, JetBrains Mono for numbers and keys, Fraunces (the wordmark's face) only for "Verzeichnis" and "your" in the subtitle. Fonts are bundled, as a local app should not call out.

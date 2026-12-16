@@ -1,5 +1,5 @@
-//! `kv tui`: the keyboard-driven terminal UI (decision D24). All data
-//! comes from the HTTP API (D23) through [`koechel_api::client::Client`].
+//! `kv tui`: the keyboard-driven terminal UI (decision D27). All data
+//! comes from the HTTP API (D27) through [`koechel_api::client::Client`].
 
 pub mod app;
 pub mod ui;
