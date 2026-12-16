@@ -55,9 +55,10 @@ pub struct Downloaded {
 }
 
 /// Download the thumbnails of the covers of the snapshot's albums into `dir`,
-/// as far as they are not there. Reports each image on stderr as it goes; one
-/// that fails does not stop the others.
-pub fn download(snapshot: &Snapshot, dir: &Path) -> Result<Downloaded> {
+/// as far as they are not there. Reports each download on stderr as it goes,
+/// with `verbose` also the images that are there; one that fails does not
+/// stop the others.
+pub fn download(snapshot: &Snapshot, dir: &Path, verbose: bool) -> Result<Downloaded> {
     let releases: BTreeMap<String, mb::Release> = snapshot
         .entities("release")?
         .into_iter()
@@ -81,14 +82,17 @@ pub fn download(snapshot: &Snapshot, dir: &Path) -> Result<Downloaded> {
         let title = &owned[0].release_group.name;
         for size in SIZES {
             let n = out.new + out.present + out.failed + 1;
-            // Before the request, so that a slow one shows what it waits for.
-            eprint!("[{n:width$}/{total}] {title} ({size} px) … ");
+            let label = format!("[{n:width$}/{total}] {title} ({size} px) …");
             let path = file(dir, cover.id, size);
             if path.exists() {
                 out.present += 1;
-                eprintln!("already there");
+                if verbose {
+                    eprintln!("{label} already there");
+                }
                 continue;
             }
+            // Before the request, so that a slow one shows what it waits for.
+            eprint!("{label} ");
             let url = format!("https://coverartarchive.org/release/{}/{}-{size}.jpg", cover.release, cover.id);
             let image = agent.get(&url).call().and_then(|mut res| res.body_mut().read_to_vec());
             match image {
