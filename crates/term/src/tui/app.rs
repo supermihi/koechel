@@ -156,6 +156,7 @@ impl App {
             pills: self.pill_list(),
             text: Some(self.text.trim().to_string()).filter(|t| !t.is_empty()),
             grouping: self.grouping.clone(),
+            ..Query::default()
         }
     }
 

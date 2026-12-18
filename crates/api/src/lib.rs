@@ -167,9 +167,80 @@ pub struct Query {
     /// complete its trailing words.
     pub text: Option<String>,
     /// The keys to group results by, outermost first, each at most once;
-    /// empty for an ungrouped list. Within an album, results are in track
-    /// order. No effect on suggestions.
+    /// empty for an ungrouped list. No effect on suggestions.
     pub grouping: Vec<GroupKey>,
+    /// How to order the levels of the result tree, each level at most once.
+    /// A level without an order has its default, ascending: composers,
+    /// performers and works by name, albums by artist, recordings in track
+    /// order.
+    pub sort: Vec<Sort>,
+}
+
+/// A level of the result tree: the groups by a key, or the recordings
+/// (with the albums that are groups where results are not grouped by
+/// album).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum SortLevel {
+    Album,
+    Work,
+    Composer,
+    Performer,
+    Recording,
+}
+
+impl From<GroupKey> for SortLevel {
+    fn from(key: GroupKey) -> Self {
+        match key {
+            GroupKey::Album => SortLevel::Album,
+            GroupKey::Work => SortLevel::Work,
+            GroupKey::Composer => SortLevel::Composer,
+            GroupKey::Performer => SortLevel::Performer,
+        }
+    }
+}
+
+/// What a level is ordered by. Unknown values come last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum SortField {
+    /// An artist's name; a work's or recording's composers, then title; an
+    /// album's title.
+    Name,
+    /// An album's artist credit, then year and title; elsewhere as `name`.
+    Artist,
+    /// Recordings within an album as its tracklist, elsewhere as `name`.
+    Track,
+    /// A recording's year; an album's year; a group's earliest recording.
+    Year,
+    /// A recording's length; a group's total length.
+    Length,
+    /// A group's number of recordings; recordings have none.
+    Count,
+}
+
+impl SortField {
+    /// The default order of a level.
+    pub fn default_for(level: SortLevel) -> SortField {
+        match level {
+            SortLevel::Composer | SortLevel::Performer | SortLevel::Work => SortField::Name,
+            SortLevel::Album => SortField::Artist,
+            SortLevel::Recording => SortField::Track,
+        }
+    }
+}
+
+/// The order of one level. In any order, indirect results come after
+/// direct ones; ties keep the default order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct Sort {
+    pub level: SortLevel,
+    pub by: SortField,
+    #[serde(default)]
+    pub descending: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

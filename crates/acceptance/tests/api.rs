@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 
 use acceptance::workspace_root;
 use koechel_api::client::{Client, Error};
-use koechel_api::{Entity, GroupKey, Node, Query};
+use koechel_api::{Entity, GroupKey, Node, Query, Sort, SortField, SortLevel};
 
 const RACHMANINOV: &str = "44b16e44-da77-4580-b851-0d765904573e";
 const RACH_PC3: &str = "21b5596b-5b70-320c-bf3f-c7285f770783";
@@ -68,6 +68,13 @@ fn malformed_request_is_a_client_error_with_a_message() {
 #[test]
 fn repeated_group_key_is_rejected() {
     let q = Query { grouping: vec![GroupKey::Album, GroupKey::Work, GroupKey::Album], ..Query::default() };
+    assert!(matches!(client().results(&q), Err(Error::Api { status: 400, .. })));
+}
+
+#[test]
+fn repeated_sort_level_is_rejected() {
+    let by = |by| Sort { level: SortLevel::Work, by, descending: false };
+    let q = Query { sort: vec![by(SortField::Name), by(SortField::Year)], ..Query::default() };
     assert!(matches!(client().results(&q), Err(Error::Api { status: 400, .. })));
 }
 

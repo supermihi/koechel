@@ -1,11 +1,13 @@
 <!-- Above the result list: what it counts and the grouping switch (ui.md). The grouping switch is one pill per key, in
      an order the user arranges by dragging; a click turns a key on or off,
      and the keys that are on group outermost first, in that order. Dragging
-     a key that is off turns it on. -->
+     a key that is off turns it on. A key that is on has the order of its
+     level, and a last, fixed pill that of the recordings. -->
 <script lang="ts">
   import { summary } from "../lib/outline.ts";
   import type { AppState } from "../lib/state.svelte.ts";
   import CountOf from "./CountOf.svelte";
+  import SortMenu from "./SortMenu.svelte";
   import { GROUP_KEYS, type GroupKey } from "../lib/types.ts";
 
   let { app }: { app: AppState } = $props();
@@ -87,19 +89,29 @@
     {#each order as key, i (key)}
       {@const on = app.grouping.includes(key)}
       <span class="h-5 w-0.5 rounded {dropAt === i ? 'bg-accent' : ''}"></span>
-      <button
-        class="cursor-grab rounded-full border px-3 py-0.5 active:cursor-grabbing {on
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <span
+        class="flex cursor-grab items-center gap-1 rounded-full border px-3 py-0.5 active:cursor-grabbing {on
           ? 'border-primary bg-primary text-on-primary'
           : 'border-line-strong bg-surface text-ink hover:bg-sunken'} {dragged === key ? 'opacity-40' : ''}"
-        aria-pressed={on}
         draggable="true"
-        title={on ? `Level ${app.grouping.indexOf(key) + 1}; click to stop grouping, drag to reorder` : "Click to group, drag to reorder"}
-        onclick={() => toggle(key)}
         ondragstart={(e) => dragStart(e, key)}
         ondragend={dragEnd}
-        ondragover={(e) => dragOver(e, i)}>{key}</button
+        ondragover={(e) => dragOver(e, i)}
       >
+        <button
+          class="cursor-pointer"
+          aria-pressed={on}
+          title={on ? `Level ${app.grouping.indexOf(key) + 1}; click to stop grouping, drag to reorder` : "Click to group, drag to reorder"}
+          onclick={() => toggle(key)}>{key}</button
+        >
+        {#if on}<SortMenu {app} level={key} on />{/if}
+      </span>
     {/each}
     <span class="h-5 w-0.5 rounded {dropAt === order.length ? 'bg-accent' : ''}"></span>
+    <span class="ml-1 text-faint">›</span>
+    <span class="ml-1 flex items-center gap-1 rounded-full border border-dashed border-line-strong px-3 py-0.5 text-muted" title="The recordings, at the innermost level">
+      recordings<SortMenu {app} level="recording" />
+    </span>
   </div>
 </div>

@@ -191,10 +191,11 @@ async fn suggest(
 /// - by an album: the album, and the recordings it contains;
 /// - by a recording (words only): the recording.
 ///
-/// They are grouped by the keys of `grouping`; a repeated key is an error. A
-/// recording's performers are the main ones, without pills. Direct results
-/// come before indirect ones, and results without a key at the end of their
-/// level, grouped by the remaining keys. Grouped by album with an album pill,
+/// They are grouped by the keys of `grouping`; a repeated key, like a
+/// repeated level in `sort`, is an error. A recording's performers are the
+/// main ones, without pills. Direct results come before indirect ones, in
+/// any order. Results without a key are at the end of their level, grouped
+/// by the remaining keys. Grouped by album with an album pill,
 /// only that album is a group.
 ///
 /// A matching album is a group of its matching recordings wherever it is
@@ -222,6 +223,9 @@ async fn results(
     let Json(query) = body?;
     if (1..query.grouping.len()).any(|i| query.grouping[..i].contains(&query.grouping[i])) {
         return Err(ApiError(StatusCode::BAD_REQUEST, "a key is repeated in `grouping`".into()));
+    }
+    if (1..query.sort.len()).any(|i| query.sort[..i].iter().any(|s| s.level == query.sort[i].level)) {
+        return Err(ApiError(StatusCode::BAD_REQUEST, "a level is repeated in `sort`".into()));
     }
     Ok(Json(with_engine(app, move |e| e.results(&query)).await?))
 }

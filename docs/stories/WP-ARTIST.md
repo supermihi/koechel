@@ -3,7 +3,7 @@ title: All recordings of a given performer / composer combination
 tags: "#search"
 status: partial
 summary: Composer and performer together; flat list of their recordings, sortable.
-missing: acceptance tests (its releases are not in the test instance); sorting
+missing: acceptance tests (its releases are not in the test instance)
 ---
 
 I want to explore all owned Chopin recordings played by Martha Argerich. I expect to achieve that by selecting both _Frederic Chopin_ and _Martha Argerich_ in the usual way, and perhaps filtering explicitly for _works_ or _work recordings_, not _albums_. With the releases listed below, it should list (as flat list, ordered by my criteria like alphabet, track date, etc.)

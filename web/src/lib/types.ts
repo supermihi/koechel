@@ -22,14 +22,19 @@ export type ResultNode = S["ResultNode"];
 export type Results = S["Results"];
 export type WorkDetail = S["WorkDetail"];
 export type Role = S["Role"];
+export type Sort = S["Sort"];
+export type SortField = S["SortField"];
+export type SortLevel = S["SortLevel"];
 export type Suggestion = S["Suggestion"];
 
 // The rules on the wire enums below are objects with a field for each
 // variant (`satisfies Record<…>`), so that a variant added to the spec does
 // not type-check until it is given its rule here.
 
-/** Whether a key's groups' keys are artists. */
-const ARTIST_KEY = { album: false, work: false, composer: true, performer: true } as const satisfies Record<GroupKey, boolean>;
+/** Whether a key's groups' keys are artists. In the grouping switch's
+ * initial order, which a key turned on keeps: a composer before their works,
+ * and the album, which cuts across the others, last. */
+const ARTIST_KEY = { composer: true, work: false, performer: true, album: false } as const satisfies Record<GroupKey, boolean>;
 export const GROUP_KEYS = Object.keys(ARTIST_KEY) as GroupKey[];
 
 export function isArtistKey(key: GroupKey): boolean {
@@ -57,4 +62,26 @@ const PILL_KINDS = { artist: true, work: true, album: true } satisfies Record<Pi
 
 export function isPillKind(s: string): s is PillKind {
   return Object.hasOwn(PILL_KINDS, s);
+}
+
+/** The fields a level can be ordered by, with their labels there; the
+ * first is its default. */
+const SORT_FIELDS = {
+  composer: { name: "name", year: "earliest recording", length: "total length", count: "recordings" },
+  performer: { name: "name", year: "earliest recording", length: "total length", count: "recordings" },
+  work: { name: "name", year: "earliest recording", length: "total length", count: "recordings" },
+  album: { artist: "artist", name: "title", year: "year", length: "total length", count: "recordings" },
+  recording: { track: "track order", name: "name", year: "year", length: "length" },
+} as const satisfies Record<SortLevel, Partial<Record<SortField, string>>>;
+
+export function sortFields(level: SortLevel): [SortField, string][] {
+  return Object.entries(SORT_FIELDS[level]) as [SortField, string][];
+}
+
+export function defaultSortField(level: SortLevel): SortField {
+  return sortFields(level)[0]![0];
+}
+
+export function sortLevels(): SortLevel[] {
+  return Object.keys(SORT_FIELDS) as SortLevel[];
 }

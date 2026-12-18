@@ -105,6 +105,7 @@ impl Session {
             pills: self.pills.iter().map(|(p, _)| p.clone()).collect(),
             text: self.text.clone(),
             grouping: self.grouping.clone(),
+            ..Query::default()
         }
     }
 

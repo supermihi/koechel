@@ -38,9 +38,23 @@ Results are grouped by a list of keys, empty for none (D41). Groups may overlap:
 - Grouped by album, the groups are the matching albums (*direct*) and the albums that only contain matching recordings (*indirect*). Whether an album is direct depends on the query only, not on enclosing groups (D53).
 - Results without a key follow at the end of the level, grouped by the remaining keys.
 - An album has only the album key. Without it in the grouping, an album is listed only if none of its recordings is listed as a direct result.
-- Within an album group, recordings of the same rank are in track order, as in the tracklist the album shows.
 - Direct results rank above indirect ones; a group ranks by its best member, an indirect album below direct results, and lower still if it contains only borrowing ones.
 - Within an album's group, a recording that borrows only from that album is direct: `abbey` lists *Abbey Road* with its 17 songs, none of them indirect.
+
+## Order
+
+Each level is ordered by its own field and direction (D56): the groups by a key, and the recordings, among which are the albums that are groups where results are not grouped by album. Rank comes first under any order: indirect results stay after direct ones. Unknown values come last in either direction, and ties keep the default order.
+
+| Field | Of a group | Of a recording | Default of |
+|---|---|---|---|
+| name | an artist's name; a work's composers, then its title; an album's title | its composers, then its work's title | composers, performers, works |
+| artist | an album's artist credit, then year and title | as *name* | albums |
+| track order | as *name* | within an album group its tracklist, else as *name* | recordings |
+| year | an album's year; else the earliest of its recordings | its year | |
+| length | the total length of its recordings | its length | |
+| count | the number of its recordings | none | |
+
+Defaults are ascending.
 
 **Subsumption**, ungrouped only: a matching album stands for a recording on it, which is then listed only in the album's group, if (a) the recording borrows, or the album is a pill, or (b) all the album's recordings match and it is a single track. Other matching recordings on the album are listed both in its group and on their own. Adding a word may therefore unfold a row out of a shown album, e.g. `beatles` → `beatles octopus`; the set of results still only shrinks.
 

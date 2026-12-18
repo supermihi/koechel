@@ -8,7 +8,7 @@ import { entityName, entityPill, pillKey } from "./display.ts";
 import { contents, lineEntity, lineIs, lineTracklist, outline, type Line } from "./outline.ts";
 import { fromSearch, toQuery, toSearch, type Selection } from "./selection.ts";
 import { CardState } from "./card.svelte.ts";
-import type { GroupKey, RecordingDetail, Pill, Results, Suggestion } from "./types.ts";
+import { defaultSortField, type GroupKey, type RecordingDetail, type Pill, type Results, type Sort, type SortField, type SortLevel, type Suggestion } from "./types.ts";
 
 /** The typing pause after which the suggestion list opens (ui.md, *Suggestion list*). */
 export const SUGGEST_DELAY_MS = 250;
@@ -38,6 +38,8 @@ export class AppState {
   text = $state("");
   /** Outermost first. */
   grouping = $state<GroupKey[]>([]);
+  /** The levels not ordered by relevance. A key turned off keeps its order. */
+  sort = $state<Sort[]>([]);
 
   /** Only the core data is shown (ui.md, *Settings*); kept in the browser. */
   zen = $state(localStorage.getItem(ZEN_KEY) === "true");
@@ -93,7 +95,7 @@ export class AppState {
   #reselect: string | null = null;
 
   selection(): Selection {
-    return { pills: this.pills, text: this.text, grouping: this.grouping };
+    return { pills: this.pills, text: this.text, grouping: this.grouping, sort: this.sort };
   }
 
   /** Takes the selection state from the URL's query string. */
@@ -102,6 +104,7 @@ export class AppState {
     this.pills = s.pills;
     this.text = s.text;
     this.grouping = s.grouping;
+    this.sort = s.sort;
     this.closeSuggestions();
     for (const p of s.pills) void this.#name(p);
     void this.refresh();
@@ -213,6 +216,18 @@ export class AppState {
     if (grouping.join() === this.grouping.join()) return;
     this.#reselect = this.selected ? lineEntity(this.selected) : null;
     this.grouping = grouping;
+    this.#changed();
+  }
+
+  /** The order of a level, its default if none is set. */
+  sortOf(level: SortLevel): Sort {
+    return this.sort.find((s) => s.level === level) ?? { level, by: defaultSortField(level), descending: false };
+  }
+
+  /** Orders a level; its default, ascending, is left out of the query. */
+  setSort(level: SortLevel, by: SortField, descending: boolean) {
+    const others = this.sort.filter((s) => s.level !== level);
+    this.sort = by === defaultSortField(level) && !descending ? others : [...others, { level, by, descending }];
     this.#changed();
   }
 

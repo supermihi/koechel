@@ -5,8 +5,11 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use koechel_api::{
-    AlbumRef, AlbumRow, ArtistRef, Counts, Entity, EntityKind, Group, GroupKey, Node, RecordingRow, Pill, Query, ResultNode, Results, WorkRow,
+    AlbumRef, AlbumRow, ArtistRef, Counts, Entity, EntityKind, Group, GroupKey, Node, RecordingRow, Pill, Query, ResultNode, Results, Sort,
+    SortField, SortLevel, WorkRow,
 };
+
+use crate::project::fold;
 
 /// A place on an album, ordered as its tracklist: whether it is only on another
 /// release than the tracklist's, then disc and track.
@@ -125,6 +128,12 @@ impl<'a> Tree<'a> {
         recordings.iter().filter_map(|i| self.m.recordings[*i].row.length_ms).reduce(|a, b| a + b)
     }
 
+    /// The order of a level, unless it is its default, ascending, which is
+    /// the order the tree is built in.
+    fn sort(&self, level: SortLevel) -> Option<&'a Sort> {
+        self.query.sort.iter().find(|s| s.level == level && (s.descending || s.by != SortField::default_for(level)))
+    }
+
     fn nodes(&self) -> Vec<Node> {
         let mut items = Items { recordings: (0..self.m.recordings.len()).collect(), albums: (0..self.m.albums.len()).collect() };
         if self.query.grouping.is_empty() {
@@ -223,6 +232,9 @@ impl<'a> Tree<'a> {
             groups = merged(groups);
         }
         let mut nodes: Vec<Node> = groups.into_iter().map(|(g, _)| Node::Group(g)).collect();
+        if let Some(s) = self.sort(key.into()) {
+            sort_nodes(&mut nodes, s);
+        }
         nodes.extend(self.level(rest, keyless, album));
         nodes
     }
@@ -248,7 +260,11 @@ impl<'a> Tree<'a> {
         let first_indirect = recordings.partition_point(|(_, via)| via.is_empty());
         let indirect = recordings.split_off(first_indirect);
         let albums = albums.into_iter().map(|a| Node::Group(self.album_group(a)));
-        recordings.into_iter().map(node).chain(albums).chain(indirect.into_iter().map(node)).collect()
+        let mut nodes: Vec<Node> = recordings.into_iter().map(node).chain(albums).chain(indirect.into_iter().map(node)).collect();
+        if let Some(s) = self.sort(SortLevel::Recording) {
+            sort_nodes(&mut nodes, s);
+        }
+        nodes
     }
 
     /// A matching album where results are not grouped by album: a group of
@@ -307,4 +323,71 @@ fn sort_name(e: &Entity) -> (String, Option<i32>, String, String) {
         Entity::Album(a) => a.artist.clone(),
     };
     (by, year, e.name().to_string(), e.pill().to_string())
+}
+
+/// A part of what a node is ordered by.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum Part {
+    Text(String),
+    Number(i64),
+}
+
+/// What a node is ordered by; `None` if unknown. `index` is its place in
+/// the default order.
+fn value(node: &Node, by: SortField, index: usize) -> Option<Vec<Part>> {
+    let text = |s: &str| Part::Text(fold(s));
+    let names = |artists: Vec<&ArtistRef>| text(&artists.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", "));
+    let number = |n: i64| Some(vec![Part::Number(n)]);
+    match (node, by) {
+        (_, SortField::Track) => number(index as i64),
+        (Node::Result(r), SortField::Name | SortField::Artist) => Some(vec![names(r.row.composers()), text(&r.row.work)]),
+        (Node::Result(r), SortField::Year) => number(r.row.year?.into()),
+        (Node::Result(r), SortField::Length) => number(r.row.length_ms?),
+        (Node::Result(_), SortField::Count) => None,
+        (Node::Group(g), SortField::Name | SortField::Artist) => Some(match (&g.keys[0], by) {
+            (Entity::Album(a), SortField::Artist) => vec![text(&a.artist), Part::Number(a.year.unwrap_or(i32::MAX).into()), text(&a.title)],
+            (Entity::Work(w), _) => vec![names(w.composers.iter().collect()), text(&w.title)],
+            (e, _) => vec![text(e.name())],
+        }),
+        (Node::Group(g), SortField::Year) => match &g.keys[0] {
+            Entity::Album(a) => number(a.year?.into()),
+            Entity::Artist(_) | Entity::Work(_) => number(earliest(&g.nodes)?.into()),
+        },
+        (Node::Group(g), SortField::Length) => number(g.length_ms?),
+        (Node::Group(g), SortField::Count) => number(g.matches.into()),
+    }
+}
+
+/// Lower is better: a direct result or album, or a group by its best member.
+fn rank(node: &Node) -> u8 {
+    match node {
+        Node::Group(g) => group_rank(g),
+        Node::Result(r) => u8::from(!r.via.is_empty()),
+    }
+}
+
+/// The earliest year of the recordings in a subtree.
+fn earliest(nodes: &[Node]) -> Option<i32> {
+    nodes
+        .iter()
+        .filter_map(|n| match n {
+            Node::Group(g) => earliest(&g.nodes),
+            Node::Result(r) => r.row.year,
+        })
+        .min()
+}
+
+/// Orders nodes that are in the default order by `s`: indirect ones after
+/// direct ones, unknown values last in either direction, ties in the
+/// default order (the sort is stable).
+fn sort_nodes(nodes: &mut Vec<Node>, s: &Sort) {
+    let mut keyed: Vec<(u8, Option<Vec<Part>>, Node)> = nodes.drain(..).enumerate().map(|(i, n)| (rank(&n), value(&n, s.by, i), n)).collect();
+    keyed.sort_by(|(ra, a, _), (rb, b, _)| {
+        ra.cmp(rb).then_with(|| match (a, b) {
+            (Some(a), Some(b)) if s.descending => b.cmp(a),
+            (Some(a), Some(b)) => a.cmp(b),
+            _ => a.is_none().cmp(&b.is_none()),
+        })
+    });
+    nodes.extend(keyed.into_iter().map(|(_, _, n)| n));
 }

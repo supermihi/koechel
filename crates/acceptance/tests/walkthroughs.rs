@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 use koechel_api::client::Client;
-use koechel_api::{Entity, Group, GroupKey, Node, RecordingRow, Pill, Query, Role, Suggestion};
+use koechel_api::{Entity, Group, GroupKey, Node, RecordingRow, Pill, Query, Role, Sort, SortField, SortLevel, Suggestion};
 
 const RACHMANINOV: &str = "44b16e44-da77-4580-b851-0d765904573e";
 const RACH_PC3: &str = "21b5596b-5b70-320c-bf3f-c7285f770783";
@@ -774,4 +774,57 @@ fn alias_german_and_english_work_names_words_in_any_order() {
 #[test]
 fn alias_punctuation_only_suggests_nothing() {
     assert!(suggestions(&client(), &query(&[]), " - ").is_empty());
+}
+
+/// Whether known values are in order and unknown ones come after them.
+fn in_order(values: &[Option<i64>], descending: bool) -> bool {
+    let known: Vec<i64> = values.iter().map_while(|v| *v).collect();
+    let ordered = if descending { known.is_sorted_by(|a, b| a >= b) } else { known.is_sorted() };
+    ordered && values[known.len()..].iter().all(Option::is_none)
+}
+
+/// Each level is ordered as asked (WP-ARTIST): composers by number of
+/// recordings, their recordings by year.
+#[test]
+fn explicit_order_sorts_each_level() {
+    let sort = vec![
+        Sort { level: SortLevel::Composer, by: SortField::Count, descending: true },
+        Sort { level: SortLevel::Recording, by: SortField::Year, descending: false },
+    ];
+    let groups = grouped(&Query { sort, ..query(&[]) }, &[GroupKey::Composer]);
+    assert!(groups.len() > 3, "{groups:#?}");
+    let counts: Vec<Option<i64>> = groups.iter().map(|g| Some(g.matches.into())).collect();
+    assert!(in_order(&counts, true), "{counts:?}");
+    for g in &groups {
+        let years: Vec<Option<i64>> = g.nodes.iter().filter_map(|n| if let Node::Result(r) = n { Some(r.row.year.map(i64::from)) } else { None }).collect();
+        assert!(in_order(&years, false), "{years:?}");
+    }
+}
+
+/// Ungrouped, albums are ordered among the recordings, by the total length
+/// of their matching ones.
+#[test]
+fn ungrouped_order_mixes_albums_and_recordings() {
+    let sort = vec![Sort { level: SortLevel::Recording, by: SortField::Length, descending: true }];
+    let nodes = client().results(&Query { sort, ..query(&[]) }).unwrap().nodes;
+    assert!(nodes.iter().any(|n| matches!(n, Node::Group(_))) && nodes.iter().any(|n| matches!(n, Node::Result(_))));
+    let lengths: Vec<Option<i64>> = nodes
+        .iter()
+        .map(|n| match n {
+            Node::Group(g) => g.length_ms,
+            Node::Result(r) => r.row.length_ms,
+        })
+        .collect();
+    assert!(in_order(&lengths, true), "{lengths:?}");
+}
+
+/// Indirect results come last in any order.
+#[test]
+fn indirect_results_come_last_in_any_order() {
+    let indirect = |n: &Node| matches!(n, Node::Result(r) if !r.via.is_empty());
+    for by in [SortField::Name, SortField::Track, SortField::Year, SortField::Length] {
+        let sort = vec![Sort { level: SortLevel::Recording, by, descending: true }];
+        let nodes = client().results(&Query { sort, ..typed(&Query::default(), "concerto 3 kondrashin") }).unwrap().nodes;
+        assert!(nodes.iter().any(indirect) && nodes.iter().map(indirect).is_sorted(), "{by:?}: {nodes:#?}");
+    }
 }

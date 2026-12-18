@@ -861,7 +861,7 @@
     "/api/results": {
       "post": {
         "summary": "The results of a query.",
-        "description": "The recordings and albums that match every pill and every word of the\ntext. A pill or word matches\n- by an artist: the recordings and albums crediting them, including as\n  composer or lyricist of what is performed (an album credits whom its own\n  credit names and whoever is credited on all its recordings);\n- by a work: the recordings of it or of works that are part of it;\n- by an album: the album, and the recordings it contains;\n- by a recording (words only): the recording.\n\nThey are grouped by the keys of `grouping`; a repeated key is an error. A\nrecording's performers are the main ones, without pills. Direct results\ncome before indirect ones, and results without a key at the end of their\nlevel, grouped by the remaining keys. Grouped by album with an album pill,\nonly that album is a group.\n\nA matching album is a group of its matching recordings wherever it is\nlisted. Without the album key in the grouping, it is listed only if none\nof its recordings is listed as a direct result.\n\nUngrouped, a matching album stands for a recording on it, which is listed\nonly in the album, if the recording matches some word only by an album's\ntitle, if the album is a pill, or if it is a single track and everything\non the album matches.",
+        "description": "The recordings and albums that match every pill and every word of the\ntext. A pill or word matches\n- by an artist: the recordings and albums crediting them, including as\n  composer or lyricist of what is performed (an album credits whom its own\n  credit names and whoever is credited on all its recordings);\n- by a work: the recordings of it or of works that are part of it;\n- by an album: the album, and the recordings it contains;\n- by a recording (words only): the recording.\n\nThey are grouped by the keys of `grouping`; a repeated key, like a\nrepeated level in `sort`, is an error. A recording's performers are the\nmain ones, without pills. Direct results come before indirect ones, in\nany order. Results without a key are at the end of their level, grouped\nby the remaining keys. Grouped by album with an album pill,\nonly that album is a group.\n\nA matching album is a group of its matching recordings wherever it is\nlisted. Without the album key in the grouping, it is listed only if none\nof its recordings is listed as a direct result.\n\nUngrouped, a matching album stands for a recording on it, which is listed\nonly in the album, if the recording matches some word only by an album's\ntitle, if the album is a pill, or if it is a single track and everything\non the album matches.",
         "operationId": "results",
         "requestBody": {
           "content": {
@@ -2000,7 +2000,7 @@
             "items": {
               "$ref": "#/components/schemas/GroupKey"
             },
-            "description": "The keys to group results by, outermost first, each at most once;\nempty for an ungrouped list. Within an album, results are in track\norder. No effect on suggestions.",
+            "description": "The keys to group results by, outermost first, each at most once;\nempty for an ungrouped list. No effect on suggestions.",
             "default": []
           },
           "pills": {
@@ -2008,6 +2008,14 @@
             "items": {
               "$ref": "#/components/schemas/Pill"
             },
+            "default": []
+          },
+          "sort": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sort"
+            },
+            "description": "How to order the levels of the result tree, each level at most once.\nA level without an order has its default, ascending: composers,\nperformers and works by name, albums by artist, recordings in track\norder.",
             "default": []
           },
           "text": {
@@ -2327,6 +2335,48 @@
             "minimum": 0
           }
         }
+      },
+      "Sort": {
+        "type": "object",
+        "description": "The order of one level. In any order, indirect results come after\ndirect ones; ties keep the default order.",
+        "required": [
+          "level",
+          "by"
+        ],
+        "properties": {
+          "by": {
+            "$ref": "#/components/schemas/SortField"
+          },
+          "descending": {
+            "type": "boolean"
+          },
+          "level": {
+            "$ref": "#/components/schemas/SortLevel"
+          }
+        }
+      },
+      "SortField": {
+        "type": "string",
+        "description": "What a level is ordered by. Unknown values come last.",
+        "enum": [
+          "name",
+          "artist",
+          "track",
+          "year",
+          "length",
+          "count"
+        ]
+      },
+      "SortLevel": {
+        "type": "string",
+        "description": "A level of the result tree: the groups by a key, or the recordings\n(with the albums that are groups where results are not grouped by\nalbum).",
+        "enum": [
+          "album",
+          "work",
+          "composer",
+          "performer",
+          "recording"
+        ]
       },
       "Suggestion": {
         "type": "object",

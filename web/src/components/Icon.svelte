@@ -3,7 +3,7 @@
      is the tooltip and what screen readers say. A composer and a performer
      (as counted, not as a role on a row) are a person with a pen or a note, a work is a staff with the same pen. -->
 <script lang="ts" module>
-  export type IconName = "artist" | "composer" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "keyboard" | "grip" | "chevron" | "list" | "cog" | "search" | "musicbrainz";
+  export type IconName = "artist" | "composer" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "keyboard" | "grip" | "chevron" | "sort" | "sort-asc" | "sort-desc" | "list" | "cog" | "search" | "musicbrainz";
 </script>
 
 <script lang="ts">
@@ -63,5 +63,15 @@
   {:else if name === "grip"}
     <circle cx="9" cy="6" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="9" cy="18" r="1" />
     <circle cx="15" cy="6" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="18" r="1" />
+  {:else if name === "sort"}
+    <!-- Arrows up and down: ordered by relevance. -->
+    <path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" />
+  {:else if name === "sort-asc" || name === "sort-desc"}
+    <!-- Bars from the first value to the last: short to long ascending, long to short descending. -->
+    {#if name === "sort-asc"}
+      <path d="m3 8 4-4 4 4" /><path d="M7 4v16" /><path d="M11 12h4" /><path d="M11 16h7" /><path d="M11 20h10" />
+    {:else}
+      <path d="m3 16 4 4 4-4" /><path d="M7 20V4" /><path d="M11 4h10" /><path d="M11 8h7" /><path d="M11 12h4" />
+    {/if}
   {/if}
 </svg>

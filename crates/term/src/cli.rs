@@ -180,7 +180,7 @@ impl From<TuiArgs> for Query {
 
 impl From<QueryArgs> for Query {
     fn from(a: QueryArgs) -> Self {
-        Query { pills: a.pills, text: a.text, grouping: a.grouping }
+        Query { pills: a.pills, text: a.text, grouping: a.grouping, ..Query::default() }
     }
 }
 
