@@ -21,7 +21,7 @@
      only the length, a fact about the audio, has a column at the right:
      a recording's, or an album's in total. -->
 <script lang="ts">
-  import { names, performerIcon, performerLabel, sideNames, year, duration, totalLength } from "../lib/display.ts";
+  import { names, performerIcon, performerLabel, sideNames, year, duration } from "../lib/display.ts";
   import {
     dividerText,
     headerAlbum,
@@ -62,6 +62,8 @@
   const recording = $derived(lineRecording(line));
   /** A group's album, whose length is in the column of lengths. */
   const groupAlbum = $derived(line.item.type === "group" ? headerAlbum(line.item.header) : null);
+  /** A group's length, in the column of lengths: its album's, else its recordings'. */
+  const groupLength = $derived(line.item.type === "group" ? (groupAlbum?.length_ms ?? headerLength(line.item.header)) : null);
   const tracklist = $derived(lineTracklist(line) !== null);
   const albums = $derived(lineAlbums(line, app.pills, selected));
   const details = $derived(app.detailsOf(line));
@@ -228,9 +230,9 @@
       <span class="w-16 shrink-0 text-right font-mono text-[13px] leading-6 text-faint tabular-nums"
         >{duration(recording.length_ms)}</span
       >
-    {:else if groupAlbum?.length_ms != null}
+    {:else if groupLength != null}
       <span class="w-16 shrink-0 text-right font-mono text-[13px] leading-6 text-faint tabular-nums"
-        >{duration(groupAlbum.length_ms)}</span
+        >{duration(groupLength)}</span
       >
     {/if}
   </div>
@@ -270,7 +272,6 @@
   {@const album = headerAlbum(h)}
   {@const steps = shown(h, k)}
   {@const note = headerCount(h)}
-  {@const total = headerLength(h)}
   {@const credit = steps.length === 1 && album ? steps[0]!.by : ""}
   <div class="flex flex-wrap items-center gap-x-2" title={sideTip(side) || undefined}>
     {#each steps as s, i}
@@ -290,7 +291,6 @@
     {/each}
     {#if album?.owned_via}<span class="text-sm text-owned">via {album.owned_via}</span>{/if}
     {#if note}<span class="text-sm"><CountOf count={note} /></span>{/if}
-    {#if total !== null && !app.zen}<span class="text-sm text-faint tabular-nums">{totalLength(total)}</span>{/if}
     {@render sidePerformers(side)}
   </div>
   {#if credit}<div class="text-sm text-muted">{@render entity(credit, album!.artists.map(menu.artist))}</div>{/if}
