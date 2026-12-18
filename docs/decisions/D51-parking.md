@@ -6,7 +6,7 @@ summary: Files and directories can be parked at any time and are left alone unti
 
 **Context:** Parts of a collection are not to be worked on, or not now. Where the music is and what to work on are different questions.
 
-**Choice:** A reversible review decision on a path, inherited by everything below it. Rules: [files](../reference/files.md#parking).
+**Choice:** A reversible decision on a path, recorded in the collection file (D38) and inherited by everything below it. Rules: [files](../reference/files.md#parking).
 
 **Rejected:**
 - *Scan exclusions:* directories only, a rescan to undo, invisible in reports.

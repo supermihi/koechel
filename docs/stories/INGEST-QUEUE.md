@@ -6,12 +6,12 @@ summary: A queue of inferred releases, best evidence first, each signed off by h
 missing:
 ---
 
-I work through my collection over many sessions. Köchel proposes releases, those with the best evidence first, and I accept, correct, reject or park each.
+I work through my collection over many sessions. Köchel proposes releases, those with the best evidence first, and I match each to the release it is, or park its files. Matched releases wait for my approval ([INGEST-DIFF](INGEST-DIFF.md)).
 
 Decisions: [D38](../decisions/D38-ingestion-of-real-collections.md), [D43](../decisions/D43-matching-files-to-releases.md)
 
 ## Acceptance criteria
 
-- Nothing enters the collection without my signoff.
-- Decisions survive restarts, scans, re-matching and rebuilds. Rejected candidates and parked files do not come back by themselves.
-- Reviewing is the same as in [INGEST-FILE](INGEST-FILE.md).
+- Nothing is matched or approved without my signoff. A match can be confirmed for several releases at once.
+- Decisions survive restarts, scans, re-matching and rebuilds. Parked files are proposed for nothing until unparked.
+- Matching is the same as in [INGEST-FILE](INGEST-FILE.md).

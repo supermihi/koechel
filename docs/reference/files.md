@@ -28,10 +28,10 @@ Matching is a pure function of the inventory and MB, and each match replaces all
 
 ## Parking
 
-Parking means "propose nothing for this until I say so" (D51). It is a review decision, reversible and distinct from rejecting a candidate.
+Parking means "propose nothing for this until I say so" (D51). It is a review decision, and reversible.
 
 - Marks are stored per path, for files and directories, with an optional note. The mark on the nearest ancestor counts, so an album can be unparked inside a parked directory. Marks below stay when a directory is parked or unparked, unless asked to clear them.
 - Scans ignore marks, so unparking takes effect at once. Coverage counts parked files separately.
 - Matching uses parked files neither as evidence nor for completeness. Candidates with files parked later are hidden until they are unparked.
-- Parking a directory does not affect accepted files in it.
+- Parking a directory does not affect matched files in it.
 - A mark on a file does not follow it when moved.
