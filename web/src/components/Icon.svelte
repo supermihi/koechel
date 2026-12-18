@@ -57,7 +57,7 @@
     <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
   {:else if name === "musicbrainz"}
     <!-- The MusicBrainz logo's two halves in outline (assets/musicbrainz_outline.svg), scaled onto the grid. -->
-    <g transform="translate(2.104 0.779) scale(0.1558)" stroke-width="9"><g transform="matrix(.99083878 0 0 .97959271 .017679 1.238465)"><g transform="matrix(.98480464 0 0 1 1.929811 0)"><path d="m73 0v144l61-35v-74z"/><path d="m54 0-61 35v74l61 35z"/></g></g></g>
+    <g transform="translate(2.104 0.779) scale(0.1558)" stroke-width="8"><g transform="matrix(.99083878 0 0 .97959271 .017679 1.238465)"><g transform="matrix(.98480464 0 0 1 1.929811 0)"><path d="m70 0v144l61-35v-74z"/><path d="m57 0-61 35v74l61 35z"/></g></g></g>
   {:else if name === "chevron"}
     <path d="m9 18 6-6-6-6" />
   {:else if name === "grip"}
