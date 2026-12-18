@@ -56,8 +56,8 @@
   {:else if name === "search"}
     <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
   {:else if name === "musicbrainz"}
-    <!-- The MusicBrainz logo in outline (assets/musicbrainz_outline.svg), scaled onto the grid. -->
-    <g transform="translate(1.974 0.632) scale(0.1579)" stroke-width="12"><g transform="matrix(.99083878 0 0 .97959271 .017679 1.238465)"><g transform="matrix(.98480464 0 0 1 1.929811 0)"><path d="m66 0v144l61-35v-74z"/><path d="m61 60-1-1v-5l1-1v-12h-1v-21l1-1v-19l-61 35v74l61 35z"/></g><path d="m62.002894 53-26.589726 16v-12l26.589726-16v-23l-32.045543 19.86h-.05909a2.7279089 2.77 0 0 0 -.256049.2l-.206809.17a2.8559335 2.9 0 0 0 -.187113.22c-.05909.07-.128024.14-.177264.22a2.4817077 2.52 0 0 0 -.147721.25 2.757453 2.8 0 0 0 -.128025.25c0 .09-.06894.18-.09848.28a2.7180608 2.76 0 0 0 -.07878.27 2.5210999 2.56 0 0 0 0 .27 2.9544139 3 0 0 0 0 .32v.08 50.61a10.832851 11 0 0 0 -7.878437 2c-4.766454 3.22-6.381534 9.28-3.939218 13 2.442315 3.72 8.06555 3.9 12.80246.68 2.718061-1.84 5.298249-4.07 5.908828-6.68a10.448777 10.61 0 0 0 0-2c0-.14 0-.28 0-.42v-21.58l26.589721-16z"/></g></g>
+    <!-- The MusicBrainz logo's two halves in outline (assets/musicbrainz_outline.svg), scaled onto the grid. -->
+    <g transform="translate(1.974 0.632) scale(0.1579)" stroke-width="12"><g transform="matrix(.99083878 0 0 .97959271 .017679 1.238465)"><g transform="matrix(.98480464 0 0 1 1.929811 0)"><path d="m66 0v144l61-35v-74z"/><path d="m61 0-61 35v74l61 35z"/></g></g></g>
   {:else if name === "chevron"}
     <path d="m9 18 6-6-6-6" />
   {:else if name === "grip"}
