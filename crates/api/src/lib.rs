@@ -471,20 +471,62 @@ pub struct WorkRow {
     pub composer_first: bool,
 }
 
-/// An artist: its display name.
+/// The kind of an artist.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum ArtistKind {
+    Person,
+    Group,
+    Orchestra,
+    Choir,
+    Other,
+}
+
+/// In how many recordings an artist has a role.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct RoleCount {
+    pub role: Role,
+    pub recordings: u32,
+}
+
+/// An artist: what Köchel knows about them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ArtistDetail {
     pub id: String,
+    /// The display name.
     pub name: String,
+    pub kind: ArtistKind,
+    /// Other names the artist is found by, sorted.
+    pub names: Vec<String>,
+    /// The roles the artist has on recordings, with the number of recordings
+    /// for each, the most frequent first.
+    pub roles: Vec<RoleCount>,
+    /// How many albums have the artist in their artist credit.
+    pub albums: u32,
 }
 
-/// A work: its display name. Any work in the collection's data.
+/// A work: what Köchel knows about it. Any work in the collection's data.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct WorkDetail {
     pub id: String,
+    /// The display name.
     pub name: String,
+    pub composers: Vec<ArtistRef>,
+    /// Whether the work is known by its composer, as classical works are.
+    pub composer_first: bool,
+    /// Other names the work is found by, sorted.
+    pub names: Vec<String>,
+    /// Its ancestors in the work hierarchy, the root first.
+    pub parents: Vec<WorkRef>,
+    /// Its direct parts, sorted by name.
+    pub parts: Vec<WorkRef>,
+    /// How many recordings of the collection are of the work or of one of
+    /// its parts.
+    pub recordings: u32,
 }
 
 /// A recording: its summary and its tracks, once each, however many copies

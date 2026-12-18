@@ -102,3 +102,22 @@ fn ureq_post(path: &str, body: &str) -> (u16, String) {
         .unwrap();
     (resp.status().as_u16(), resp.body_mut().read_to_string().unwrap())
 }
+
+/// ENTITY-DETAILS: an artist and a work say what the collection holds of them.
+#[test]
+fn entity_details_artist_and_work() {
+    use koechel_api::{ArtistKind, Role};
+    let c = client();
+    let artist = c.artist(RACHMANINOV).unwrap();
+    assert_eq!(artist.kind, ArtistKind::Person);
+    assert!(artist.roles.iter().any(|r| r.role == Role::Composer && r.recordings > 0), "{artist:?}");
+    assert!(artist.roles.windows(2).all(|w| w[0].recordings >= w[1].recordings), "{artist:?}");
+
+    let work = c.work(RACH_PC3).unwrap();
+    assert!(work.composers.iter().any(|a| a.id == RACHMANINOV), "{work:?}");
+    assert!(work.recordings > 0, "{work:?}");
+    assert!(!work.parts.is_empty(), "{work:?}");
+    let part = c.work(&work.parts[0].id).unwrap();
+    assert!(part.parents.iter().any(|p| p.id == RACH_PC3), "{part:?}");
+    assert!(!part.names.contains(&part.name), "{part:?}");
+}

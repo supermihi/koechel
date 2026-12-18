@@ -18,8 +18,8 @@ use crate::project;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params_from_iter};
 
 pub use koechel_api::{
-    AlbumDetail, AlbumRef, AlbumRow, ArtistDetail, ArtistRef, Credit, Entity, EntityKind, RecordingDetail, RecordingTrack,
-    RecordingRow, Pill, Query, Results, Role, Suggestion, WorkDetail, WorkRef, WorkRow,
+    AlbumDetail, AlbumRef, AlbumRow, ArtistDetail, ArtistKind, ArtistRef, Credit, Entity, EntityKind, RecordingDetail, RecordingTrack,
+    RecordingRow, Pill, Query, Results, Role, RoleCount, Suggestion, WorkDetail, WorkRef, WorkRow,
 };
 
 /// SQL for the id of the release whose tracklist is the album's: its
@@ -80,14 +80,79 @@ impl Engine {
             .optional()?)
     }
 
+    /// Other names of an entity of kind `kind`, sorted.
+    fn other_names(&self, kind: &str, id: &str, display: &str) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT name FROM name WHERE entity_kind = ?1 AND entity_id = ?2 AND name <> ?3 ORDER BY name",
+        )?;
+        Ok(stmt.query_map((kind, id, display), |r| r.get(0))?.collect::<rusqlite::Result<_>>()?)
+    }
+
     pub fn artist(&self, id: &str) -> Result<Option<ArtistDetail>> {
-        let name = self.display_name("artist", id)?;
-        Ok(name.map(|name| ArtistDetail { id: id.to_string(), name }))
+        let row: Option<(String, String, u32)> = self
+            .conn
+            .query_row(
+                "SELECT display_name, kind, (SELECT count(*) FROM album_artist WHERE artist = ?1) FROM artist WHERE id = ?1",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()?;
+        let Some((name, kind, albums)) = row else { return Ok(None) };
+        let kind = match kind.as_str() {
+            "person" => ArtistKind::Person,
+            "group" => ArtistKind::Group,
+            "orchestra" => ArtistKind::Orchestra,
+            "choir" => ArtistKind::Choir,
+            _ => ArtistKind::Other,
+        };
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT role, count(DISTINCT subject_id) AS n FROM credit
+              WHERE artist = ?1 AND subject_kind = 'recording' GROUP BY role",
+        )?;
+        let mut roles: Vec<RoleCount> = stmt
+            .query_map([id], |r| Ok((r.get::<_, String>(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<Vec<_>>>()?
+            .into_iter()
+            .filter_map(|(role, recordings)| {
+                Role::ALL.into_iter().find(|r| r.as_str() == role).map(|role| RoleCount { role, recordings })
+            })
+            .collect();
+        roles.sort_by_key(|r| (std::cmp::Reverse(r.recordings), r.role));
+        let names = self.other_names("artist", id, &name)?;
+        Ok(Some(ArtistDetail { id: id.to_string(), name, kind, names, roles, albums }))
     }
 
     pub fn work(&self, id: &str) -> Result<Option<WorkDetail>> {
-        let name = self.display_name("work", id)?;
-        Ok(name.map(|name| WorkDetail { id: id.to_string(), name }))
+        let Some(name) = self.display_name("work", id)? else { return Ok(None) };
+        let refs = |sql: &str| -> Result<Vec<WorkRef>> {
+            let mut stmt = self.conn.prepare_cached(sql)?;
+            Ok(stmt
+                .query_map([id], |r| Ok(WorkRef { id: r.get(0)?, title: r.get(1)? }))?
+                .collect::<rusqlite::Result<_>>()?)
+        };
+        let parents = refs(
+            "SELECT w.id, w.display_name FROM work_closure c JOIN work w ON w.id = c.ancestor
+              WHERE c.descendant = ?1 AND c.depth > 0 ORDER BY c.depth DESC, w.display_name",
+        )?;
+        let parts = refs(
+            "SELECT w.id, w.display_name FROM work_part p JOIN work w ON w.id = p.child
+              WHERE p.parent = ?1 ORDER BY w.display_name",
+        )?;
+        let recordings = self.conn.query_row(
+            "SELECT count(*) FROM path WHERE term_kind = 'work' AND term_id = ?1 AND result_kind = 'recording'",
+            [id],
+            |r| r.get(0),
+        )?;
+        Ok(Some(WorkDetail {
+            id: id.to_string(),
+            composers: self.work_composers(id)?,
+            composer_first: self.composer_first(id)?,
+            names: self.other_names("work", id, &name)?,
+            name,
+            parents,
+            parts,
+            recordings,
+        }))
     }
 
     /// Suggestion list completing the trailing words of the query's text:

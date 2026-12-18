@@ -1127,19 +1127,58 @@
       },
       "ArtistDetail": {
         "type": "object",
-        "description": "An artist: its display name.",
+        "description": "An artist: what Köchel knows about them.",
         "required": [
           "id",
-          "name"
+          "name",
+          "kind",
+          "names",
+          "roles",
+          "albums"
         ],
         "properties": {
+          "albums": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many albums have the artist in their artist credit.",
+            "minimum": 0
+          },
           "id": {
             "type": "string"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ArtistKind"
+          },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The display name."
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Other names the artist is found by, sorted."
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleCount"
+            },
+            "description": "The roles the artist has on recordings, with the number of recordings\nfor each, the most frequent first."
           }
         }
+      },
+      "ArtistKind": {
+        "type": "string",
+        "description": "The kind of an artist.",
+        "enum": [
+          "person",
+          "group",
+          "orchestra",
+          "choir",
+          "other"
+        ]
       },
       "ArtistRef": {
         "type": "object",
@@ -2152,6 +2191,24 @@
           "side"
         ]
       },
+      "RoleCount": {
+        "type": "object",
+        "description": "In how many recordings an artist has a role.",
+        "required": [
+          "role",
+          "recordings"
+        ],
+        "properties": {
+          "recordings": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        }
+      },
       "ScanError": {
         "type": "object",
         "required": [
@@ -2296,17 +2353,61 @@
       },
       "WorkDetail": {
         "type": "object",
-        "description": "A work: its display name. Any work in the collection's data.",
+        "description": "A work: what Köchel knows about it. Any work in the collection's data.",
         "required": [
           "id",
-          "name"
+          "name",
+          "composers",
+          "composer_first",
+          "names",
+          "parents",
+          "parts",
+          "recordings"
         ],
         "properties": {
+          "composer_first": {
+            "type": "boolean",
+            "description": "Whether the work is known by its composer, as classical works are."
+          },
+          "composers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArtistRef"
+            }
+          },
           "id": {
             "type": "string"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The display name."
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Other names the work is found by, sorted."
+          },
+          "parents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRef"
+            },
+            "description": "Its ancestors in the work hierarchy, the root first."
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRef"
+            },
+            "description": "Its direct parts, sorted by name."
+          },
+          "recordings": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many recordings of the collection are of the work or of one of\nits parts.",
+            "minimum": 0
           }
         }
       },

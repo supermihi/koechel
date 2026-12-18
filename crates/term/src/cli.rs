@@ -243,8 +243,16 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
                 a.recordings.iter().map(|p| format!("  {}", row_line(p))).collect()
             })
         }
-        Command::Artist { id } => emit(json, &connect()?.artist(&id)?, |a| vec![a.name.clone()]),
-        Command::Work { id } => emit(json, &connect()?.work(&id)?, |w| vec![w.name.clone()]),
+        Command::Artist { id } => emit(json, &connect()?.artist(&id)?, |a| {
+            let roles = a.roles.iter().map(|r| format!("{} {}", r.role.as_str(), r.recordings)).collect::<Vec<_>>();
+            vec![a.name.clone(), format!("  {:?}, {} albums; {}", a.kind, a.albums, roles.join(", "))]
+        }),
+        Command::Work { id } => emit(json, &connect()?.work(&id)?, |w| {
+            let composers = w.composers.iter().map(|c| c.name.as_str()).collect::<Vec<_>>();
+            let mut lines = vec![w.name.clone(), format!("  {}; {} recordings", composers.join(", "), w.recordings)];
+            lines.extend(w.parts.iter().map(|p| format!("  - {}", p.title)));
+            lines
+        }),
         Command::Repl { query } => crate::repl::run(connect()?, query.into()),
         Command::Tui { start } => crate::tui::run(connect()?, start.into()),
         Command::Inventory { command } => inventory(&connect()?, command, json),
