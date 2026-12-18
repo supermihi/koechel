@@ -43,7 +43,7 @@
       <span
         role="group"
         class="flex items-center gap-1 rounded-md bg-sunken py-0.5 pr-1 pl-1.5 text-sm"
-        oncontextmenu={(e) => app.openMenu(e, [menu.pill(pill, app.pillName(pill))])}
+        {...app.card.on([menu.pill(pill, app.pillName(pill))])}
       >
         <KindTag kind={pill.kind} />
         <span class="max-w-64 truncate">{app.pillName(pill)}</span>

@@ -5,7 +5,9 @@ type S = components["schemas"];
 export type AlbumDetail = S["AlbumDetail"];
 export type AlbumRef = S["AlbumRef"];
 export type AlbumRow = S["AlbumRow"];
+export type ArtistDetail = S["ArtistDetail"];
 export type ArtistRef = S["ArtistRef"];
+export type Credit = S["Credit"];
 export type Counts = S["Counts"];
 export type Entity = S["Entity"];
 export type Group = S["Group"];
@@ -18,6 +20,7 @@ export type Pill = S["Pill"];
 export type Query = S["Query"];
 export type ResultNode = S["ResultNode"];
 export type Results = S["Results"];
+export type WorkDetail = S["WorkDetail"];
 export type Role = S["Role"];
 export type Suggestion = S["Suggestion"];
 

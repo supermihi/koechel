@@ -12,13 +12,19 @@ Deno.test("an artist opens in MusicBrainz and can be a pill", () => {
   eq(t.pill, { kind: "artist", id: "a-schoenberg" });
 });
 
-Deno.test("a title is its work, and its MB recording if it has one track", () => {
-  eq(title({ ...concerto, work_id: "w1" }).map((t) => t.url), ["https://musicbrainz.org/work/w1"]);
-  eq(title(rec("s", [], { work_id: "w1", mb_recording_id: "r1" })).map((t) => t.kind), ["work", "recording"]);
-  eq(title(rec("s", [], { work_id: null, mb_recording_id: "r1" })).map((t) => t.kind), ["recording"]);
+Deno.test("a title is a recording that opens and adds its work", () => {
+  const t = title({ ...concerto, work_id: "w1" });
+  eq([t.kind, t.url, t.pill], ["recording", "https://musicbrainz.org/work/w1", { kind: "work", id: "w1" }]);
+  eq(t.ref, { type: "recording", id: concerto.id, workId: "w1" });
 });
 
-Deno.test("a track and its works cannot be added to the search", () => {
-  const targets = track({ title: "I. Allegro", length_ms: null, mb_recording_id: "r1", works: [{ id: "w2", title: "Concerto: I. Allegro" }] });
-  eq(targets.map((t) => [t.kind, t.pill]), [["recording", null], ["work", null]]);
+Deno.test("a recording without a work opens its MB recording, if it has a single track", () => {
+  const t = title(rec("s", [], { work_id: null, mb_recording_id: "r1" }));
+  eq([t.url, t.pill], ["https://musicbrainz.org/recording/r1", null]);
+  eq(title(rec("s", [], { work_id: null, mb_recording_id: null })).url, null);
+});
+
+Deno.test("a track opens its MB recording and cannot be added to the search", () => {
+  const t = track({ title: "I. Allegro", length_ms: null, mb_recording_id: "r1", works: [{ id: "w2", title: "Concerto: I. Allegro" }] });
+  eq([t.kind, t.url, t.pill], ["track", "https://musicbrainz.org/recording/r1", null]);
 });

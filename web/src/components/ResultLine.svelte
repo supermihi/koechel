@@ -63,7 +63,6 @@
   const groupAlbum = $derived(line.item.type === "group" ? headerAlbum(line.item.header) : null);
   const tracklist = $derived(lineTracklist(line) !== null);
   const albums = $derived(lineAlbums(line, app.pills, selected));
-  const allAlbums = $derived(lineAlbums(line, app.pills, true));
   const details = $derived(app.detailsOf(line));
   const viaAlbums = $derived(line.item.type === "result" ? line.item.result.via.map(menu.album) : []);
   const ownedOn = $derived(recording ? recording.owned_on.map(menu.album) : []);
@@ -167,7 +166,7 @@
         {#if c.title}
           <div class="flex items-baseline gap-x-3">
             <span class="min-w-0">
-              {@render workTitle(row.work, menu.title(row), c.composers, row.composer_first, second ? "" : sideTip(c.side))}
+              {@render workTitle(row.work, [menu.title(row)], c.composers, row.composer_first, second ? "" : sideTip(c.side))}
               {#if c.year !== null}<span class="ml-1 font-mono text-[13px] text-faint tabular-nums">{year(c.year)}</span>{/if}
             </span>
             {#if !second}{@render sidePerformers(c.side)}{/if}
@@ -178,7 +177,7 @@
             {#each c.performers as a (a.id)}
               {@const label = performerLabel(row, a)}
               <!-- svelte-ignore a11y_no_static_element_interactions -->
-              <span class="entity inline-flex items-baseline gap-1" oncontextmenu={(e) => app.openMenu(e, [menu.artist(a)])}>
+              <span class="entity inline-flex items-baseline gap-1" {...app.card.on([menu.artist(a)])}>
                 <span class="text-faint"><Icon name={performerIcon(row, a)} {label} class="size-[0.85em]" /></span
                 >{a.name}
               </span>
@@ -194,7 +193,7 @@
           {#if albums && app.zen && !bare}
             {#if !slotAlbums.length && app.coverSize}
               <!-- svelte-ignore a11y_no_static_element_interactions -->
-              <span class="entity inline-flex" oncontextmenu={(e) => app.openMenu(e, named.map(menu.album))}
+              <span class="entity inline-flex" {...app.card.on(named.map(menu.album))}
                 ><Covers albums={named} size="small" base={app.coverSize} /></span
               >
             {/if}
@@ -203,18 +202,17 @@
             <!-- svelte-ignore a11y_no_static_element_interactions -->
               <span
                 class="entity inline-flex items-center gap-1.5 text-faint"
-                oncontextmenu={(e) => app.openMenu(e, inlineAlbums.map(menu.album))}
-                ><Covers albums={inlineAlbums} size="small" base={app.coverSize} /><span title={allAlbums}>{albums}</span></span
+                {...app.card.on(inlineAlbums.map(menu.album))}
+                ><Covers albums={inlineAlbums} size="small" base={app.coverSize} /><span>{albums}</span></span
               >
             {:else if slotAlbums.length}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
-              <span class="entity text-faint" title={allAlbums} oncontextmenu={(e) => app.openMenu(e, ownedOn)}>{albums}</span>
+              <span class="entity text-faint" {...app.card.on(ownedOn)}>{albums}</span>
             {:else}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
               <span
                 class="entity inline-flex items-baseline gap-1 text-faint"
-                title={allAlbums}
-                oncontextmenu={(e) => app.openMenu(e, ownedOn)}
+                {...app.card.on(ownedOn)}
                 ><span class="text-album"><Icon name="album" class="size-[0.85em]" /></span>{albums}</span
               >
             {/if}
@@ -240,20 +238,19 @@
   {/if}
 {/if}
 
-<!-- Text that names entities, with their menu. -->
+<!-- Text that names entities, with their card. -->
 {#snippet entity(text: string, targets: menu.Target[])}<!-- svelte-ignore a11y_no_static_element_interactions --><span
     class="entity"
-    oncontextmenu={(e) => app.openMenu(e, targets)}>{text}</span
+    {...app.card.on(targets)}>{text}</span
   >{/snippet}
 
 {#snippet artists(list: ArtistRef[])}{#each list as a, i (a.id)}{#if i > 0},{" "}{/if}{@render entity(a.name, [menu.artist(a)])}{/each}{/snippet}
 
 <!-- A work's title with its composers, or any other name of a header. -->
 {#snippet workTitle(title: string, targets: menu.Target[], composers: ArtistRef[], composerFirst: boolean, tip: string)}
-  {@const hidden = app.zen && !composerFirst ? composers : []}
-  <span title={[names(hidden, ", "), tip].filter(Boolean).join("\n") || undefined}
+  <span title={tip || undefined}
     >{#if composers.length && composerFirst}{@render artists(composers)}:{" "}{/if}<span class="font-semibold"
-      >{@render entity(title, [...targets, ...hidden.map(menu.artist)])}</span
+      >{@render entity(title, targets)}</span
     >{#if composers.length && !composerFirst && !app.zen}{" "}<span class="text-muted">– {@render artists(composers)}</span>{/if}</span
   >
 {/snippet}

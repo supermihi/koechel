@@ -33,10 +33,12 @@ How many names fit is up to the client (screen size, configuration).
 
 **Track list** — The only details: a recording's tracks, shown in place by an action of their own and set off from the tree, so that they do not read as its children. Only a recording whose tracks say more than its row has one, and its row is marked so, where a group has its chevron but with a mark unlike it: several tracks, or one that is a part of the work (D53).
 
-**Entity menu** — The context menu of a name, in the web app: on the artists, works and albums a line names, on pills and on the tracks of a track list. *Add to search* makes the entity a pill, if it can be one and is none; *Open in MusicBrainz* opens its page in a new tab. Text that stands for several entities (an album's artist credit, side performers, "also on 2 albums") has one menu with a section for each. A recording is no MB entity: its title is its work, plus its MB recording if it has a single track; a track is its MB recording and its works.
+**Entity card** — Everything Köchel knows of one entity, in the web app, wherever a line names it and however it shows it: on the artists, works, albums and recordings a line names, on pills and on the tracks of a track list. It opens on hover after a delay and closes when the pointer is on neither the name nor the card. A right click, or a click in the card, pins it; a pinned card closes on Esc or a click outside and has its actions below: *Add to search* makes the entity a pill, if it can be one and is none; *Open in MusicBrainz* opens its page in a new tab. Names in a card open that entity's card in its place, with a way back; there are no cards within cards. Text that stands for several entities (an album's artist credit, side performers, "also on 2 albums") opens a card that lists them to choose from.
+
+The title of a recording is its recording: its card shows the recording's credits, albums and tracks, and below them the data of its work. Its actions are those of its work, or of its MB recording if it has none. A track's card is what its line holds; it opens its MB recording and cannot be added to the search.
 
 **Settings** — The preferences of the web app, behind a cog in its header and kept in the browser. *Album covers* sets their size in the results, or turns them off, also in the suggestions: the icon of the kind takes their place, and albums are named as without them. *Zen* leaves out all but the core data (D46):
-- Side performers, and composers that would follow a title. Both are named on hover instead, the composers also in the title's entity menu.
+- Side performers, and composers that would follow a title. Both are named in the card of the title instead (D46).
 - The albums a row says it is on. Their covers stay, and "via album" does.
 - All lengths: of recordings, albums and tracks.
 - The counts in the result list's title.
