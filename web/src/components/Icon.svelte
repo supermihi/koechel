@@ -3,7 +3,7 @@
      is the tooltip and what screen readers say. A composer and a performer
      (as counted, not as a role on a row) are a person with a pen or a note, a work is a staff with the same pen. -->
 <script lang="ts" module>
-  export type IconName = "artist" | "composer" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "keyboard" | "grip" | "chevron" | "list" | "cog";
+  export type IconName = "artist" | "composer" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "keyboard" | "grip" | "chevron" | "list" | "cog" | "search" | "musicbrainz";
 </script>
 
 <script lang="ts">
@@ -53,6 +53,11 @@
     <path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" />
   {:else if name === "cog"}
     <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" />
+  {:else if name === "search"}
+    <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+  {:else if name === "musicbrainz"}
+    <!-- A hexagonal cube in outline, after the MusicBrainz logo. -->
+    <path d="M12 2 21 7v10l-9 5-9-5V7z" /><path d="M3 7l9 5 9-5" /><path d="M12 12v10" />
   {:else if name === "chevron"}
     <path d="m9 18 6-6-6-6" />
   {:else if name === "grip"}

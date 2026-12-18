@@ -4,6 +4,7 @@
      with a way back. One card for the whole app. -->
 <script lang="ts">
   import { tick } from "svelte";
+  import Icon from "./Icon.svelte";
   import { duration, pillKey, year } from "../lib/display.ts";
   import { load } from "../lib/cards.ts";
   import * as menu from "../lib/menu.ts";
@@ -221,18 +222,24 @@
         <div class="text-danger">{e.message}</div>
       {/await}
 
-      {#if card.pinned && (addable || target.url)}
-        <div class="mt-2 flex gap-2 border-t border-line pt-2">
+      {#if addable || target.url}
+        <div class="mt-2 flex gap-1 border-t border-line pt-1.5 text-faint">
           {#if addable}
-            <button type="button" class="cursor-pointer rounded-md border border-line px-2 py-0.5 hover:bg-sunken" onclick={add}
-              >{target.ref.type === "recording" ? "Add work to search" : "Add to search"}</button
+            <button
+              type="button"
+              class="cursor-pointer rounded-md p-1.5 hover:bg-sunken hover:text-ink"
+              title={target.ref.type === "recording" ? "Add work to search" : "Add to search"}
+              aria-label={target.ref.type === "recording" ? "Add work to search" : "Add to search"}
+              onclick={add}><Icon name="search" class="size-4" /></button
             >
           {/if}
           {#if target.url}
             <button
               type="button"
-              class="cursor-pointer rounded-md border border-line px-2 py-0.5 hover:bg-sunken"
-              onclick={() => window.open(target.url!, "_blank", "noopener")}>Open in MusicBrainz</button
+              class="cursor-pointer rounded-md p-1.5 hover:bg-sunken hover:text-ink"
+              title="Open in MusicBrainz"
+              aria-label="Open in MusicBrainz"
+              onclick={() => window.open(target.url!, "_blank", "noopener")}><Icon name="musicbrainz" class="size-4" /></button
             >
           {/if}
         </div>
