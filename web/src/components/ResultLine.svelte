@@ -19,7 +19,7 @@
      keyboard players), role and instruments on hover; names wrap rather
      than being cut off. The year ends the first line of every kind of line;
      only the length, a fact about the audio, has a column at the right:
-     a recording's, or an album's in total. -->
+     a recording's, or a group's matching recordings' in total. -->
 <script lang="ts">
   import { names, performerIcon, performerLabel, sideNames, year, duration } from "../lib/display.ts";
   import {
@@ -62,8 +62,8 @@
   const recording = $derived(lineRecording(line));
   /** A group's album, whose length is in the column of lengths. */
   const groupAlbum = $derived(line.item.type === "group" ? headerAlbum(line.item.header) : null);
-  /** A group's length, in the column of lengths: its album's, else its recordings'. */
-  const groupLength = $derived(line.item.type === "group" ? (groupAlbum?.length_ms ?? headerLength(line.item.header)) : null);
+  /** A group's length, in the column of lengths: that of its matching recordings. */
+  const groupLength = $derived(line.item.type === "group" ? headerLength(line.item.header) : null);
   const tracklist = $derived(lineTracklist(line) !== null);
   const albums = $derived(lineAlbums(line, app.pills, selected));
   const details = $derived(app.detailsOf(line));

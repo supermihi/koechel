@@ -355,9 +355,12 @@ export function headerCount(h: Header): Count | null {
   return { n: g.matches, of: key.recordings, what: "recording" };
 }
 
-/** The total length of what a header counts, as far as it is known. */
+/** The total length of the recordings a header counts, as far as it is
+ * known; an album's whole length if none of its recordings matches. */
 export function headerLength(h: Header): number | null {
-  return (h.steps.find((g) => g.keys[0]!.type === "album") ?? contents(h)).length_ms;
+  const g = h.steps.find((g) => g.keys[0]!.type === "album") ?? contents(h);
+  const key = g.keys[0]!;
+  return key.type === "album" && g.matches === 0 ? key.length_ms : g.length_ms;
 }
 
 /** The lines of the tree, as grouped by `keys` (those of the query), with the

@@ -1,7 +1,7 @@
 import { deepStrictEqual as eq } from "node:assert/strict";
 import { album, concerto, group, NO_COUNTS, rec, pollini, result, schoenberg } from "./fixtures.ts";
 import { names } from "./display.ts";
-import { countText, dividerText, headerCount, Known, lineAlbums, lineEntity, lineIs, namedAlbums, outline, shown, summary, type Line } from "./outline.ts";
+import { countText, dividerText, headerCount, headerLength, Known, lineAlbums, lineEntity, lineIs, namedAlbums, outline, shown, summary, type Line } from "./outline.ts";
 import type { ArtistRef, Counts, Group, RecordingRow } from "./types.ts";
 import type { Results } from "./types.ts";
 
@@ -77,6 +77,13 @@ Deno.test("group notes and dividers", () => {
   eq(note({ by: "composer", keys: [composer], indirect: false, matches: 1, length_ms: null, nodes: [] }), "1 recording");
   eq(dividerText("performer", [{ kind: "artist", id: "x" }]), "no other performer");
   eq(dividerText("album", []), "not on a matching album");
+});
+
+Deno.test("a header's length is that of its matching recordings", () => {
+  const a = { type: "album" as const, ...album("x", 5), length_ms: 3_600_000 };
+  const g = (matches: number, length_ms: number | null): Group => ({ by: "album", keys: [a], indirect: false, matches, length_ms, nodes: [] });
+  eq(headerLength({ steps: [{ by: "composer", keys: [composer], indirect: false, matches: 2, length_ms: 900_000, nodes: [] }, g(2, 600_000)] }), 600_000);
+  eq(headerLength({ steps: [g(0, null)] }), 3_600_000);
 });
 
 // GROUP-LEAN: Maxwell's Silver Hammer on Abbey Road, by Lennon and McCartney.
