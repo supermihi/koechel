@@ -307,6 +307,24 @@ fn group<'a>(groups: &'a [Group], name: &str) -> &'a Group {
     groups.iter().find(|g| g.keys.iter().any(|k| k.name().contains(name))).unwrap_or_else(|| panic!("no group {name}: {groups:#?}"))
 }
 
+/// ENTITY-DETAILS: a group's length is the total of its recordings' lengths.
+#[test]
+fn a_group_has_the_total_length_of_its_recordings() {
+    let groups = grouped(&query(&[artist(ARGERICH)]), &[GroupKey::Composer]);
+    for g in groups.iter().filter(|g| g.by == GroupKey::Composer) {
+        let mut rows = vec![];
+        let mut stack: Vec<&Node> = g.nodes.iter().collect();
+        while let Some(n) = stack.pop() {
+            match n {
+                Node::Result(r) => rows.push(r.row.length_ms),
+                Node::Group(g) => stack.extend(g.nodes.iter()),
+            }
+        }
+        let sum: i64 = rows.iter().flatten().sum();
+        assert_eq!(g.length_ms.unwrap_or(0), sum, "{:?}", g.keys);
+    }
+}
+
 // --- Subsumption (D41) -----------------------------------------------------------
 
 #[test]

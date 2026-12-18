@@ -120,6 +120,11 @@ impl<'a> Tree<'a> {
         }
     }
 
+    /// The total length of recordings, as far as they have one.
+    fn length(&self, recordings: &[usize]) -> Option<i64> {
+        recordings.iter().filter_map(|i| self.m.recordings[*i].row.length_ms).reduce(|a, b| a + b)
+    }
+
     fn nodes(&self) -> Vec<Node> {
         let mut items = Items { recordings: (0..self.m.recordings.len()).collect(), albums: (0..self.m.albums.len()).collect() };
         if self.query.grouping.is_empty() {
@@ -206,6 +211,7 @@ impl<'a> Tree<'a> {
                     by: key,
                     indirect: matches!(&entity, Entity::Album(a) if !self.direct.contains(a.id.as_str())),
                     matches: members.recordings.len() as u32,
+                    length_ms: self.length(&members.recordings),
                     nodes: self.level(rest, members, if let Entity::Album(a) = &entity { Some(&a.id) } else { album }),
                     keys: vec![entity],
                 };
@@ -255,6 +261,7 @@ impl<'a> Tree<'a> {
             keys: vec![Entity::Album(self.m.album_rows[album].clone())],
             indirect: false,
             matches: items.recordings.len() as u32,
+            length_ms: self.length(&items.recordings),
             nodes: self.flat(items, Some(album)),
         }
     }

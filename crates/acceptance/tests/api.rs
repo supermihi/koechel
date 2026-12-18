@@ -113,7 +113,12 @@ fn entity_details_artist_and_work() {
     assert!(artist.roles.iter().any(|r| r.role == Role::Composer && r.recordings > 0), "{artist:?}");
     assert!(artist.roles.windows(2).all(|w| w[0].recordings >= w[1].recordings), "{artist:?}");
 
+    let composer = artist.roles.iter().find(|r| r.role == Role::Composer).unwrap();
+    assert!(composer.works > 0 && composer.works <= composer.recordings, "{artist:?}");
+    assert!(composer.length_ms.is_some_and(|l| l > 0), "{artist:?}");
+
     let work = c.work(RACH_PC3).unwrap();
+    assert!(work.length_ms.is_some_and(|l| l > 0), "{work:?}");
     assert!(work.composers.iter().any(|a| a.id == RACHMANINOV), "{work:?}");
     assert!(work.recordings > 0, "{work:?}");
     assert!(!work.parts.is_empty(), "{work:?}");

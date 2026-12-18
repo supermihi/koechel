@@ -5,7 +5,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import Icon from "./Icon.svelte";
-  import { duration, pillKey, year } from "../lib/display.ts";
+  import { duration, pillKey, totalLength, year } from "../lib/display.ts";
   import { load } from "../lib/cards.ts";
   import * as menu from "../lib/menu.ts";
   import type { Target } from "../lib/menu.ts";
@@ -121,7 +121,7 @@
     {@render field("part of", v)}
   {/if}
   {#if w.names.length}{#snippet v()}<span class="text-muted">{w.names.join(" · ")}</span>{/snippet}{@render field("also", v)}{/if}
-  {#snippet recs()}{plural(w.recordings, "recording")}{/snippet}
+  {#snippet recs()}{[plural(w.recordings, "recording"), w.length_ms !== null ? totalLength(w.length_ms) : ""].filter(Boolean).join(" · ")}{/snippet}
   {@render field("owned", recs)}
   {#if w.parts.length}
     <ul class="mt-1 max-h-40 overflow-y-auto border-t border-line pt-1">
@@ -168,7 +168,8 @@
             {@render field("is", kind)}
             {#if a.names.length}{#snippet v()}<span class="text-muted">{a.names.join(" · ")}</span>{/snippet}{@render field("also", v)}{/if}
             {#each a.roles as r}
-              {#snippet v()}{plural(r.recordings, "recording")}{/snippet}
+              {@const what = r.role === "composer" || r.role === "lyricist" ? plural(r.works, "work") : plural(r.recordings, "recording")}
+              {#snippet v()}{[what, r.length_ms !== null ? totalLength(r.length_ms) : ""].filter(Boolean).join(" · ")}{/snippet}
               {@render field(r.role, v)}
             {/each}
           {:else if d.type === "work"}

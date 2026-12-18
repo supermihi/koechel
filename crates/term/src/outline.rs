@@ -541,7 +541,7 @@ mod tests {
     }
 
     fn group(by: GroupKey, key: Entity, nodes: Vec<Node>) -> Node {
-        Node::Group(Group { by, keys: vec![key], indirect: false, matches: 1, nodes })
+        Node::Group(Group { by, keys: vec![key], indirect: false, matches: 1, length_ms: None, nodes })
     }
 
     fn album(nodes: Vec<Node>) -> Node {
@@ -566,7 +566,7 @@ mod tests {
     /// A group of the artists, as the server merges them.
     fn by(key: GroupKey, names: &[&str], nodes: Vec<Node>) -> Node {
         let keys = names.iter().map(|n| Entity::Artist(artist(n))).collect();
-        Node::Group(Group { by: key, keys, indirect: false, matches: 1, nodes })
+        Node::Group(Group { by: key, keys, indirect: false, matches: 1, length_ms: None, nodes })
     }
 
     const MAXWELL: &[(&str, Role)] = &[("Beatles", Role::Performer), ("Lennon", Role::Composer), ("McCartney", Role::Composer)];

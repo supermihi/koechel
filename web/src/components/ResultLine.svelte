@@ -21,11 +21,12 @@
      only the length, a fact about the audio, has a column at the right:
      a recording's, or an album's in total. -->
 <script lang="ts">
-  import { names, performerIcon, performerLabel, sideNames, year, duration } from "../lib/display.ts";
+  import { names, performerIcon, performerLabel, sideNames, year, duration, totalLength } from "../lib/display.ts";
   import {
     dividerText,
     headerAlbum,
     headerCount,
+    headerLength,
     lineAlbums,
     lineRecording,
     lineTracklist,
@@ -269,6 +270,7 @@
   {@const album = headerAlbum(h)}
   {@const steps = shown(h, k)}
   {@const note = headerCount(h)}
+  {@const total = headerLength(h)}
   {@const credit = steps.length === 1 && album ? steps[0]!.by : ""}
   <div class="flex flex-wrap items-center gap-x-2" title={sideTip(side) || undefined}>
     {#each steps as s, i}
@@ -288,6 +290,7 @@
     {/each}
     {#if album?.owned_via}<span class="text-sm text-owned">via {album.owned_via}</span>{/if}
     {#if note}<span class="text-sm"><CountOf count={note} /></span>{/if}
+    {#if total !== null && !app.zen}<span class="text-sm text-faint tabular-nums">{totalLength(total)}</span>{/if}
     {@render sidePerformers(side)}
   </div>
   {#if credit}<div class="text-sm text-muted">{@render entity(credit, album!.artists.map(menu.artist))}</div>{/if}

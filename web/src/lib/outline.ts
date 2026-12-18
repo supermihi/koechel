@@ -355,6 +355,11 @@ export function headerCount(h: Header): Count | null {
   return { n: g.matches, of: key.recordings, what: "recording" };
 }
 
+/** The total length of what a header counts, as far as it is known. */
+export function headerLength(h: Header): number | null {
+  return (h.steps.find((g) => g.keys[0]!.type === "album") ?? contents(h)).length_ms;
+}
+
 /** The lines of the tree, as grouped by `keys` (those of the query), with the
  * contents of the headers whose path is `open`; `pills` are known. */
 export function outline(results: Results, keys: GroupKey[], pills: Pill[], open: (path: string) => boolean): Line[] {

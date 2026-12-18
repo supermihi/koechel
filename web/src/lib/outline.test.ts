@@ -72,9 +72,9 @@ Deno.test("group notes and dividers", () => {
     const c = headerCount({ steps: [g] });
     return c ? countText(c) : "";
   };
-  eq(note({ by: "album", keys: [{ type: "album", ...a }], indirect: false, matches: 2, nodes: [] }), "2 of 5 recordings");
-  eq(note({ by: "album", keys: [{ type: "album", ...a }], indirect: false, matches: 5, nodes: [] }), "");
-  eq(note({ by: "composer", keys: [composer], indirect: false, matches: 1, nodes: [] }), "1 recording");
+  eq(note({ by: "album", keys: [{ type: "album", ...a }], indirect: false, matches: 2, length_ms: null, nodes: [] }), "2 of 5 recordings");
+  eq(note({ by: "album", keys: [{ type: "album", ...a }], indirect: false, matches: 5, length_ms: null, nodes: [] }), "");
+  eq(note({ by: "composer", keys: [composer], indirect: false, matches: 1, length_ms: null, nodes: [] }), "1 recording");
   eq(dividerText("performer", [{ kind: "artist", id: "x" }]), "no other performer");
   eq(dividerText("album", []), "not on a matching album");
 });

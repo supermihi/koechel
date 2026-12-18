@@ -160,6 +160,12 @@ export function duration(ms: number | null): string {
   return s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${Math.floor(s / 60)}:${ss}`;
 }
 
+/** A total length: "42 min", "11 h 20 min". */
+export function totalLength(ms: number): string {
+  const min = Math.round(ms / 60000);
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+}
+
 /** "composer › work"; empty for no grouping. */
 export function groupingName(keys: GroupKey[]): string {
   return keys.join(" › ");

@@ -106,15 +106,17 @@ impl Engine {
             _ => ArtistKind::Other,
         };
         let mut stmt = self.conn.prepare_cached(
-            "SELECT role, count(DISTINCT subject_id) AS n FROM credit
-              WHERE artist = ?1 AND subject_kind = 'recording' GROUP BY role",
+            "SELECT c.role, count(*), count(DISTINCT r.work), sum(r.length_ms)
+               FROM (SELECT DISTINCT role, subject_id FROM credit WHERE artist = ?1 AND subject_kind = 'recording') c
+               JOIN recording r ON r.id = c.subject_id
+              GROUP BY c.role",
         )?;
         let mut roles: Vec<RoleCount> = stmt
-            .query_map([id], |r| Ok((r.get::<_, String>(0)?, r.get(1)?)))?
+            .query_map([id], |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
             .collect::<rusqlite::Result<Vec<_>>>()?
             .into_iter()
-            .filter_map(|(role, recordings)| {
-                Role::ALL.into_iter().find(|r| r.as_str() == role).map(|role| RoleCount { role, recordings })
+            .filter_map(|(role, recordings, works, length_ms)| {
+                Role::ALL.into_iter().find(|r| r.as_str() == role).map(|role| RoleCount { role, recordings, works, length_ms })
             })
             .collect();
         roles.sort_by_key(|r| (std::cmp::Reverse(r.recordings), r.role));
@@ -138,10 +140,11 @@ impl Engine {
             "SELECT w.id, w.display_name FROM work_part p JOIN work w ON w.id = p.child
               WHERE p.parent = ?1 ORDER BY w.display_name",
         )?;
-        let recordings = self.conn.query_row(
-            "SELECT count(*) FROM path WHERE term_kind = 'work' AND term_id = ?1 AND result_kind = 'recording'",
+        let (recordings, length_ms) = self.conn.query_row(
+            "SELECT count(*), sum(r.length_ms) FROM path p JOIN recording r ON r.id = p.result_id
+              WHERE p.term_kind = 'work' AND p.term_id = ?1 AND p.result_kind = 'recording'",
             [id],
-            |r| r.get(0),
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )?;
         Ok(Some(WorkDetail {
             id: id.to_string(),
@@ -152,6 +155,7 @@ impl Engine {
             parents,
             parts,
             recordings,
+            length_ms,
         }))
     }
 

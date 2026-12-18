@@ -1698,6 +1698,7 @@
           "keys",
           "indirect",
           "matches",
+          "length_ms",
           "nodes"
         ],
         "properties": {
@@ -1715,6 +1716,14 @@
               "$ref": "#/components/schemas/Entity"
             },
             "description": "The entities it is a group of: one, or for a group by composer or\nperformer several artists with the same recordings."
+          },
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The total length of those recordings, as far as they have one."
           },
           "matches": {
             "type": "integer",
@@ -2196,9 +2205,19 @@
         "description": "In how many recordings an artist has a role.",
         "required": [
           "role",
-          "recordings"
+          "recordings",
+          "works",
+          "length_ms"
         ],
         "properties": {
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The total length of those recordings, as far as they have one."
+          },
           "recordings": {
             "type": "integer",
             "format": "int32",
@@ -2206,6 +2225,12 @@
           },
           "role": {
             "$ref": "#/components/schemas/Role"
+          },
+          "works": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The distinct root works of those recordings.",
+            "minimum": 0
           }
         }
       },
@@ -2362,7 +2387,8 @@
           "names",
           "parents",
           "parts",
-          "recordings"
+          "recordings",
+          "length_ms"
         ],
         "properties": {
           "composer_first": {
@@ -2377,6 +2403,14 @@
           },
           "id": {
             "type": "string"
+          },
+          "length_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The total length of those recordings, as far as they have one."
           },
           "name": {
             "type": "string",

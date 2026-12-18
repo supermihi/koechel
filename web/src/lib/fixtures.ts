@@ -41,7 +41,7 @@ export function result(p: RecordingRow, via: string[] = []): Node {
 
 /** A group of one key, or of several artists, as the server merges them. */
 export function group(by: Group["by"], keys: Group["keys"][number] | Group["keys"], nodes: Node[], matches = nodes.length): Node {
-  return { type: "group", by, keys: Array.isArray(keys) ? keys : [keys], indirect: false, matches, nodes };
+  return { type: "group", by, keys: Array.isArray(keys) ? keys : [keys], indirect: false, matches, length_ms: null, nodes };
 }
 
 export const NO_COUNTS: Counts = { albums: 0, recordings: 0, works: 0, composers: 0, performers: 0, indirect: 0 };

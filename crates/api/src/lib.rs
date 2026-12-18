@@ -372,6 +372,9 @@ pub struct Group {
     /// The number of distinct matching recordings in this group. For an
     /// album, "contains `matches` of `recordings`".
     pub matches: u32,
+    /// The total length of those recordings, as far as they have one.
+    #[cfg_attr(feature = "openapi", schema(required = true))]
+    pub length_ms: Option<i64>,
     /// Empty for an album that matches although none of its recordings
     /// does.
     #[cfg_attr(feature = "openapi", schema(no_recursion))]
@@ -489,6 +492,11 @@ pub enum ArtistKind {
 pub struct RoleCount {
     pub role: Role,
     pub recordings: u32,
+    /// The distinct root works of those recordings.
+    pub works: u32,
+    /// The total length of those recordings, as far as they have one.
+    #[cfg_attr(feature = "openapi", schema(required = true))]
+    pub length_ms: Option<i64>,
 }
 
 /// An artist: what Köchel knows about them.
@@ -527,6 +535,9 @@ pub struct WorkDetail {
     /// How many recordings of the collection are of the work or of one of
     /// its parts.
     pub recordings: u32,
+    /// The total length of those recordings, as far as they have one.
+    #[cfg_attr(feature = "openapi", schema(required = true))]
+    pub length_ms: Option<i64>,
 }
 
 /// A recording: its summary and its tracks, once each, however many copies

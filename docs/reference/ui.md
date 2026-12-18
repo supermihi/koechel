@@ -12,7 +12,7 @@ Each term is a control or display element, not a data-model entity.
 
 **Grouping switch** — Sets the list of group keys, outermost first. It lasts for the session, whatever the pills and words; initially there is no grouping (D46).
 
-**Group header** — One group in the result list: an album (title, artist credit, year, total length of its recordings), a work (composer and title, as on its rows) or an artist. Sibling groups by composer or by performer with the same recordings are one group naming all of them (*John Lennon, Paul McCartney*; D53), and a group whose only member is a group shares its header with it (*Abbey Road › Maxwell's Silver Hammer*), on every level (D46); each step of such a header shows its kind. An album of which only some recordings match says how many (n of m), the others show their number of recordings. Headers can be opened and closed, independently in each place where they appear; they start closed, except a single one at the top level. Changing the grouping keeps the selected entity and opens its parents.
+**Group header** — One group in the result list: an album (title, artist credit, year, total length of its recordings), a work (composer and title, as on its rows) or an artist, each with the total length of its matching recordings. Sibling groups by composer or by performer with the same recordings are one group naming all of them (*John Lennon, Paul McCartney*; D53), and a group whose only member is a group shares its header with it (*Abbey Road › Maxwell's Silver Hammer*), on every level (D46); each step of such a header shows its kind. An album of which only some recordings match says how many (n of m), the others show their number of recordings. Headers can be opened and closed, independently in each place where they appear; they start closed, except a single one at the top level. Changing the grouping keeps the selected entity and opens its parents.
 
 **Divider** — Precedes the results of a level that lack its key and says so ("no work"; "no other performer", since pills are no keys), and the indirect results that follow direct ones ("indirect results").
 
@@ -40,7 +40,7 @@ The title of a recording is its recording: its card shows the recording's credit
 **Settings** — The preferences of the web app, behind a cog in its header and kept in the browser. *Album covers* sets their size in the results, or turns them off, also in the suggestions: the icon of the kind takes their place, and albums are named as without them. *Zen* leaves out all but the core data (D46):
 - Side performers, and composers that would follow a title. Both are named in the card of the title instead (D46).
 - The albums a row says it is on. Their covers stay, and "via album" does.
-- All lengths: of recordings, albums and tracks.
+- All lengths: of recordings, albums, tracks and headers. (The cards keep theirs.)
 - The counts in the result list's title.
 
 A row whose headers say everything else keeps its albums, or without any its length, so that it is not empty.
