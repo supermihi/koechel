@@ -3,13 +3,13 @@
 // server; the page polls their status while they run.
 import * as client from "./client.ts";
 import { parseView, viewHash, type View } from "./ingest.ts";
-import type { CandidateDetail, CandidateList, MatchStatus, Progress, ScanStatus } from "./types.ts";
+import type { CandidateDetail, CandidateList, MatchStatus, Progress, Root, ScanStatus } from "./types.ts";
 
 const POLL_MS = 500;
 
 export class IngestState {
   view: View = $state({ dir: null, tiers: [], candidate: null });
-  roots: string[] = $state([]);
+  roots: Root[] = $state([]);
   progress: Progress | null = $state(null);
   list: CandidateList | null = $state(null);
   detail: CandidateDetail | null = $state(null);
@@ -52,10 +52,18 @@ export class IngestState {
     location.hash = viewHash({ ...this.view, ...change });
   }
 
-  /** Replace the music directories; returns why they do not fit, or null. */
-  async setRoots(roots: string[]): Promise<string | null> {
+  /**
+   * Replace the music directories; returns why they do not fit, or null.
+   * Removing roots that hold decisions needs `confirm` to agree to drop them.
+   */
+  async setRoots(roots: Root[], confirm: (why: string) => boolean): Promise<string | null> {
     try {
-      this.roots = (await client.setInventorySettings({ roots })).roots;
+      try {
+        this.roots = (await client.setInventorySettings({ roots, force: false })).roots;
+      } catch (e) {
+        if (!(e instanceof client.Conflict) || !confirm(e.message)) throw e;
+        this.roots = (await client.setInventorySettings({ roots, force: true })).roots;
+      }
     } catch (e) {
       return e instanceof Error ? e.message : String(e);
     }

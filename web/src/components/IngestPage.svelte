@@ -6,24 +6,36 @@
   import { duration, totalLength } from "../lib/display.ts";
   import { base, left, parts, size, TIERS, trail } from "../lib/ingest.ts";
   import { IngestState } from "../lib/ingest.svelte.ts";
-  import type { Tier } from "../lib/types.ts";
+  import type { Root, Tier } from "../lib/types.ts";
   import PartBar, { FILL } from "./PartBar.svelte";
 
   const ing = new IngestState();
   let newRoot = $state("");
+  let newName = $state("");
   let rootError: string | null = $state(null);
+  const dropping = (why: string) => confirm(`${why}. Remove anyway?`);
 
   async function addRoot(e: SubmitEvent) {
     e.preventDefault();
     const path = newRoot.trim();
     if (!path) return;
-    rootError = await ing.setRoots([...ing.roots, path]);
-    if (!rootError) newRoot = "";
+    const name = newName.trim() || base(path);
+    rootError = await ing.setRoots([...ing.roots, { name, path }], dropping);
+    if (!rootError) [newRoot, newName] = ["", ""];
   }
 
-  async function removeRoot(path: string) {
-    rootError = await ing.setRoots(ing.roots.filter((r) => r !== path));
+  async function removeRoot(r: Root) {
+    rootError = await ing.setRoots(ing.roots.filter((x) => x.name !== r.name), dropping);
   }
+
+  /** Point a root at the directory its files are in now; they and their decisions follow. */
+  async function moveRoot(r: Root) {
+    const path = prompt(`Where are the files of ${r.name} now?`, r.path)?.trim();
+    if (!path || path === r.path) return;
+    rootError = await ing.setRoots(ing.roots.map((x) => (x.name === r.name ? { name: r.name, path } : x)), dropping);
+  }
+
+  const rootPaths = $derived(ing.roots.map((r) => r.path));
 
   onMount(() => {
     ing.load(location.hash, true);
@@ -54,13 +66,20 @@
       <p class="text-muted">None yet: add the directories that hold your audio files, then scan them.</p>
     {/if}
     <ul class="flex flex-wrap gap-2">
-      {#each ing.roots as r (r)}
-        <li class="flex items-center gap-1 rounded-md border border-line bg-surface py-0.5 pr-1 pl-2 font-mono text-xs">
-          {r}
+      {#each ing.roots as r (r.name)}
+        <li class="flex items-center gap-1 rounded-md border border-line bg-surface py-0.5 pr-1 pl-2 text-xs">
+          <span class="font-semibold">{r.name}</span>
+          <span class="font-mono text-muted">{r.path}</span>
           <button
             class="cursor-pointer rounded px-1 text-faint outline-none hover:bg-sunken hover:text-ink focus-visible:ring-1 focus-visible:ring-accent"
-            title="Remove {r}; its files are kept but no longer scanned"
-            aria-label="Remove {r}"
+            title="Moved? Point {r.name} at its new directory; its files and decisions follow"
+            aria-label="Move {r.name}"
+            onclick={() => moveRoot(r)}
+          >move</button>
+          <button
+            class="cursor-pointer rounded px-1 text-faint outline-none hover:bg-sunken hover:text-ink focus-visible:ring-1 focus-visible:ring-accent"
+            title="Remove {r.name}; its files are forgotten"
+            aria-label="Remove {r.name}"
             onclick={() => removeRoot(r)}
           >×</button>
         </li>
@@ -72,6 +91,12 @@
         placeholder="~/Music or /path/to/music"
         aria-label="Directory to add"
         class="w-80 rounded-md border border-line-strong bg-surface px-2 py-1 font-mono text-xs outline-none focus-visible:ring-1 focus-visible:ring-accent"
+      />
+      <input
+        bind:value={newName}
+        placeholder={newRoot.trim() ? base(newRoot.trim()) : "name"}
+        aria-label="Name of the directory, which stays when it moves"
+        class="w-32 rounded-md border border-line-strong bg-surface px-2 py-1 text-xs outline-none focus-visible:ring-1 focus-visible:ring-accent"
       />
       <button class={button} disabled={!newRoot.trim()}>Add</button>
       {#if rootError}<span class="text-danger">{rootError}</span>{/if}
@@ -158,9 +183,9 @@
         <nav class="flex flex-wrap items-center gap-1 text-sm text-muted" aria-label="Directory">
           <button class={link} onclick={() => ing.go({ dir: null, candidate: null })}>All</button>
           {#if dir}
-            {#each trail(ing.roots, dir) as d (d)}
+            {#each trail(rootPaths, dir) as d (d)}
               <span class="text-faint">/</span>
-              <button class={link} onclick={() => ing.go({ dir: d, candidate: null })}>{d === trail(ing.roots, dir)[0] ? d : base(d)}</button>
+              <button class={link} onclick={() => ing.go({ dir: d, candidate: null })}>{d === trail(rootPaths, dir)[0] ? d : base(d)}</button>
             {/each}
           {/if}
         </nav>

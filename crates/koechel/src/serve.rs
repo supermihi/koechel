@@ -22,7 +22,7 @@ use axum::routing::get;
 use axum::Router;
 use koechel_api::client::Client;
 use koechel_api::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Query, Results, ScanRequest,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Query, Results, ScanRequest,
     ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
 };
 use tokio::net::TcpListener;
@@ -367,30 +367,42 @@ async fn inventory_settings(State(app): State<App>) -> ApiResult<InventorySettin
 
 /// Replace the inventory settings.
 ///
-/// Paths are absolute, or start with `~` for the server's home directory.
+/// Roots are identified by name. A root given with another path is moved
+/// there: its files and parks follow, and the next scan finds them unchanged.
+/// A removed root's files are forgotten; if parks lie in it, removing it
+/// needs `force` and drops them. A root's path must exist unless it is
+/// unchanged.
 ///
 /// Takes effect on reports at once, on the files known with the next scan.
-/// Files that are no longer covered are not forgotten.
 #[utoipa::path(
     put,
     path = "/api/inventory/settings",
-    request_body = InventorySettings,
+    request_body = InventorySettingsChange,
     responses(
         (status = 200, description = "The settings, with symbolic links in paths resolved", body = InventorySettings),
-        (status = "4XX", description = "Malformed request, or a path that does not fit", body = ErrorBody),
+        (status = 409, description = "A root to remove holds parks, and `force` is not set", body = ErrorBody),
+        (status = "4XX", description = "Malformed request, or a root that does not fit", body = ErrorBody),
         (status = 503, description = "The server has no collection database", body = ErrorBody),
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
 async fn set_inventory_settings(
     State(app): State<App>,
-    body: std::result::Result<Json<InventorySettings>, JsonRejection>,
+    body: std::result::Result<Json<InventorySettingsChange>, JsonRejection>,
 ) -> ApiResult<InventorySettings> {
-    let Json(settings) = body?;
-    let settings = blocking(move || Ok(collection::canonical(&settings)))
-        .await?
-        .map_err(|e| ApiError(StatusCode::BAD_REQUEST, e))?;
-    Ok(Json(with_collection(app, move |c| c.set_settings(&settings).map(|()| settings)).await?))
+    let Json(change) = body?;
+    let result = with_collection(app, move |c| {
+        let settings = match collection::canonical(&change.roots, &c.settings()?) {
+            Ok(s) => s,
+            Err(e) => return Ok(Err(ApiError(StatusCode::BAD_REQUEST, e))),
+        };
+        Ok(match c.set_settings(&settings, change.force)? {
+            Ok(()) => Ok(settings),
+            Err(e) => Err(ApiError(StatusCode::CONFLICT, e)),
+        })
+    })
+    .await?;
+    Ok(Json(result?))
 }
 
 /// Start a scan of the inventory's directories.

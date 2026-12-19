@@ -80,7 +80,7 @@ cargo kv --help
 **Inventory** of your audio files (never written to), kept in the collection database:
 
 ```sh
-cargo kv inventory roots ~/Music               # replaces the directories to scan; without arguments, shows them
+cargo kv inventory roots music=~/Music          # replaces the directories to scan, by name; without arguments, shows them
 cargo kv inventory scan                        # --full reads all files, --errors lists unreadable ones
 cargo kv inventory park ~/Music/Audiobooks     # leave alone until `unpark`; --note says why, `parked` lists
 cargo kv inventory coverage ~/Music            # which IDs the files carry, per subdirectory

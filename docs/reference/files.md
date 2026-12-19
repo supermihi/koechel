@@ -4,6 +4,7 @@ How audio files become owned releases (D38). The collection database `collection
 
 ## Inventory
 
+- The inventory covers *roots*: directories with a fixed name (D38). A root given a new directory is moved there; its files and marks follow, and the next scan finds them unchanged. A removed root's files are forgotten; one holding marks is removed only when forced, which drops them.
 - A file is identified by its path (D49). A retagged file stays the same, a moved one becomes a missing and a new one.
 - All textual tags are stored as they are in the file; which IDs they contain is derived when reading. Formats that cannot be read are recorded as unreadable.
 - A scan reads a file again only if its size or modification time changed, or on request. Files that vanish are marked missing, never deleted. A root that is unavailable or suddenly empty fails the scan.

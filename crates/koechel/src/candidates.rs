@@ -12,7 +12,7 @@ use koechel_api::{
 };
 use rusqlite::params;
 
-use crate::collection::{Collection, IdKind, child, identification, in_scope, normal, within, write};
+use crate::collection::{Collection, IdKind, child, identification, in_scope, is_root, normal, within, write};
 use crate::matching::{self, Candidate, File};
 use crate::mbdata::{Data, Details, Source};
 
@@ -238,7 +238,7 @@ impl Collection {
         let mut total = empty();
         let mut children: BTreeMap<String, ProgressCounts> = BTreeMap::new();
         if path.is_none() {
-            children.extend(s.roots.iter().map(|r| (r.clone(), empty())));
+            children.extend(s.roots.iter().map(|r| (r.path.clone(), empty())));
         }
         let mut stmt = self.conn.prepare(
             "SELECT id, path, size, coalesce(duration_ms, 0), error IS NOT NULL FROM file WHERE missing_since IS NULL",
@@ -267,7 +267,7 @@ impl Collection {
                 part.add(amount);
             }
         }
-        if path.is_some_and(|p| total.all.files == 0 && !s.roots.iter().any(|r| r == p)) {
+        if path.is_some_and(|p| total.all.files == 0 && !is_root(&s, p)) {
             return Ok(None);
         }
         Ok(Some(Progress {

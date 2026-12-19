@@ -31,7 +31,7 @@ Independent of that, **scan** records the user's audio files and their tags in t
 
 ## API
 
-The search API is stateless: every request carries the whole selection state and gets complete results, without pagination. Queries are `POST`, entities `GET` by kind and id (D27). A *row* is a result's summary addressing an entity. The inventory API (`/api/inventory`) changes durable state; a scan is started, then polled. So is a match (`/api/match`), whose outcome is at `/api/candidates`. The reference is the generated spec, `crates/api/openapi.json` (D27).
+The search API is stateless: every request carries the whole selection state and gets complete results, without pagination. Queries are `POST`, entities `GET` by kind and id (D27). Reads take path and query parameters; writes take one JSON body, options included; responses are JSON, errors an `ErrorBody`. A *row* is a result's summary addressing an entity. The inventory API (`/api/inventory`) changes durable state; a scan is started, then polled. So is a match (`/api/match`), whose outcome is at `/api/candidates`. The reference is the generated spec, `crates/api/openapi.json` (D27).
 
 ## Clients
 

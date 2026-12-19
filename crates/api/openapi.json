@@ -670,13 +670,13 @@
       },
       "put": {
         "summary": "Replace the inventory settings.",
-        "description": "Paths are absolute, or start with `~` for the server's home directory.\n\nTakes effect on reports at once, on the files known with the next scan.\nFiles that are no longer covered are not forgotten.",
+        "description": "Roots are identified by name. A root given with another path is moved\nthere: its files and parks follow, and the next scan finds them unchanged.\nA removed root's files are forgotten; if parks lie in it, removing it\nneeds `force` and drops them. A root's path must exist unless it is\nunchanged.\n\nTakes effect on reports at once, on the files known with the next scan.",
         "operationId": "set_inventory_settings",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InventorySettings"
+                "$ref": "#/components/schemas/InventorySettingsChange"
               }
             }
           },
@@ -693,8 +693,18 @@
               }
             }
           },
+          "409": {
+            "description": "A root to remove holds parks, and `force` is not set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "4XX": {
-            "description": "Malformed request, or a path that does not fit",
+            "description": "Malformed request, or a root that does not fit",
             "content": {
               "application/json": {
                 "schema": {
@@ -1861,9 +1871,30 @@
           "roots": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Root"
             },
-            "description": "The directories to scan. They must not contain each other. When\nsetting them, `~` at the start stands for the server's home directory."
+            "description": "The directories to scan, by name."
+          }
+        },
+        "additionalProperties": false
+      },
+      "InventorySettingsChange": {
+        "type": "object",
+        "description": "New inventory settings.",
+        "required": [
+          "roots"
+        ],
+        "properties": {
+          "force": {
+            "type": "boolean",
+            "description": "Remove roots even if parks lie in them, dropping those."
+          },
+          "roots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Root"
+            },
+            "description": "The directories to scan, by name. They must not contain each other. A\nroot of the same name with another path is moved there."
           }
         },
         "additionalProperties": false
@@ -2407,6 +2438,25 @@
             "minimum": 0
           }
         }
+      },
+      "Root": {
+        "type": "object",
+        "description": "A directory of audio files.",
+        "required": [
+          "name",
+          "path"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Identifies the root; it does not change. Not empty, without `/`."
+          },
+          "path": {
+            "type": "string",
+            "description": "Absolute. When setting it, `~` at the start stands for the server's\nhome directory."
+          }
+        },
+        "additionalProperties": false
       },
       "ScanError": {
         "type": "object",

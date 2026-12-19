@@ -12,7 +12,7 @@ use koechel::mbdata::Source;
 use koechel::serve::{Databases, spawn};
 use koechel_api::client::{Client, Error};
 use koechel_api::{
-    Amount, CandidateDetail, CandidateList, Evidence, InventorySettings, MatchStatus, ParkRequest, ProgressCounts,
+    Amount, CandidateDetail, CandidateList, Evidence, InventorySettingsChange, MatchStatus, Root, ParkRequest, ProgressCounts,
     ScanRequest, ScanStatus, Tier, UnparkRequest,
 };
 use serde_json::Value;
@@ -67,7 +67,8 @@ impl Setup {
         fs::create_dir_all(dir.join("music")).unwrap();
         let extract = serde_json::from_slice(&fs::read(extract_path()).unwrap()).unwrap();
         let s = Self { client: serve(&dir, true), dir, extract };
-        s.client.set_inventory_settings(&InventorySettings { roots: vec![s.path("")] }).unwrap();
+        let roots = vec![Root { name: "music".into(), path: s.path("") }];
+        s.client.set_inventory_settings(&InventorySettingsChange { roots, force: false }).unwrap();
         s
     }
 

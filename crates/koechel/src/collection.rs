@@ -8,17 +8,18 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail, ensure};
-use koechel_api::{Coverage, CoverageCounts, DirectoryCoverage, InventorySettings, ScanError, ScanStatus};
+use koechel_api::{Coverage, CoverageCounts, DirectoryCoverage, InventorySettings, Root, ScanError, ScanStatus};
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
 
 use crate::tags;
 
 /// Applied in order; `user_version` counts those that were. Append only.
-const MIGRATIONS: [&str; 4] = [
+const MIGRATIONS: [&str; 5] = [
     include_str!("collection.sql"),
     include_str!("collection-2.sql"),
     include_str!("collection-3.sql"),
     include_str!("collection-4.sql"),
+    include_str!("collection-5.sql"),
 ];
 
 /// Files per transaction: what an interrupted scan loses at most.
@@ -60,18 +61,55 @@ impl Collection {
     }
 
     pub fn settings(&self) -> Result<InventorySettings> {
-        let mut stmt = self.conn.prepare("SELECT path FROM root ORDER BY path")?;
-        Ok(InventorySettings { roots: stmt.query_map([], |r| r.get(0))?.collect::<rusqlite::Result<_>>()? })
+        let mut stmt = self.conn.prepare("SELECT name, path FROM root ORDER BY name")?;
+        let roots = stmt.query_map([], |r| Ok(Root { name: r.get(0)?, path: r.get(1)? }))?;
+        Ok(InventorySettings { roots: roots.collect::<rusqlite::Result<_>>()? })
     }
 
-    /// Replace the settings by those [`canonical`] made of the user's.
-    pub fn set_settings(&mut self, s: &InventorySettings) -> Result<()> {
+    /// Replace the settings by those [`canonical`] made of the user's. A root
+    /// of a known name with another path is moved: its files and marks follow.
+    /// A removed root's files are deleted, and so are its marks if `force`;
+    /// the inner error says which roots hold marks otherwise.
+    pub fn set_settings(&mut self, s: &InventorySettings, force: bool) -> Result<std::result::Result<(), String>> {
+        let old = self.settings()?;
         let tx = write(&mut self.conn)?;
-        tx.execute("DELETE FROM root", [])?;
-        for p in &s.roots {
-            tx.execute("INSERT INTO root (path) VALUES (?1)", [p])?;
+        let named = |name: &str| s.roots.iter().find(|r| r.name == name);
+        let removed: Vec<&Root> = old.roots.iter().filter(|r| named(&r.name).is_none()).collect();
+        if !force {
+            let mut held = vec![];
+            for r in &removed {
+                let marks: i64 = tx.query_row(&format!("SELECT count(*) FROM park WHERE {IN_DIR}"), [&r.path], |row| row.get(0))?;
+                if marks > 0 {
+                    held.push(format!("{} holds {marks} park marks", r.name));
+                }
+            }
+            if !held.is_empty() {
+                return Ok(Err(format!("{}; removing it drops them", held.join(", "))));
+            }
         }
-        Ok(tx.commit()?)
+        for r in &removed {
+            tx.execute(&format!("DELETE FROM park WHERE {IN_DIR}"), [&r.path])?;
+            purge(&tx, &r.path)?;
+        }
+        // Moved in two steps, so that roots can swap their paths.
+        let moved: Vec<(&Root, &Root)> =
+            old.roots.iter().filter_map(|o| named(&o.name).filter(|n| n.path != o.path).map(|n| (o, n))).collect();
+        let parked = |r: &Root| format!("\u{1}{}", r.name);
+        for (o, _) in &moved {
+            relocate(&tx, &o.path, &parked(o))?;
+        }
+        for (o, n) in &moved {
+            // What is left there is of no root.
+            tx.execute(&format!("DELETE FROM park WHERE {IN_DIR}"), [&n.path])?;
+            purge(&tx, &n.path)?;
+            relocate(&tx, &parked(o), &n.path)?;
+        }
+        tx.execute("DELETE FROM root", [])?;
+        for r in &s.roots {
+            tx.execute("INSERT INTO root (name, path) VALUES (?1, ?2)", [&r.name, &r.path])?;
+        }
+        tx.commit()?;
+        Ok(Ok(()))
     }
 
     /// The files in scope that could not be read when last scanned.
@@ -109,7 +147,7 @@ impl Collection {
         let mut total = CoverageCounts::default();
         let mut children: BTreeMap<String, CoverageCounts> = BTreeMap::new();
         if path.is_none() {
-            children.extend(s.roots.iter().map(|r| (r.clone(), CoverageCounts::default())));
+            children.extend(s.roots.iter().map(|r| (r.path.clone(), CoverageCounts::default())));
         }
         let mut stmt = self.conn.prepare("SELECT id, path, error IS NOT NULL FROM file WHERE missing_since IS NULL")?;
         let mut rows = stmt.query([])?;
@@ -136,7 +174,7 @@ impl Collection {
                 c.unreadable += u64::from(error);
             }
         }
-        if path.is_some_and(|p| total.files == 0 && !s.roots.iter().any(|r| r == p)) {
+        if path.is_some_and(|p| total.files == 0 && !is_root(&s, p)) {
             return Ok(None);
         }
         Ok(Some(Coverage {
@@ -147,13 +185,37 @@ impl Collection {
     }
 }
 
+/// SQL: the column `path` is the directory `?1` or lies in it.
+const IN_DIR: &str = "(path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/')";
+
+/// Move the files and marks in the directory `from` to `to`.
+fn relocate(tx: &Transaction, from: &str, to: &str) -> Result<()> {
+    for table in ["file", "park"] {
+        tx.execute(&format!("UPDATE {table} SET path = ?2 || substr(path, length(?1) + 1) WHERE {IN_DIR}"), [from, to])?;
+    }
+    Ok(())
+}
+
+/// Delete the files in the directory `dir`, and if there are any, the
+/// candidates, which may refer to them.
+fn purge(tx: &Transaction, dir: &str) -> Result<()> {
+    let files: i64 = tx.query_row(&format!("SELECT count(*) FROM file WHERE {IN_DIR}"), [dir], |r| r.get(0))?;
+    if files > 0 {
+        tx.execute_batch(
+            "DELETE FROM candidate_mb_track; DELETE FROM candidate_release; DELETE FROM candidate; DELETE FROM match_input;",
+        )?;
+        tx.execute(&format!("DELETE FROM file WHERE {IN_DIR}"), [dir])?;
+    }
+    Ok(())
+}
+
 /// The directory of the coverage or progress of `path` that counts `file`: a
 /// root for the whole inventory, else a subdirectory of `path`, or none if
 /// `file` lies directly in it. `None` if `path` is `file` itself; the caller
 /// has checked that `file` is in `path`.
 pub(crate) fn child(s: &InventorySettings, path: Option<&str>, file: &str) -> Option<Option<String>> {
     match path {
-        None => Some(s.roots.iter().find(|root| within(file, root)).cloned()),
+        None => Some(s.roots.iter().find(|root| within(file, &root.path)).map(|r| r.path.clone())),
         Some(p) => {
             let base = p.trim_end_matches('/');
             let rest = file.strip_prefix(base).and_then(|f| f.strip_prefix('/'))?;
@@ -173,11 +235,17 @@ pub(crate) fn within(path: &str, dir: &str) -> bool {
 }
 
 pub(crate) fn in_scope(s: &InventorySettings, path: &str) -> bool {
-    s.roots.iter().any(|r| within(path, r))
+    s.roots.iter().any(|r| within(path, &r.path))
 }
 
-/// The settings with canonical paths, or what is wrong with them.
-pub fn canonical(s: &InventorySettings) -> std::result::Result<InventorySettings, String> {
+/// Whether `path` is a root's.
+pub(crate) fn is_root(s: &InventorySettings, path: &str) -> bool {
+    s.roots.iter().any(|r| r.path == path)
+}
+
+/// The settings with canonical paths, sorted by name, or what is wrong with
+/// them.
+pub fn canonical(roots: &[Root], known: &InventorySettings) -> std::result::Result<InventorySettings, String> {
     let resolve = |p: &String| -> std::result::Result<String, String> {
         let home = || std::env::var("HOME").map_err(|_| format!("{p}: the server has no home directory"));
         let p = &match p.strip_prefix('~') {
@@ -194,19 +262,30 @@ pub fn canonical(s: &InventorySettings) -> std::result::Result<InventorySettings
         }
         c.into_os_string().into_string().map_err(|_| format!("{p}: not UTF-8"))
     };
-    let all = |ps: &[String]| -> std::result::Result<Vec<String>, String> {
-        let mut v = ps.iter().map(resolve).collect::<std::result::Result<Vec<_>, _>>()?;
-        v.sort();
-        v.dedup();
-        Ok(v)
-    };
-    let s = InventorySettings { roots: all(&s.roots)? };
-    for a in &s.roots {
-        if let Some(b) = s.roots.iter().find(|b| a != *b && within(a, b)) {
-            return Err(format!("{a} lies in another root, {b}"));
+    let mut out = vec![];
+    for r in roots {
+        if r.name.is_empty() || r.name.contains('/') {
+            return Err(format!("{:?}: a root's name must not be empty or contain `/`", r.name));
+        }
+        // An unchanged root need not be available.
+        let path = match known.roots.contains(r) {
+            true => r.path.clone(),
+            false => resolve(&r.path)?,
+        };
+        out.push(Root { name: r.name.clone(), path });
+    }
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    for (i, a) in out.iter().enumerate() {
+        for b in &out[i + 1..] {
+            if a.name == b.name {
+                return Err(format!("two roots are named {}", a.name));
+            }
+            if within(&a.path, &b.path) || within(&b.path, &a.path) {
+                return Err(format!("the roots {} and {} overlap: {} and {}", a.name, b.name, a.path, b.path));
+            }
         }
     }
-    Ok(s)
+    Ok(InventorySettings { roots: out })
 }
 
 // Identification ------------------------------------------------------------
@@ -324,9 +403,9 @@ impl Scanner {
         let now = unix_ns(SystemTime::now()) / 1_000_000_000;
         let mut unavailable = vec![];
         for root in &settings.roots {
-            if let Err(e) = self.scan_root(&mut c, &settings, root, now, full) {
+            if let Err(e) = self.scan_root(&mut c, &settings, &root.path, now, full) {
                 // The other roots do not depend on this one.
-                unavailable.push(format!("{root}: {e:#}"));
+                unavailable.push(format!("{}: {e:#}", root.name));
             }
         }
         ensure!(unavailable.is_empty(), "{}", unavailable.join("; "));

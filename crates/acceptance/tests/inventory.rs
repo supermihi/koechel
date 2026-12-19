@@ -15,7 +15,8 @@ use acceptance::workspace_root;
 use koechel::serve::{Databases, spawn};
 use koechel_api::client::{Client, Error};
 use koechel_api::{
-    CoverageCounts, InventorySettings, ParkMark, ParkRequest, ScanRequest, ScanStatus, UnparkRequest,
+    CoverageCounts, InventorySettings, InventorySettingsChange, ParkMark, ParkRequest, Root, ScanRequest, ScanStatus,
+    UnparkRequest,
 };
 
 struct Setup {
@@ -38,9 +39,20 @@ impl Setup {
         self.dir.join(p).to_str().unwrap().to_string()
     }
 
+    /// Roots named like their directory.
     fn set(&self, roots: &[&str]) {
-        let roots = roots.iter().map(|p| self.path(p)).collect();
-        self.client.set_inventory_settings(&InventorySettings { roots }).unwrap();
+        let roots: Vec<_> = roots.iter().map(|p| (Path::new(p).file_name().unwrap().to_str().unwrap(), *p)).collect();
+        self.change(&roots, false).unwrap();
+    }
+
+    /// Set the roots (name, path in the test's directory).
+    fn change(&self, roots: &[(&str, &str)], force: bool) -> Result<InventorySettings, Error> {
+        let roots = roots.iter().map(|(name, p)| self.root(name, p)).collect();
+        self.client.set_inventory_settings(&InventorySettingsChange { roots, force })
+    }
+
+    fn root(&self, name: &str, path: &str) -> Root {
+        Root { name: name.into(), path: self.path(path) }
     }
 
     fn in_music(&self, paths: &[&str]) -> Vec<String> {
@@ -310,14 +322,86 @@ fn unfit_settings_are_rejected() {
     let s = Setup::new("settings");
     s.put("plain.flac", "a/1.flac");
     let before = s.client.inventory_settings().unwrap();
-    for roots in [vec!["music", "music/a"], vec!["nowhere"], vec!["music/a/1.flac"]] {
-        let settings = InventorySettings { roots: roots.iter().map(|p| s.path(p)).collect() };
-        let r = s.client.set_inventory_settings(&settings);
-        assert!(matches!(r, Err(Error::Api { status: 400, .. })), "{settings:?}: {r:?}");
+    for roots in [
+        vec![("music", "music"), ("a", "music/a")],
+        vec![("nowhere", "nowhere")],
+        vec![("file", "music/a/1.flac")],
+        vec![("", "music")],
+        vec![("a/b", "music")],
+        vec![("music", "music"), ("music", "music/a")],
+    ] {
+        let r = s.change(&roots, true);
+        assert!(matches!(r, Err(Error::Api { status: 400, .. })), "{roots:?}: {r:?}");
     }
-    let relative = InventorySettings { roots: vec!["music".into()] };
+    let relative = InventorySettingsChange { roots: vec![Root { name: "music".into(), path: "music".into() }], force: true };
     assert!(matches!(s.client.set_inventory_settings(&relative), Err(Error::Api { status: 400, .. })));
     assert_eq!(s.client.inventory_settings().unwrap(), before);
+}
+
+#[test]
+fn ingest_root_moves_with_its_files_and_parks() {
+    let s = Setup::new("root-move");
+    s.put("tagged.flac", "a/1.flac");
+    s.put("plain.flac", "b/2.flac");
+    s.scan();
+    s.park(&["a"], false);
+    fs::rename(s.dir.join("music"), s.dir.join("moved")).unwrap();
+    s.change(&[("music", "moved")], false).unwrap();
+    // No scan needed: the files are known there.
+    assert_eq!(s.parked_files(), (1, 2));
+    assert_eq!(s.client.parked().unwrap().iter().map(|m| m.path.clone()).collect::<Vec<_>>(), [s.path("moved/a")]);
+    assert_eq!(counts(&s.scan()), (0, 0, 0, 2));
+}
+
+#[test]
+fn ingest_roots_can_swap_their_directories() {
+    let s = Setup::new("root-swap");
+    fs::create_dir_all(s.dir.join("other")).unwrap();
+    s.put("plain.flac", "1.flac");
+    s.change(&[("x", "music"), ("y", "other")], false).unwrap();
+    s.scan();
+    s.park(&["1.flac"], false);
+    s.change(&[("x", "other"), ("y", "music")], false).unwrap();
+    assert_eq!(s.client.parked().unwrap().iter().map(|m| m.path.clone()).collect::<Vec<_>>(), [s.path("other/1.flac")]);
+}
+
+#[test]
+fn ingest_root_with_parks_is_removed_only_by_force() {
+    let s = Setup::new("root-remove");
+    fs::create_dir_all(s.dir.join("other")).unwrap();
+    s.put("plain.flac", "a/1.flac");
+    s.scan();
+    s.park(&["a"], false);
+    let before = s.client.inventory_settings().unwrap();
+    let r = s.change(&[("other", "other")], false);
+    assert!(matches!(r, Err(Error::Api { status: 409, .. })), "{r:?}");
+    assert_eq!(s.client.inventory_settings().unwrap(), before);
+    assert_eq!(s.parked_files(), (1, 1));
+
+    s.change(&[("other", "other")], true).unwrap();
+    assert_eq!(s.client.parked().unwrap(), []);
+    // Added again, it starts afresh.
+    s.set(&["music"]);
+    assert_eq!(s.total(None).files, 0);
+    assert_eq!(counts(&s.scan()), (1, 0, 0, 0));
+    assert_eq!(s.parked_files(), (0, 1));
+}
+
+#[test]
+fn ingest_root_without_parks_is_removed_freely() {
+    let s = Setup::new("root-remove-free");
+    s.put("plain.flac", "a/1.flac");
+    s.scan();
+    s.change(&[], false).unwrap();
+    assert_eq!(s.client.inventory_settings().unwrap().roots, []);
+}
+
+#[test]
+fn unchanged_root_need_not_be_available() {
+    let s = Setup::new("root-unavailable");
+    fs::create_dir_all(s.dir.join("other")).unwrap();
+    fs::rename(s.dir.join("music"), s.dir.join("away")).unwrap();
+    s.change(&[("music", "music"), ("other", "other")], false).unwrap();
 }
 
 #[test]
@@ -328,9 +412,10 @@ fn settings_expand_the_home_directory() {
     let music = s.path("music");
     // The server runs in this process, so its home is ours.
     let Ok(rel) = Path::new(&music).strip_prefix(&home) else { return }; // the workspace is elsewhere
-    let tilde = InventorySettings { roots: vec![format!("~/{}", rel.display())] };
-    assert_eq!(s.client.set_inventory_settings(&tilde).unwrap().roots, [music]);
-    let other_user = InventorySettings { roots: vec!["~nobody/music".into()] };
+    let change = |path: String| InventorySettingsChange { roots: vec![Root { name: "music".into(), path }], force: false };
+    let tilde = change(format!("~/{}", rel.display()));
+    assert_eq!(s.client.set_inventory_settings(&tilde).unwrap().roots, [s.root("music", "music")]);
+    let other_user = change("~nobody/music".into());
     assert!(matches!(s.client.set_inventory_settings(&other_user), Err(Error::Api { status: 400, .. })));
 }
 

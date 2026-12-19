@@ -3,7 +3,8 @@
 import createClient from "openapi-fetch";
 import type { paths } from "./api.d.ts";
 import type {
-  AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, InventorySettings, MatchStatus, Pill, Progress, Query,
+  AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, InventorySettings, InventorySettingsChange, MatchStatus,
+  Pill, Progress, Query,
   RecordingDetail, Results, ScanStatus, Suggestion, Tier, WorkDetail,
 } from "./types.ts";
 
@@ -89,7 +90,12 @@ export async function candidate(id: number): Promise<CandidateDetail> {
   return ok(await api.GET("/api/candidates/{id}", { params: { path: { id } } }));
 }
 
+/** A request the server refused because it would drop the user's decisions; `force` overrides it. */
+export class Conflict extends Error {}
+
 /** Replace the inventory settings; the server answers with canonical paths, or why they do not fit. */
-export async function setInventorySettings(settings: InventorySettings): Promise<InventorySettings> {
-  return ok(await api.PUT("/api/inventory/settings", { body: settings }));
+export async function setInventorySettings(change: InventorySettingsChange): Promise<InventorySettings> {
+  const r = await api.PUT("/api/inventory/settings", { body: change });
+  if (r.response.status === 409) throw new Conflict(r.error?.error ?? "conflict");
+  return ok(r);
 }

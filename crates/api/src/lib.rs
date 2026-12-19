@@ -700,9 +700,33 @@ impl RecordingRow {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct InventorySettings {
-    /// The directories to scan. They must not contain each other. When
-    /// setting them, `~` at the start stands for the server's home directory.
-    pub roots: Vec<String>,
+    /// The directories to scan, by name.
+    pub roots: Vec<Root>,
+}
+
+/// A directory of audio files.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct Root {
+    /// Identifies the root; it does not change. Not empty, without `/`.
+    pub name: String,
+    /// Absolute. When setting it, `~` at the start stands for the server's
+    /// home directory.
+    pub path: String,
+}
+
+/// New inventory settings.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct InventorySettingsChange {
+    /// The directories to scan, by name. They must not contain each other. A
+    /// root of the same name with another path is moved there.
+    pub roots: Vec<Root>,
+    /// Remove roots even if parks lie in them, dropping those.
+    #[serde(default)]
+    pub force: bool,
 }
 
 /// Files and directories to park.

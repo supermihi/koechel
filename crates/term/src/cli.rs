@@ -17,8 +17,8 @@ use koechel_api::client::Client;
 use crate::display::{around_title, by, names, title};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
 use koechel_api::{
-    CandidateDetail, CandidateList, CoverageCounts, Evidence, GroupKey, InventorySettings, ParkChange, ParkMark,
-    ParkRequest, Pill, Query, RecordingRow, ScanRequest, Tier, UnparkRequest,
+    CandidateDetail, CandidateList, CoverageCounts, Evidence, GroupKey, InventorySettingsChange, ParkChange, ParkMark,
+    ParkRequest, Pill, Query, RecordingRow, Root, ScanRequest, Tier, UnparkRequest,
 };
 
 /// The options of every `kv` command.
@@ -87,7 +87,12 @@ pub enum Command {
 pub enum InventoryCommand {
     /// Show the directories to scan or, given any, replace them.
     Roots {
-        roots: Vec<PathBuf>,
+        /// `[NAME=]PATH`; the name defaults to the directory's. A known name
+        /// with another path moves that root.
+        roots: Vec<String>,
+        /// Remove roots even if parks lie in them, dropping those.
+        #[arg(long)]
+        force: bool,
     },
     /// Scan the directories and wait for the end.
     Scan {
@@ -271,6 +276,20 @@ fn all(paths: Vec<PathBuf>) -> Result<Vec<String>> {
     paths.into_iter().map(absolute).collect()
 }
 
+/// A root from `[NAME=]PATH`. `~` is left to the server.
+fn root(arg: &str) -> Result<Root> {
+    let (name, path) = match arg.split_once('=') {
+        Some((name, path)) if !name.contains('/') => (Some(name.to_string()), path),
+        _ => (None, arg),
+    };
+    let path = match path.starts_with('~') {
+        true => path.to_string(),
+        false => absolute(PathBuf::from(path))?,
+    };
+    let name = name.unwrap_or_else(|| path.trim_end_matches('/').rsplit('/').next().unwrap_or_default().to_string());
+    Ok(Root { name, path })
+}
+
 fn park_lines(done: &str, c: &ParkChange) -> Vec<String> {
     let mut lines: Vec<String> = c.paths.iter().map(|p| format!("{done} {p}")).collect();
     if c.marks_below > 0 {
@@ -281,12 +300,15 @@ fn park_lines(done: &str, c: &ParkChange) -> Vec<String> {
 
 fn inventory(client: &Client, command: InventoryCommand, json: bool) -> Result<()> {
     match command {
-        InventoryCommand::Roots { roots } => {
+        InventoryCommand::Roots { roots, force } => {
             let settings = match roots.is_empty() {
                 true => client.inventory_settings()?,
-                false => client.set_inventory_settings(&InventorySettings { roots: all(roots)? })?,
+                false => {
+                    let roots = roots.iter().map(|r| root(r)).collect::<Result<_>>()?;
+                    client.set_inventory_settings(&InventorySettingsChange { roots, force })?
+                }
             };
-            emit(json, &settings, |s| s.roots.clone())
+            emit(json, &settings, |s| s.roots.iter().map(|r| format!("{}={}", r.name, r.path)).collect())
         }
         InventoryCommand::Park { paths, note, all: clear_below } => {
             let change = client.park(&ParkRequest { paths: all(paths)?, note, clear_below })?;

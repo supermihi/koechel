@@ -6,7 +6,7 @@ use std::path::{Component, Path};
 use std::time::SystemTime;
 
 use anyhow::Result;
-use koechel_api::{ParkChange, ParkMark, ParkRequest, UnparkRequest};
+use koechel_api::{ParkChange, ParkMark, ParkRequest, Root, UnparkRequest};
 use rusqlite::{Transaction, params};
 
 use crate::collection::{Collection, unix_ns, within, write};
@@ -24,7 +24,7 @@ impl Marks {
 
 /// The paths as the database has them, or what is wrong with them.
 /// `existing`: they must exist.
-fn resolve(roots: &[String], paths: &[String], existing: bool) -> std::result::Result<Vec<String>, String> {
+fn resolve(roots: &[Root], paths: &[String], existing: bool) -> std::result::Result<Vec<String>, String> {
     let one = |p: &String| {
         let path = Path::new(p);
         if !path.is_absolute() || path.components().any(|c| c == Component::ParentDir) {
@@ -36,7 +36,7 @@ fn resolve(roots: &[String], paths: &[String], existing: bool) -> std::result::R
             Err(_) => path.components().collect(),
         };
         let path = path.into_os_string().into_string().map_err(|_| format!("{p}: not UTF-8"))?;
-        match roots.iter().any(|r| within(&path, r)) {
+        match roots.iter().any(|r| within(&path, &r.path)) {
             true => Ok(path),
             false => Err(format!("{p} does not lie in a root")),
         }

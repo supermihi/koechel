@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Pill, Query, Results,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Pill, Query, Results,
     ScanRequest, ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
 };
 
@@ -79,7 +79,8 @@ impl Client {
     }
 
     /// Replace the inventory settings; returns them with resolved paths.
-    pub fn set_inventory_settings(&self, settings: &InventorySettings) -> Result<InventorySettings> {
+    /// Status 409 if a root to remove holds parks and `force` is not set.
+    pub fn set_inventory_settings(&self, settings: &InventorySettingsChange) -> Result<InventorySettings> {
         read(self.agent.put(self.url("inventory/settings")).send_json(settings)?)
     }
 
