@@ -321,6 +321,20 @@ fn unfit_settings_are_rejected() {
 }
 
 #[test]
+fn settings_expand_the_home_directory() {
+    let s = Setup::new("settings-home");
+    s.put("plain.flac", "a/1.flac");
+    let home = std::env::var("HOME").unwrap();
+    let music = s.path("music");
+    // The server runs in this process, so its home is ours.
+    let Ok(rel) = Path::new(&music).strip_prefix(&home) else { return }; // the workspace is elsewhere
+    let tilde = InventorySettings { roots: vec![format!("~/{}", rel.display())] };
+    assert_eq!(s.client.set_inventory_settings(&tilde).unwrap().roots, [music]);
+    let other_user = InventorySettings { roots: vec!["~nobody/music".into()] };
+    assert!(matches!(s.client.set_inventory_settings(&other_user), Err(Error::Api { status: 400, .. })));
+}
+
+#[test]
 fn missing_databases_are_503() {
     let s = Setup::new("missing");
     assert!(matches!(s.client.results(&Default::default()), Err(Error::Api { status: 503, .. })));

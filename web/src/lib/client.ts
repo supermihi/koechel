@@ -2,7 +2,10 @@
 // app; in development Vite proxies `/api`.
 import createClient from "openapi-fetch";
 import type { paths } from "./api.d.ts";
-import type { AlbumDetail, ArtistDetail, WorkDetail, RecordingDetail, Pill, Query, Results, Suggestion } from "./types.ts";
+import type {
+  AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, InventorySettings, MatchStatus, Pill, Progress, Query,
+  RecordingDetail, Results, ScanStatus, Suggestion, Tier, WorkDetail,
+} from "./types.ts";
 
 const api = createClient<paths>({ baseUrl: globalThis.location?.origin ?? "" });
 
@@ -47,4 +50,46 @@ export async function pillName(pill: Pill): Promise<string | null> {
   if (r.response.status === 404) return null;
   if (r.name === undefined) throw new Error(r.error?.error ?? r.response.statusText);
   return r.name;
+}
+
+export async function inventorySettings(): Promise<InventorySettings> {
+  return ok(await api.GET("/api/inventory/settings"));
+}
+
+/** Where a directory, or the whole inventory, stands in ingestion. */
+export async function progress(path: string | null): Promise<Progress> {
+  return ok(await api.GET("/api/inventory/progress", { params: { query: path ? { path } : {} } }));
+}
+
+export async function scanStatus(): Promise<ScanStatus> {
+  return ok(await api.GET("/api/inventory/scan"));
+}
+
+export async function startScan(): Promise<ScanStatus> {
+  return ok(await api.POST("/api/inventory/scan", { body: { full: false } }));
+}
+
+export async function matchStatus(): Promise<MatchStatus> {
+  return ok(await api.GET("/api/match"));
+}
+
+export async function startMatch(): Promise<MatchStatus> {
+  return ok(await api.POST("/api/match"));
+}
+
+/** The candidates of these tiers (all if none), with a file in `path`. */
+export async function candidates(tiers: Tier[], path: string | null): Promise<CandidateList> {
+  const query: { tiers?: string; path?: string } = {};
+  if (tiers.length > 0) query.tiers = tiers.join("");
+  if (path) query.path = path;
+  return ok(await api.GET("/api/candidates", { params: { query } }));
+}
+
+export async function candidate(id: number): Promise<CandidateDetail> {
+  return ok(await api.GET("/api/candidates/{id}", { params: { path: { id } } }));
+}
+
+/** Replace the inventory settings; the server answers with canonical paths, or why they do not fit. */
+export async function setInventorySettings(settings: InventorySettings): Promise<InventorySettings> {
+  return ok(await api.PUT("/api/inventory/settings", { body: settings }));
 }

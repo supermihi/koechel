@@ -1,13 +1,16 @@
 <!-- The page: search field, toolbar, result list and a footer with key hints
-     or a message. The selection state lives in the URL (D40). -->
+     or a message. The selection state lives in the URL (D40). The fragment
+     `#ingest` shows the ingestion page instead (INGEST-DASH). -->
 <script lang="ts">
   import { onMount } from "svelte";
   import EntityCard from "./components/EntityCard.svelte";
+  import IngestPage from "./components/IngestPage.svelte";
   import ResultList from "./components/ResultList.svelte";
   import SearchField from "./components/SearchField.svelte";
   import Settings from "./components/Settings.svelte";
   import Toolbar from "./components/Toolbar.svelte";
   import Wordmark from "./components/Wordmark.svelte";
+  import { parseView } from "./lib/ingest.ts";
   import { AppState } from "./lib/state.svelte.ts";
   // Imported rather than linked in index.html, which the dev server serves
   // without resolving paths outside web/.
@@ -17,13 +20,19 @@
   let input: HTMLInputElement | undefined = $state();
   let tree: HTMLDivElement | undefined = $state();
   let inResults = $state(false);
+  let ingest = $state(parseView(location.hash) !== null);
 
   onMount(() => {
     app.load(location.search);
     input?.focus();
     const back = () => app.load(location.search);
+    const page = () => (ingest = parseView(location.hash) !== null);
     addEventListener("popstate", back);
-    return () => removeEventListener("popstate", back);
+    addEventListener("hashchange", page);
+    return () => {
+      removeEventListener("popstate", back);
+      removeEventListener("hashchange", page);
+    };
   });
 
   const hints = $derived(
@@ -39,7 +48,7 @@
   <link rel="icon" type="image/svg+xml" href={icon} />
 </svelte:head>
 
-<EntityCard {app} done={() => tree?.focus()} />
+{#if !ingest}<EntityCard {app} done={() => tree?.focus()} />{/if}
 
 <svelte:window onkeydowncapture={() => (app.message = null)} />
 
@@ -51,18 +60,31 @@
     <div class="flex items-baseline gap-3">
       <h1><Wordmark class="inline h-7 w-auto align-baseline translate-y-[6%]" /></h1>
       <span class="text-sm tracking-wide text-muted">a <span class="font-display text-[1.12em] font-semibold tracking-normal text-accent">Verzeichnis</span> of <span class="font-display text-[1.12em] font-semibold tracking-normal text-brass">your</span> music</span>
-      <span class="ml-auto self-center"><Settings {app} /></span>
+      <nav class="ml-auto flex gap-1 self-center text-sm" aria-label="Pages">
+        {#each [["Search", "#", !ingest], ["Files", "#ingest", ingest]] as const as [label, href, current]}
+          <a {href} aria-current={current ? "page" : undefined} class="rounded-md px-2 py-1 outline-none focus-visible:ring-1 focus-visible:ring-accent {current ? 'bg-sunken text-ink' : 'text-muted hover:bg-sunken hover:text-ink'}">{label}</a>
+        {/each}
+      </nav>
+      {#if !ingest}<span class="self-center"><Settings {app} /></span>{/if}
     </div>
-    <SearchField {app} bind:input toResults={() => tree?.focus()} />
-    <Toolbar {app} />
+    {#if !ingest}
+      <SearchField {app} bind:input toResults={() => tree?.focus()} />
+      <Toolbar {app} />
+    {/if}
   </header>
 
-  <main class="min-h-0 flex-1" onfocusin={() => (inResults = true)} onfocusout={() => (inResults = false)}>
-    <ResultList {app} bind:tree toSearch={() => input?.focus()} />
-  </main>
+  {#if ingest}
+    <IngestPage />
+  {:else}
+    <main class="min-h-0 flex-1" onfocusin={() => (inResults = true)} onfocusout={() => (inResults = false)}>
+      <ResultList {app} bind:tree toSearch={() => input?.focus()} />
+    </main>
+  {/if}
 
   <footer class="flex h-8 items-center gap-4 border-t border-line bg-surface px-6 text-xs">
-    {#if app.message}
+    {#if ingest}
+      <span class="text-faint">Scan finds the files, Match proposes releases for them.</span>
+    {:else if app.message}
       <span class={app.message.kind === "error" ? "text-danger" : "text-owned"}>{app.message.text}</span>
     {:else}
       {#each hints as [key, what]}

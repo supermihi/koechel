@@ -7,11 +7,12 @@ use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result, bail};
 use koechel_api::{
-    CandidateDetail, CandidateEdition, CandidateList, CandidateSummary, CandidateMbTrack, Evidence, MatchStatus, Tier,
+    Amount, CandidateDetail, CandidateEdition, CandidateList, CandidateSummary, CandidateMbTrack, DirectoryProgress,
+    Evidence, MatchStatus, Progress, ProgressCounts, Tier, TierAmount,
 };
 use rusqlite::params;
 
-use crate::collection::{Collection, IdKind, identification, in_scope, within, write};
+use crate::collection::{Collection, IdKind, child, identification, in_scope, normal, within, write};
 use crate::matching::{self, Candidate, File};
 use crate::mbdata::{Data, Details, Source};
 
@@ -140,15 +141,9 @@ impl Collection {
     /// The candidates of these tiers (all if empty) with a file in `path`.
     /// Those with a file that cannot be matched any more are hidden.
     pub fn candidates(&self, tiers: &[Tier], path: Option<&str>) -> Result<CandidateList> {
-        let path: Option<String> =
-            path.map(|p| Path::new(p).components().collect::<PathBuf>().to_string_lossy().into_owned());
+        let path: Option<String> = path.map(normal);
         let open: HashMap<i64, (Seen, String)> = self.open_files()?.into_iter().map(|(s, p, _)| (s.0, (s, p))).collect();
-        let input: HashSet<Seen> = self
-            .conn
-            .prepare("SELECT file, size, mtime_ns FROM match_input")?
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-            .collect::<rusqlite::Result<_>>()?;
-        let outdated = open.values().any(|(s, _)| !input.contains(s));
+        let outdated = self.outdated(open.values().map(|(s, _)| s))?;
 
         let mut out: Vec<(Vec<String>, CandidateSummary)> = vec![];
         let mut hidden = 0;
@@ -193,6 +188,94 @@ impl Collection {
         }
         out.sort_by(|(p, a), (q, b)| (a.tier, a.directories, p).cmp(&(b.tier, b.directories, q)));
         Ok(CandidateList { outdated, hidden, candidates: out.into_iter().map(|(_, s)| s).collect() })
+    }
+
+    /// Whether the last match has not seen one of these files as it is now.
+    fn outdated<'a>(&self, open: impl IntoIterator<Item = &'a Seen>) -> Result<bool> {
+        let input: HashSet<Seen> = self
+            .conn
+            .prepare("SELECT file, size, mtime_ns FROM match_input")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(open.into_iter().any(|s| !input.contains(s)))
+    }
+
+    /// Where the files of the directory `path`, or of everything, stand;
+    /// `None` if `path` is not a directory of the inventory.
+    pub fn progress(&self, path: Option<&str>) -> Result<Option<Progress>> {
+        let (s, marks) = (self.settings()?, self.marks()?);
+        let path: Option<String> = path.map(normal);
+        let path = path.as_deref();
+        if path.is_some_and(|p| !in_scope(&s, p)) {
+            return Ok(None);
+        }
+        let open = self.open_files()?;
+        let outdated = self.outdated(open.iter().map(|(s, _, _)| s))?;
+        let open: HashSet<i64> = open.iter().map(|(s, _, _)| s.0).collect();
+
+        // The best tier of a file among the candidates shown (see `candidates`).
+        let mut members: BTreeMap<i64, (Tier, Vec<i64>)> = BTreeMap::new();
+        let mut stmt = self.conn.prepare(
+            "SELECT c.id, c.tier, t.file FROM candidate c
+             JOIN candidate_mb_track t ON t.release = (SELECT min(id) FROM candidate_release WHERE candidate = c.id)",
+        )?;
+        let mut rows = stmt.query([])?;
+        while let Some(r) = rows.next()? {
+            let t = tier(&r.get::<_, String>(1)?)?;
+            members.entry(r.get(0)?).or_insert_with(|| (t, vec![])).1.push(r.get(2)?);
+        }
+        let mut best: HashMap<i64, Tier> = HashMap::new();
+        for (t, files) in members.into_values().filter(|(_, files)| files.iter().all(|f| open.contains(f))) {
+            for f in files {
+                best.entry(f).and_modify(|b| *b = (*b).min(t)).or_insert(t);
+            }
+        }
+
+        let empty = || ProgressCounts {
+            candidates: Tier::ALL.map(|tier| TierAmount { tier, amount: Amount::default() }).to_vec(),
+            ..ProgressCounts::default()
+        };
+        let mut total = empty();
+        let mut children: BTreeMap<String, ProgressCounts> = BTreeMap::new();
+        if path.is_none() {
+            children.extend(s.roots.iter().map(|r| (r.clone(), empty())));
+        }
+        let mut stmt = self.conn.prepare(
+            "SELECT id, path, size, coalesce(duration_ms, 0), error IS NOT NULL FROM file WHERE missing_since IS NULL",
+        )?;
+        let mut rows = stmt.query([])?;
+        while let Some(r) = rows.next()? {
+            let (id, file, size, duration, error): (i64, String, i64, i64, bool) =
+                (r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?);
+            if !in_scope(&s, &file) || path.is_some_and(|p| !within(&file, p)) {
+                continue;
+            }
+            let Some(child) = child(&s, path, &file) else { continue };
+            let amount = Amount { files: 1, duration_ms: duration.max(0) as u64, bytes: size.max(0) as u64 };
+            let child = child.map(|c| children.entry(c).or_insert_with(empty));
+            for c in [Some(&mut total), child].into_iter().flatten() {
+                c.all.add(amount);
+                let part = if marks.parked(&file) {
+                    &mut c.parked
+                } else if error {
+                    &mut c.unreadable
+                } else if let Some(t) = best.get(&id) {
+                    &mut c.candidates[*t as usize].amount
+                } else {
+                    &mut c.unproposed
+                };
+                part.add(amount);
+            }
+        }
+        if path.is_some_and(|p| total.all.files == 0 && !s.roots.iter().any(|r| r == p)) {
+            return Ok(None);
+        }
+        Ok(Some(Progress {
+            path: path.map(str::to_string),
+            outdated,
+            total,
+            children: children.into_iter().map(|(path, counts)| DirectoryProgress { path, counts }).collect(),
+        }))
     }
 
     pub fn candidate(&self, id: i64) -> Result<Option<CandidateDetail>> {

@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, RecordingDetail, Pill, Query, Results,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Pill, Query, Results,
     ScanRequest, ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
 };
 
@@ -95,6 +95,15 @@ impl Client {
     /// Coverage of a directory of the inventory, or of all of it.
     pub fn coverage(&self, path: Option<&str>) -> Result<Coverage> {
         let mut req = self.agent.get(self.url("inventory/coverage"));
+        if let Some(path) = path {
+            req = req.query("path", path);
+        }
+        read(req.call()?)
+    }
+
+    /// Where a directory, or the whole inventory, stands in ingestion.
+    pub fn progress(&self, path: Option<&str>) -> Result<Progress> {
+        let mut req = self.agent.get(self.url("inventory/progress"));
         if let Some(path) = path {
             req = req.query("path", path);
         }

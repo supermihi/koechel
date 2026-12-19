@@ -34,6 +34,14 @@
   --recording: #1f4d3a;
   --owned: #2c6a4b;
   --danger: #b3261e;
+
+  /* Ingestion parts: the tiers as one green ramp, darkest the best evidence;
+     the rest neutral, except what could not be read. */
+  --tier-a: #1f4d3a;
+  --tier-b: #3f7a5d;
+  --tier-c: #6f9f86;
+  --tier-d: #a5c4b2;
+  --unproposed: #cbc6b8;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -61,6 +69,12 @@
     --recording: #8cc7a6;
     --owned: #8cc7a6;
     --danger: #f2a39c;
+
+    --tier-a: #8cc7a6;
+    --tier-b: #64a183;
+    --tier-c: #457a61;
+    --tier-d: #315a47;
+    --unproposed: #4a524e;
   }
 }
 
@@ -89,6 +103,16 @@
   --color-recording: var(--recording);
   --color-owned: var(--owned);
   --color-danger: var(--danger);
+  --color-tier-a: var(--tier-a);
+  --color-tier-b: var(--tier-b);
+  --color-tier-c: var(--tier-c);
+  --color-tier-d: var(--tier-d);
+  --color-unproposed: var(--unproposed);
+}
+
+/* A parked part: hatched, so that it is not told by colour alone. */
+.hatched {
+  background: repeating-linear-gradient(135deg, var(--line-strong) 0 2px, transparent 2px 5px);
 }
 
 html,

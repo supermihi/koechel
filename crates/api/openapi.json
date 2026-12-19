@@ -469,6 +469,65 @@
         }
       }
     },
+    "/api/inventory/progress": {
+      "get": {
+        "summary": "Where the inventory stands in ingestion.",
+        "description": "Of the files that existed at the last scan, for a directory and each of\nits subdirectories: how many are proposed in candidates of the last match,\nby tier, and how many are not, are parked or could not be read, each with\ntheir total length and size.",
+        "operationId": "progress",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "description": "A directory; left out for the whole inventory",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progress"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a directory of the inventory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/inventory/scan": {
       "get": {
         "summary": "The progress or outcome of the scan.",
@@ -611,7 +670,7 @@
       },
       "put": {
         "summary": "Replace the inventory settings.",
-        "description": "Takes effect on reports at once, on the files known with the next scan.\nFiles that are no longer covered are not forgotten.",
+        "description": "Paths are absolute, or start with `~` for the server's home directory.\n\nTakes effect on reports at once, on the files known with the next scan.\nFiles that are no longer covered are not forgotten.",
         "operationId": "set_inventory_settings",
         "requestBody": {
           "content": {
@@ -1125,6 +1184,33 @@
           }
         }
       },
+      "Amount": {
+        "type": "object",
+        "description": "Files, with their total length and size.",
+        "required": [
+          "files",
+          "duration_ms",
+          "bytes"
+        ],
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Total duration; files of unknown duration count 0.",
+            "minimum": 0
+          },
+          "files": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
       "ArtistDetail": {
         "type": "object",
         "description": "An artist: what Köchel knows about them.",
@@ -1602,6 +1688,21 @@
           }
         }
       },
+      "DirectoryProgress": {
+        "type": "object",
+        "required": [
+          "path",
+          "counts"
+        ],
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/ProgressCounts"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      },
       "Entity": {
         "oneOf": [
           {
@@ -1762,7 +1863,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The directories to scan. They must not contain each other."
+            "description": "The directories to scan. They must not contain each other. When\nsetting them, `~` at the start stands for the server's home directory."
           }
         },
         "additionalProperties": false
@@ -1990,6 +2091,71 @@
           }
         ],
         "description": "A constraint in the selection state: an artist, work or album, by MBID."
+      },
+      "Progress": {
+        "type": "object",
+        "required": [
+          "outdated",
+          "total",
+          "children"
+        ],
+        "properties": {
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryProgress"
+            },
+            "description": "The subdirectories containing audio files; the roots for the whole\ninventory."
+          },
+          "outdated": {
+            "type": "boolean",
+            "description": "The last match has not seen all files as they are now."
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The directory; null for the whole inventory."
+          },
+          "total": {
+            "$ref": "#/components/schemas/ProgressCounts"
+          }
+        }
+      },
+      "ProgressCounts": {
+        "type": "object",
+        "description": "Where the files of a directory, including its subdirectories, stand in\ningestion. Every file counts in exactly one of the parts, so they add up\nto `all`.",
+        "required": [
+          "all",
+          "candidates",
+          "unproposed",
+          "parked",
+          "unreadable"
+        ],
+        "properties": {
+          "all": {
+            "$ref": "#/components/schemas/Amount"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TierAmount"
+            },
+            "description": "Files in a candidate of the last match, by the best tier of their\ncandidates; every tier is listed."
+          },
+          "parked": {
+            "$ref": "#/components/schemas/Amount"
+          },
+          "unproposed": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Readable, unparked files in no candidate."
+          },
+          "unreadable": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Unparked files that could not be read."
+          }
+        }
       },
       "Query": {
         "type": "object",
@@ -2404,6 +2570,21 @@
           "C",
           "D"
         ]
+      },
+      "TierAmount": {
+        "type": "object",
+        "required": [
+          "tier",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/Amount"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/Tier"
+          }
+        }
       },
       "UnparkRequest": {
         "type": "object",

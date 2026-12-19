@@ -91,8 +91,7 @@ impl Collection {
     pub fn coverage(&self, path: Option<&str>) -> Result<Option<Coverage>> {
         let s = self.settings()?;
         let marks = self.marks()?;
-        // Without `.` and superfluous slashes, as in the database.
-        let path: Option<String> = path.map(|p| Path::new(p).components().collect::<PathBuf>().to_string_lossy().into_owned());
+        let path: Option<String> = path.map(normal);
         let path = path.as_deref();
         if path.is_some_and(|p| !in_scope(&s, p)) {
             return Ok(None);
@@ -119,15 +118,7 @@ impl Collection {
             if !in_scope(&s, &file) || path.is_some_and(|p| !within(&file, p)) {
                 continue;
             }
-            let child = match path {
-                None => s.roots.iter().find(|root| within(&file, root)).cloned(),
-                Some(p) => {
-                    let base = p.trim_end_matches('/');
-                    let rest = file.strip_prefix(base).and_then(|f| f.strip_prefix('/'));
-                    let Some(rest) = rest else { continue }; // `path` is a file
-                    rest.split_once('/').map(|(dir, _)| format!("{base}/{dir}"))
-                }
-            };
+            let Some(child) = child(&s, path, &file) else { continue };
             let [release, mb_track, mb_recording, disc] = ids.get(&id).copied().unwrap_or_default();
             let parked = marks.parked(&file);
             let child = child.map(|c| children.entry(c).or_default());
@@ -156,6 +147,26 @@ impl Collection {
     }
 }
 
+/// The directory of the coverage or progress of `path` that counts `file`: a
+/// root for the whole inventory, else a subdirectory of `path`, or none if
+/// `file` lies directly in it. `None` if `path` is `file` itself; the caller
+/// has checked that `file` is in `path`.
+pub(crate) fn child(s: &InventorySettings, path: Option<&str>, file: &str) -> Option<Option<String>> {
+    match path {
+        None => Some(s.roots.iter().find(|root| within(file, root)).cloned()),
+        Some(p) => {
+            let base = p.trim_end_matches('/');
+            let rest = file.strip_prefix(base).and_then(|f| f.strip_prefix('/'))?;
+            Some(rest.split_once('/').map(|(dir, _)| format!("{base}/{dir}")))
+        }
+    }
+}
+
+/// `path` without `.` and superfluous slashes, as in the database.
+pub(crate) fn normal(path: &str) -> String {
+    Path::new(path).components().collect::<PathBuf>().to_string_lossy().into_owned()
+}
+
 /// Whether `path` is `dir` or lies in it.
 pub(crate) fn within(path: &str, dir: &str) -> bool {
     Path::new(path).starts_with(dir)
@@ -168,6 +179,12 @@ pub(crate) fn in_scope(s: &InventorySettings, path: &str) -> bool {
 /// The settings with canonical paths, or what is wrong with them.
 pub fn canonical(s: &InventorySettings) -> std::result::Result<InventorySettings, String> {
     let resolve = |p: &String| -> std::result::Result<String, String> {
+        let home = || std::env::var("HOME").map_err(|_| format!("{p}: the server has no home directory"));
+        let p = &match p.strip_prefix('~') {
+            Some("") => home()?,
+            Some(rest) if rest.starts_with('/') => format!("{}{rest}", home()?),
+            _ => p.clone(),
+        };
         if !Path::new(p).is_absolute() {
             return Err(format!("{p}: not an absolute path"));
         }

@@ -700,7 +700,8 @@ impl RecordingRow {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct InventorySettings {
-    /// The directories to scan. They must not contain each other.
+    /// The directories to scan. They must not contain each other. When
+    /// setting them, `~` at the start stands for the server's home directory.
     pub roots: Vec<String>,
 }
 
@@ -951,4 +952,66 @@ pub struct CandidateMbTrack {
     pub evidence: Evidence,
     /// The file has an MB recording ID, but not the MB track's.
     pub conflict: bool,
+}
+
+/// Files, with their total length and size.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct Amount {
+    pub files: u64,
+    /// Total duration; files of unknown duration count 0.
+    pub duration_ms: u64,
+    pub bytes: u64,
+}
+
+impl Amount {
+    pub fn add(&mut self, other: Amount) {
+        self.files += other.files;
+        self.duration_ms += other.duration_ms;
+        self.bytes += other.bytes;
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct TierAmount {
+    pub tier: Tier,
+    pub amount: Amount,
+}
+
+/// Where the files of a directory, including its subdirectories, stand in
+/// ingestion. Every file counts in exactly one of the parts, so they add up
+/// to `all`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ProgressCounts {
+    pub all: Amount,
+    /// Files in a candidate of the last match, by the best tier of their
+    /// candidates; every tier is listed.
+    pub candidates: Vec<TierAmount>,
+    /// Readable, unparked files in no candidate.
+    pub unproposed: Amount,
+    pub parked: Amount,
+    /// Unparked files that could not be read.
+    pub unreadable: Amount,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct DirectoryProgress {
+    pub path: String,
+    pub counts: ProgressCounts,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct Progress {
+    /// The directory; null for the whole inventory.
+    pub path: Option<String>,
+    /// The last match has not seen all files as they are now.
+    pub outdated: bool,
+    pub total: ProgressCounts,
+    /// The subdirectories containing audio files; the roots for the whole
+    /// inventory.
+    pub children: Vec<DirectoryProgress>,
 }

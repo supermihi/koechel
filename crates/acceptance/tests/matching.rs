@@ -12,8 +12,8 @@ use koechel::mbdata::Source;
 use koechel::serve::{Databases, spawn};
 use koechel_api::client::{Client, Error};
 use koechel_api::{
-    CandidateDetail, CandidateList, Evidence, InventorySettings, MatchStatus, ParkRequest, ScanRequest, Tier,
-    UnparkRequest,
+    Amount, CandidateDetail, CandidateList, Evidence, InventorySettings, MatchStatus, ParkRequest, ProgressCounts,
+    ScanRequest, ScanStatus, Tier, UnparkRequest,
 };
 use serde_json::Value;
 
@@ -114,12 +114,17 @@ impl Setup {
     }
 
     fn scan(&self) {
+        let s = self.scan_with_errors();
+        assert_eq!((s.failure, s.errors), (None, vec![]));
+    }
+
+    fn scan_with_errors(&self) -> ScanStatus {
         let mut s = self.client.start_scan(&ScanRequest { full: true }).unwrap();
         while s.running {
             std::thread::sleep(Duration::from_millis(10));
             s = self.client.scan_status().unwrap();
         }
-        assert_eq!((s.failure, s.errors), (None, vec![]));
+        s
     }
 
     fn run_match(&self) -> MatchStatus {
@@ -397,6 +402,78 @@ fn ingest_file_candidates_follow_the_inventory() {
     assert!(s.list().outdated);
     s.run_match();
     assert_eq!((s.list().candidates.len(), s.list().hidden, s.list().outdated), (1, 0, false));
+}
+
+/// The parts of `c`, which must add up to `c.all`.
+fn parts(c: &ProgressCounts) -> Vec<Amount> {
+    let mut parts: Vec<Amount> = c.candidates.iter().map(|t| t.amount).collect();
+    parts.extend([c.unproposed, c.parked, c.unreadable]);
+    let mut sum = Amount::default();
+    parts.iter().for_each(|p| sum.add(*p));
+    assert_eq!(sum, c.all, "{c:?}");
+    parts
+}
+
+fn files(c: &ProgressCounts) -> [u64; 7] {
+    parts(c).iter().map(|a| a.files).collect::<Vec<_>>().try_into().unwrap()
+}
+
+#[test]
+fn ingest_dash_progress_adds_up() {
+    let s = Setup::new("progress");
+    s.put_release(ARGERICH[1], "a", |_, t| Tags { release: Some(ARGERICH[1].into()), mb_track: Some(t.id.clone()), ..Tags::default() });
+    s.put_release(KAISER, "b/disc", |_, t| by_disc(t, KAISER_CDDB));
+    s.put("b/loose.flac", &Tags { duration_ms: 5000, ..Tags::default() });
+    s.put("kids/song.flac", &Tags::default());
+    fs::write(s.dir.join("music/bad.flac"), b"not audio").unwrap();
+    s.client.park(&ParkRequest { paths: vec![s.path("kids")], ..Default::default() }).unwrap();
+    assert_eq!(s.scan_with_errors().errors.len(), 1);
+
+    // Before a match, nothing is proposed.
+    let p = s.client.progress(None).unwrap();
+    let (a, b) = (s.mb_tracks(ARGERICH[1]).len() as u64, s.mb_tracks(KAISER).len() as u64);
+    assert_eq!(files(&p.total), [0, 0, 0, 0, a + b + 1, 1, 1]);
+    assert!(p.outdated);
+
+    s.run_match();
+    let p = s.client.progress(None).unwrap();
+    assert!(!p.outdated);
+    //                           A  B  C  D  unproposed parked unreadable
+    assert_eq!(files(&p.total), [a, b, 0, 0, 1, 1, 1]);
+    let bytes: u64 = walk(&s.dir.join("music")).iter().map(|f| fs::metadata(f).unwrap().len()).sum();
+    assert_eq!(p.total.all.bytes, bytes);
+    let length: u64 = s.mb_tracks(KAISER).iter().map(|t| t.length_ms).sum();
+    assert!(p.total.candidates[1].amount.duration_ms.abs_diff(length) < 1000);
+    // The whole inventory has its root as only child.
+    assert_eq!(p.children.len(), 1);
+    assert_eq!((&p.children[0].path, &p.children[0].counts), (&s.path(""), &p.total));
+
+    // A directory: its subdirectories, and the files directly in it.
+    let root = s.client.progress(Some(&s.path(""))).unwrap();
+    let paths: Vec<&str> = root.children.iter().map(|c| c.path.as_str()).collect();
+    assert_eq!(paths, [s.path("a"), s.path("b"), s.path("kids")]);
+    let mut sum = Amount::default();
+    root.children.iter().for_each(|c| sum.add(c.counts.all));
+    assert_eq!(sum.files + 1, root.total.all.files); // bad.flac
+    let b_dir = s.client.progress(Some(&s.path("b"))).unwrap();
+    assert_eq!(files(&b_dir.total), [0, b, 0, 0, 1, 0, 0]);
+    assert_eq!(files(&b_dir.children[0].counts), [0, b, 0, 0, 0, 0, 0]);
+    assert!(matches!(s.client.progress(Some(&s.path("nowhere"))), Err(Error::Api { status: 404, .. })));
+
+    // A file that is gone hides its candidate; its other files are unproposed.
+    fs::remove_file(s.dir.join("music/a/1-1.flac")).unwrap();
+    s.scan_with_errors();
+    assert_eq!(files(&s.client.progress(None).unwrap().total), [0, b, 0, 0, a, 1, 1]);
+}
+
+/// All files below `dir`.
+fn walk(dir: &Path) -> Vec<PathBuf> {
+    let mut out = vec![];
+    for e in fs::read_dir(dir).unwrap() {
+        let p = e.unwrap().path();
+        if p.is_dir() { out.extend(walk(&p)) } else { out.push(p) }
+    }
+    out
 }
 
 #[test]

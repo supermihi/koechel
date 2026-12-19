@@ -85,3 +85,15 @@ export function defaultSortField(level: SortLevel): SortField {
 export function sortLevels(): SortLevel[] {
   return Object.keys(SORT_FIELDS) as SortLevel[];
 }
+
+// Ingestion (INGEST-DASH).
+export type Amount = S["Amount"];
+export type CandidateDetail = S["CandidateDetail"];
+export type CandidateList = S["CandidateList"];
+export type CandidateSummary = S["CandidateSummary"];
+export type InventorySettings = S["InventorySettings"];
+export type MatchStatus = S["MatchStatus"];
+export type Progress = S["Progress"];
+export type ProgressCounts = S["ProgressCounts"];
+export type ScanStatus = S["ScanStatus"];
+export type Tier = S["Tier"];

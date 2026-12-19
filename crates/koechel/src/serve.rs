@@ -22,7 +22,7 @@ use axum::routing::get;
 use axum::Router;
 use koechel_api::client::Client;
 use koechel_api::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, RecordingDetail, Query, Results, ScanRequest,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Query, Results, ScanRequest,
     ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
 };
 use tokio::net::TcpListener;
@@ -367,6 +367,8 @@ async fn inventory_settings(State(app): State<App>) -> ApiResult<InventorySettin
 
 /// Replace the inventory settings.
 ///
+/// Paths are absolute, or start with `~` for the server's home directory.
+///
 /// Takes effect on reports at once, on the files known with the next scan.
 /// Files that are no longer covered are not forgotten.
 #[utoipa::path(
@@ -457,6 +459,30 @@ struct CoverageParams {
 async fn coverage(State(app): State<App>, UrlQuery(params): UrlQuery<CoverageParams>) -> ApiResult<Coverage> {
     let path = params.path.clone();
     with_collection(app, move |c| c.coverage(path.as_deref())).await?.map(Json).ok_or_else(|| {
+        ApiError(StatusCode::NOT_FOUND, format!("no directory {} in the inventory", params.path.unwrap_or_default()))
+    })
+}
+
+/// Where the inventory stands in ingestion.
+///
+/// Of the files that existed at the last scan, for a directory and each of
+/// its subdirectories: how many are proposed in candidates of the last match,
+/// by tier, and how many are not, are parked or could not be read, each with
+/// their total length and size.
+#[utoipa::path(
+    get,
+    path = "/api/inventory/progress",
+    params(("path" = Option<String>, Query, description = "A directory; left out for the whole inventory")),
+    responses(
+        (status = 200, body = Progress),
+        (status = 404, description = "Not a directory of the inventory", body = ErrorBody),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn progress(State(app): State<App>, UrlQuery(params): UrlQuery<CoverageParams>) -> ApiResult<Progress> {
+    let path = params.path.clone();
+    with_collection(app, move |c| c.progress(path.as_deref())).await?.map(Json).ok_or_else(|| {
         ApiError(StatusCode::NOT_FOUND, format!("no directory {} in the inventory", params.path.unwrap_or_default()))
     })
 }
@@ -623,6 +649,7 @@ fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
         .routes(routes!(inventory_settings, set_inventory_settings))
         .routes(routes!(start_scan, scan_status))
         .routes(routes!(coverage))
+        .routes(routes!(progress))
         .routes(routes!(park))
         .routes(routes!(unpark))
         .routes(routes!(parked))
