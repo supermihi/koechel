@@ -11,21 +11,11 @@ mb tables _type
 
 ## Setup
 
-You need direct access to a MusicBrainz PostgreSQL database. The recommended
-way is to use [musicbrainz-docker](https://github.com/metabrainz/musicbrainz-docker).
-After cloning the repo, configure it to actually expose the database port:
+You need direct access to a MusicBrainz PostgreSQL database (a mirror).
+Point the tool at it:
 
 ```sh
-cd .../musicbrainz-docker
-admin/configure add publishing-db-port
-podman compose down && podman compose up -d
-```
-
-Then point the tool at it. Credentials come from `default/postgres.env` in that
-repo:
-
-```sh
-export MUSICBRAINZ_DATABASE_URL=postgres://musicbrainz:musicbrainz@127.0.0.1:5432/musicbrainz_db
+export MUSICBRAINZ_DATABASE_URL=postgres://user:password@host:5432/musicbrainz_db
 ```
 
 Omit the password to fall back to `~/.pgpass`. `--database-url` overrides the

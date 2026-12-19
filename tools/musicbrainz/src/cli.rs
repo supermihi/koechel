@@ -10,7 +10,7 @@ pub const DEFAULT_SCHEMA: &str = "musicbrainz";
     about = "Query a local MusicBrainz mirror",
     long_about = "Query a local MusicBrainz mirror.\n\n\
                   Reads the connection string from $MUSICBRAINZ_DATABASE_URL, e.g.\n\
-                  postgres://musicbrainz:musicbrainz@127.0.0.1:5432/musicbrainz_db"
+                  postgres://user:password@host:5432/musicbrainz_db"
 )]
 pub struct Cli {
     /// Postgres connection string (defaults to $MUSICBRAINZ_DATABASE_URL)
@@ -32,9 +32,7 @@ impl Cli {
             Some(url) => Ok(url),
             None => bail!(
                 "no connection string: set MUSICBRAINZ_DATABASE_URL or pass --database-url\n\n  \
-                 export MUSICBRAINZ_DATABASE_URL=postgres://musicbrainz:musicbrainz@127.0.0.1:5432/musicbrainz_db\n\n\
-                 If the port is refused, the mirror is not publishing it. In musicbrainz-docker:\n  \
-                 admin/configure add publishing-db-port"
+                 export MUSICBRAINZ_DATABASE_URL=postgres://user:password@host:5432/musicbrainz_db"
             ),
         }
     }
