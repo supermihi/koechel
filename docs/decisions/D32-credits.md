@@ -6,7 +6,7 @@ summary: One credit table with a closed role set; the track artist credit decide
 
 **Context:** MB has many relationship types, at different entities, and pop releases list session players and band members like the main artists.
 
-**Choice:** One credit table for works and recordings, with a small closed set of roles. Who is a main performer is decided by the track's artist credit. Rules: [data model](../reference/data-model.md#credits). No configuration: a changed heuristic costs a rebuild, and a counterexample becomes a noise entry plus a test.
+**Choice:** One credit table for works and recordings, with a small closed set of roles. Who is a main performer is decided by the track's artist credit. Rules: [data model](../reference/data-model.md#credits). No configuration (P3): a counterexample becomes a noise entry plus a test.
 
 Artists who are side performers throughout the collection are not suggested: they would crowd out the artists one collects. Rules: [search model](../reference/search.md#suggestions).
 

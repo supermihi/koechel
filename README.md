@@ -7,7 +7,7 @@
 
 <p align="center">a Verzeichnis of <em>your</em> music</p>
 
-Köchel lets you search and explore your digital music collection through a data model built around the *music* (works, recordings, albums, tracks) rather than the products you bought. MusicBrainz is its data source; you don't edit tags.
+Köchel lets you search and explore your digital music collection through a data model built around the *music* (works, recordings, albums, tracks) rather than the products you bought. MusicBrainz is its data source.
 
 It is in an early implementation phase: a query engine, an HTTP API, a CLI, a TUI and a web UI work on a test collection. Of ingesting your own collection, only the inventory of your audio files is implemented.
 

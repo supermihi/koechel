@@ -30,17 +30,17 @@ Then read what the increment concerns: its stories, the decisions with its tags,
 - `search.md`: search model, names, matching, suggestions
 - `data-model.md`: entities, recording detection, credits, `about`
 - `ui.md`: UI vocabulary (search field, pill, result row, …)
-- `architecture.md`: principles and scope, data flow, crates, API, clients, test instances
+- `architecture.md`: data flow, crates, API, clients, test instances
 - `files.md`: inventory, matching files to releases, parking
 - `musicbrainz.md`: how MB data behaves
 
-How to build, run and test: `README.md`. Vision: `docs/index.md`.
+How to build, run and test: `README.md`. Vision: `docs/index.md`. Principles every increment keeps: `docs/principles.md`.
 
 ## Working mode
 
 - Iterative: the user names the next increment, you implement it, the user tests.
 - **Escalate design decisions to the user before implementing them**, especially the data model (entities, relationships) and ingestion logic (how the model is derived from owned products + MB). Propose, recommend, wait. An increment that depends on a decision in `docs/decisions/open/` starts with that decision.
-- **API first** (D27): a new use case starts as an endpoint (`#[utoipa::path]` handler in `serve.rs`, wire types in `crates/api`); clients and acceptance tests never call `Engine`. After API changes, regenerate the spec: `cargo kv openapi > crates/api/openapi.json` (a test fails while it is stale). The spec is the API reference: don't restate endpoints or wire formats in docs, and don't refer to docs or decisions in its descriptions.
+- **API first** (P1, D27): a new use case starts as an endpoint (`#[utoipa::path]` handler in `serve.rs`, wire types in `crates/api`). After API changes, regenerate the spec: `cargo kv openapi > crates/api/openapi.json` (a test fails while it is stale). The spec is the API reference: don't restate endpoints or wire formats in docs, and don't refer to docs or decisions in its descriptions.
 - Acceptance tests assert stable properties only (D6); no shell scripts unless trivial.
 - The repo is not `cargo fmt`-clean: don't reformat files.
 - End of each iteration: update the documentation as below, then commit. The commit message is the handoff; there is no status file.
@@ -51,6 +51,7 @@ Every fact has exactly one home. Link to it instead of repeating it.
 
 | Question | Home |
 |---|---|
+| What does Köchel always or never do, whatever the feature? | `docs/principles.md` |
 | What should it do for the user, and does it? | `docs/stories/` |
 | How does it work now? | `docs/reference/` (API: the OpenAPI spec; details: code comments) |
 | Why this way, what was rejected? | `docs/decisions/` |

@@ -1,12 +1,5 @@
 # Architecture
 
-## Principles
-
-- **API first** (D27): every user interaction goes through the HTTP API, so the API fulfils every use case by construction. A use case starts as an endpoint; clients and acceptance tests use only the API. A use case it cannot serve is an API gap, not a client feature.
-- **Simple, revisable choices:** the model is a projection, so changing a heuristic means rebuilding, not migrating data.
-- **Gaps in MusicBrainz data are not blockers.** Users are assumed to complete it (e.g. missing work links or `parts` attributes) before ingesting. Heuristics may rely on it; fallbacks are optional.
-- **Out of scope:** playback, performance and security, devices other than a desktop.
-
 ## Data flow
 
 Owned releases + MB mirror → **fetch** → snapshot (raw JSON, one file per entity) → **project** → SQLite → query engine → HTTP API → clients.

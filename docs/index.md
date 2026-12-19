@@ -19,7 +19,7 @@ Artists are connected to these by a small set of *roles*:
 
 and works are connected among themselves: a work is *a part of* another work (e.g., a movement of a symphony).
 
-Köchel uses MusicBrainz as its primary data source, planned to be later complemented by Discogs and AcoustID where MusicBrainz falls short. You do not manually edit metadata ("tags"). MusicBrainz is the source, not the schema: Köchel's own, stricter model is a deterministic projection of these sources, induced by the tracks in your collection and a set of inclusion rules. See [data model](./reference/data-model.md).
+Köchel uses MusicBrainz as its primary data source, planned to be later complemented by Discogs and AcoustID where MusicBrainz falls short. You do not edit metadata ("tags") by hand ([principles](principles.md)). Köchel's own, stricter model is derived from these sources, induced by the tracks in your collection and a set of inclusion rules. See [data model](./reference/data-model.md).
 
 With powerful yet intuitive UIs, Köchel enables you to search, navigate, and explore that network. You can easily answer questions such as:
 - list all my recordings of Beethoven's 9th Symphony
