@@ -53,12 +53,14 @@
   const hint = $derived(app.pills.length === 0 && !app.text.trim() ? "Nothing owned?" : "No results.");
 </script>
 
+<!-- `relative`: the rows' absolutely positioned descendants (sr-only counts)
+     are then clipped by this scroller instead of stretching the page. -->
 <div
   bind:this={tree}
   role="tree"
   aria-label="Results"
   tabindex="0"
-  class="h-full overflow-y-auto px-2 py-1 outline-none"
+  class="relative h-full overflow-y-auto px-2 py-1 outline-none"
   aria-activedescendant={app.selected ? `line-${app.selected.path}` : undefined}
   {onkeydown}
   onfocus={() => (focused = true)}
