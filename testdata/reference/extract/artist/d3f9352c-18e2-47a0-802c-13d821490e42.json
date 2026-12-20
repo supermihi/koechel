@@ -8,16 +8,7 @@
   "begin": "1931-12-02",
   "end": "1971-04-12",
   "ended": true,
-  "aliases": [
-    {
-      "name": "ウィントン・ケリー",
-      "sort_name": "ウィントン・ケリー",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    }
-  ],
+  "aliases": [],
   "relationships": [
     {
       "type": "member of band",

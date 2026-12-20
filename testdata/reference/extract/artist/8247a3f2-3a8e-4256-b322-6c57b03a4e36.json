@@ -11,14 +11,6 @@
   "ended": true,
   "aliases": [
     {
-      "name": "ビル・エヴァンス",
-      "sort_name": "ビル・エヴァンス",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
       "name": "Bill Evans & Tony Bennett",
       "sort_name": "Duo",
       "primary": false,

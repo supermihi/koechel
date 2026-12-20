@@ -14,14 +14,6 @@
   "iswcs": [],
   "aliases": [
     {
-      "name": "ピアノ協奏曲第5番",
-      "sort_name": "ピアノ協奏曲第5番",
-      "locale": "ja",
-      "primary": true,
-      "type": "Work name",
-      "ended": false
-    },
-    {
       "name": "Concerto No. 5 in E-flat major, Op. 73 \"Emperor\"",
       "sort_name": "Concerto No. 5 in E-flat major, Op. 73 \"Emperor\"",
       "primary": false,

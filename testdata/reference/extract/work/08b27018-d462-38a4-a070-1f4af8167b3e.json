@@ -518,14 +518,6 @@
       "type": "arrangement",
       "direction": "forward",
       "target_type": "work",
-      "target": "cebf3189-f174-4e95-9ac0-6b890cb19f3d",
-      "attributes": [],
-      "ended": false
-    },
-    {
-      "type": "arrangement",
-      "direction": "forward",
-      "target_type": "work",
       "target": "eb1f57f2-5839-4a79-ae21-90355575def5",
       "attributes": [],
       "ended": false
@@ -559,6 +551,14 @@
       "direction": "forward",
       "target_type": "work",
       "target": "64e734bd-845c-497a-933c-5903f7edb491",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "based on",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "e9b0fd52-1e02-4089-99d8-bfe85983c0fd",
       "attributes": [],
       "ended": false
     },

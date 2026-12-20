@@ -21,14 +21,6 @@
   ],
   "relationships": [
     {
-      "type": "arrangement",
-      "direction": "forward",
-      "target_type": "work",
-      "target": "b414864d-6eff-40b2-a672-b03a7db4a75f",
-      "attributes": [],
-      "ended": false
-    },
-    {
       "type": "based on",
       "direction": "forward",
       "target_type": "work",

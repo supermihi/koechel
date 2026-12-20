@@ -62,23 +62,7 @@
   "iswcs": [
     "T-003.007.883-1"
   ],
-  "aliases": [
-    {
-      "name": "Konzert für Klavier und Orchester Nr. 2 c-Moll, Op. 18",
-      "sort_name": "Konzert für Klavier und Orchester Nr. 2 c-Moll, Op. 18",
-      "locale": "de",
-      "primary": true,
-      "ended": false
-    },
-    {
-      "name": "ピアノ協奏曲第2番",
-      "sort_name": "ピアノ協奏曲第2番",
-      "locale": "ja",
-      "primary": true,
-      "type": "Work name",
-      "ended": false
-    }
-  ],
+  "aliases": [],
   "relationships": [
     {
       "type": "arrangement",

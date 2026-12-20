@@ -8,29 +8,8 @@
   "begin": "1928-08-28",
   "end": "1993-08-04",
   "ended": true,
-  "aliases": [
-    {
-      "name": "ケニー・ドリュー",
-      "sort_name": "ケニー・ドリュー",
-      "locale": "ja",
-      "primary": true,
-      "type": "Artist name",
-      "ended": false
-    }
-  ],
+  "aliases": [],
   "relationships": [
-    {
-      "type": "member of band",
-      "direction": "forward",
-      "target_type": "artist",
-      "target": "0ed4ab7c-0ee2-460d-8de0-fdd51858bd49",
-      "attributes": [
-        {
-          "name": "eponymous"
-        }
-      ],
-      "ended": false
-    },
     {
       "type": "member of band",
       "direction": "forward",

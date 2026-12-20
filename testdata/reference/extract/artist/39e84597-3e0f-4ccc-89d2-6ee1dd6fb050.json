@@ -9,24 +9,7 @@
   "begin": "1933-06-26",
   "end": "2014-01-20",
   "ended": true,
-  "aliases": [
-    {
-      "name": "アバド",
-      "sort_name": "アバド",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
-      "name": "クラウディオ・アバド",
-      "sort_name": "クラウディオ・アバド",
-      "locale": "ja",
-      "primary": true,
-      "type": "Artist name",
-      "ended": false
-    }
-  ],
+  "aliases": [],
   "relationships": [
     {
       "type": "member of band",

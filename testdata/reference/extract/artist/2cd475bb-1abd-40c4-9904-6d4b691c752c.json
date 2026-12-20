@@ -27,22 +27,6 @@
       "ended": false
     },
     {
-      "name": "Franz Liszt",
-      "sort_name": "Liszt, Franz",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
-      "name": "フランツ・リスト",
-      "sort_name": "フランツ・リスト",
-      "locale": "ja",
-      "primary": true,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
       "name": "リスト",
       "sort_name": "リスト",
       "locale": "ja",

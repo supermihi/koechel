@@ -38,14 +38,6 @@
       "ended": false
     },
     {
-      "name": "ピアノ協奏曲第3番",
-      "sort_name": "ピアノ協奏曲第3番",
-      "locale": "ja",
-      "primary": true,
-      "type": "Work name",
-      "ended": false
-    },
-    {
       "name": "Третий концерт для фортепиано с оркестром",
       "sort_name": "Третий концерт для фортепиано с оркестром",
       "locale": "ru",

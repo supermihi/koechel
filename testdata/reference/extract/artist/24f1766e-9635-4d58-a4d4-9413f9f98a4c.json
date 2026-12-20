@@ -82,9 +82,9 @@
     },
     {
       "name": "J.S.バッハ",
-      "sort_name": "J.S.バッハ",
+      "sort_name": "バッハ ヨハンゼバスティアン",
       "locale": "ja",
-      "primary": false,
+      "primary": true,
       "type": "Artist name",
       "ended": false
     },
@@ -93,14 +93,13 @@
       "sort_name": "バッハ",
       "locale": "ja",
       "primary": false,
-      "type": "Artist name",
       "ended": false
     },
     {
       "name": "ヨハン・ゼバスティアン・バッハ",
-      "sort_name": "ヨハン・ゼバスティアン・バッハ",
+      "sort_name": "バッハ ヨハンゼバスティアン",
       "locale": "ja",
-      "primary": true,
+      "primary": false,
       "type": "Artist name",
       "ended": false
     },

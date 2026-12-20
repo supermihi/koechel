@@ -12,24 +12,7 @@
     }
   ],
   "iswcs": [],
-  "aliases": [
-    {
-      "name": "ピアノソナタ第8番",
-      "sort_name": "ピアノソナタ第8番",
-      "locale": "ja",
-      "primary": true,
-      "type": "Work name",
-      "ended": false
-    },
-    {
-      "name": "ピアノ・ソナタ第8番",
-      "sort_name": "ピアノ・ソナタ第8番",
-      "locale": "ja",
-      "primary": false,
-      "type": "Work name",
-      "ended": false
-    }
-  ],
+  "aliases": [],
   "relationships": [
     {
       "type": "arrangement",

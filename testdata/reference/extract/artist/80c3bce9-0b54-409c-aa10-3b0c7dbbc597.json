@@ -44,14 +44,6 @@
       "ended": false
     },
     {
-      "name": "ラトル",
-      "sort_name": "ラトル",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
       "name": "Sir Simon Rattle",
       "sort_name": "Rattle, Simon, Sir",
       "primary": false,

@@ -22,14 +22,6 @@
       "ended": false
     },
     {
-      "name": "ピアノ協奏曲第4番",
-      "sort_name": "ピアノ協奏曲第4番",
-      "locale": "ja",
-      "primary": true,
-      "type": "Work name",
-      "ended": false
-    },
-    {
       "name": "Piano Concerto No. 4 in G major, Op. 58",
       "sort_name": "Piano Concerto No. 4 in G major, Op. 58",
       "primary": false,

@@ -11,22 +11,6 @@
   "ended": true,
   "aliases": [
     {
-      "name": "ポリーニ",
-      "sort_name": "ポリーニ",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
-      "name": "マウリツィオ・ポリーニ",
-      "sort_name": "ポリーニ, マウリツィオ",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
       "name": "Maurizzio Pollini",
       "sort_name": "Maurizzio Pollini",
       "primary": false,

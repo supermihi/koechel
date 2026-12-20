@@ -27,22 +27,6 @@
       "ended": false
     },
     {
-      "name": "キリル・コンドラシン",
-      "sort_name": "コンドラシン, キリル",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
-      "name": "コンドラシン",
-      "sort_name": "コンドラシン",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
       "name": "Kirill Kondrasjin",
       "sort_name": "Kondrasjin, Kirill",
       "locale": "nl",

@@ -33,22 +33,6 @@
       "ended": false
     },
     {
-      "name": "Egy kiállítás képei",
-      "sort_name": "Egy kiállítás képei",
-      "locale": "hu",
-      "primary": true,
-      "type": "Work name",
-      "ended": false
-    },
-    {
-      "name": "展覧会の絵",
-      "sort_name": "展覧会の絵",
-      "locale": "ja",
-      "primary": true,
-      "type": "Work name",
-      "ended": false
-    },
-    {
       "name": "Картинки с выставки",
       "sort_name": "Картинки с выставки",
       "locale": "ru",

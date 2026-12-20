@@ -141,14 +141,6 @@
       "type": "arrangement",
       "direction": "forward",
       "target_type": "work",
-      "target": "5499fb41-229e-47df-89a2-bc4ea67a0de5",
-      "attributes": [],
-      "ended": false
-    },
-    {
-      "type": "arrangement",
-      "direction": "forward",
-      "target_type": "work",
       "target": "9c638d6d-e95c-4de4-bc5a-9ac98783ea0b",
       "attributes": [],
       "ended": false

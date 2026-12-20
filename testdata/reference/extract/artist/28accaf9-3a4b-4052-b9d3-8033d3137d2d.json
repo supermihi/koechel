@@ -8,23 +8,6 @@
   "area": "Italy",
   "begin": "1953-02-20",
   "ended": false,
-  "aliases": [
-    {
-      "name": "シャイー",
-      "sort_name": "シャイー",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
-      "name": "リッカルド・シャイー",
-      "sort_name": "シャイー, リッカルド",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    }
-  ],
+  "aliases": [],
   "relationships": []
 }

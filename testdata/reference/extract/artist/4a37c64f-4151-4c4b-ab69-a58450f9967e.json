@@ -11,16 +11,8 @@
   "ended": true,
   "aliases": [
     {
-      "name": "アルフレッド・ブレンデル",
-      "sort_name": "アルフレッド・ブレンデル",
-      "locale": "ja",
-      "primary": true,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
-      "name": "ブレンデル",
-      "sort_name": "ブレンデル",
+      "name": "アルフレート・ブレンデル",
+      "sort_name": "アルフレート・ブレンデル",
       "locale": "ja",
       "primary": false,
       "type": "Artist name",

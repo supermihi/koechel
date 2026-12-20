@@ -49,18 +49,6 @@
       "type": "producer",
       "direction": "backward",
       "target_type": "artist",
-      "target": "38707998-cd21-48fe-830e-9aff230985f0",
-      "attributes": [
-        {
-          "name": "executive"
-        }
-      ],
-      "ended": false
-    },
-    {
-      "type": "producer",
-      "direction": "backward",
-      "target_type": "artist",
       "target": "db0f70dc-798f-4c86-91b1-d394807703c1",
       "attributes": [],
       "ended": false

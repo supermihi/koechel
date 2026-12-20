@@ -35,30 +35,6 @@
       "ended": false
     },
     {
-      "name": "エミール・ギレリス",
-      "sort_name": "エミール・ギレリス",
-      "locale": "ja",
-      "primary": true,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
-      "name": "エミール・グリゴリエヴィチ・ギレリス",
-      "sort_name": "エミール・グリゴリエヴィチ・ギレリス",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
-      "name": "ギレリス",
-      "sort_name": "ギレリス",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
       "name": "Emil Gilels",
       "sort_name": "Gilels, Emil",
       "locale": "nl",

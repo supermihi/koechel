@@ -301,14 +301,6 @@
       "ended": false
     },
     {
-      "type": "arrangement",
-      "direction": "forward",
-      "target_type": "work",
-      "target": "e95976ec-6def-4b6e-9776-21cba66bd321",
-      "attributes": [],
-      "ended": false
-    },
-    {
       "type": "composer",
       "direction": "backward",
       "target_type": "artist",
@@ -317,14 +309,6 @@
       "begin": "1830-04",
       "end": "1830-09",
       "ended": true
-    },
-    {
-      "type": "parts",
-      "direction": "backward",
-      "target_type": "work",
-      "target": "3e326ded-b8c0-4507-848d-a24d094d0990",
-      "attributes": [],
-      "ended": false
     },
     {
       "type": "parts",

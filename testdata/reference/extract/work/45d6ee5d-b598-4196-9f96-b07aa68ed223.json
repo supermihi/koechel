@@ -36,11 +36,7 @@
       "direction": "forward",
       "target_type": "work",
       "target": "1f2e7664-2ff3-36b1-a799-bdbc9cce8f39",
-      "attributes": [
-        {
-          "name": "movement"
-        }
-      ],
+      "attributes": [],
       "ended": false,
       "link_order": 1
     },
@@ -49,11 +45,7 @@
       "direction": "forward",
       "target_type": "work",
       "target": "e4dc664d-4767-3ac9-9b43-2a69adcc16fd",
-      "attributes": [
-        {
-          "name": "movement"
-        }
-      ],
+      "attributes": [],
       "ended": false,
       "link_order": 2
     },
@@ -62,11 +54,7 @@
       "direction": "forward",
       "target_type": "work",
       "target": "f0c557ad-95ab-38cd-8c4e-238a9caccbd8",
-      "attributes": [
-        {
-          "name": "movement"
-        }
-      ],
+      "attributes": [],
       "ended": false,
       "link_order": 3
     }

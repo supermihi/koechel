@@ -6,23 +6,9 @@
   "languages": [
     "zxx"
   ],
-  "attributes": [
-    {
-      "type": "Key",
-      "value": "B-flat minor"
-    }
-  ],
+  "attributes": [],
   "iswcs": [],
-  "aliases": [
-    {
-      "name": "ピアノ協奏曲第1番",
-      "sort_name": "ピアノ協奏曲第1番",
-      "locale": "ja",
-      "primary": false,
-      "type": "Work name",
-      "ended": false
-    }
-  ],
+  "aliases": [],
   "relationships": [
     {
       "type": "arrangement",
@@ -38,9 +24,7 @@
       "target_type": "artist",
       "target": "9ddd7abc-9e1b-471d-8031-583bc6bc8be9",
       "attributes": [],
-      "begin": "1874",
-      "end": "1875",
-      "ended": true
+      "ended": false
     },
     {
       "type": "parts",

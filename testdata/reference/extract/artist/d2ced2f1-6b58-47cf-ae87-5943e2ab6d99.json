@@ -27,14 +27,6 @@
       "ended": false
     },
     {
-      "name": "カラヤン",
-      "sort_name": "カラヤン",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
       "name": "ヘルベルト・フォン・カラヤン",
       "sort_name": "ヘルベルト・フォン・カラヤン",
       "locale": "ja",

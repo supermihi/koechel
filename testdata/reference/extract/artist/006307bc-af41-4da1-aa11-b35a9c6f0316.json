@@ -10,14 +10,6 @@
   "ended": true,
   "aliases": [
     {
-      "name": "カーティス・フラー",
-      "sort_name": "カーティス・フラー",
-      "locale": "ja",
-      "primary": true,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
       "name": "Curtis Fuller Quintet",
       "sort_name": "Fuller Quintet, Curtis",
       "primary": false,

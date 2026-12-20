@@ -28,11 +28,7 @@
       "direction": "backward",
       "target_type": "work",
       "target": "45d6ee5d-b598-4196-9f96-b07aa68ed223",
-      "attributes": [
-        {
-          "name": "movement"
-        }
-      ],
+      "attributes": [],
       "ended": false,
       "link_order": 3
     }

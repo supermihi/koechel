@@ -13,11 +13,11 @@
     "db669850-294d-496e-8e85-28c43f5faa71",
     "e77099b5-521b-432b-8ac7-b81350e9f1ae"
   ],
-  "mb_replication_sequence": 191346,
+  "mb_replication_sequence": 188758,
   "counts": {
-    "artist": 237,
-    "recording": 357,
+    "artist": 234,
+    "recording": 358,
     "release": 12,
-    "work": 369
+    "work": 368
   }
 }

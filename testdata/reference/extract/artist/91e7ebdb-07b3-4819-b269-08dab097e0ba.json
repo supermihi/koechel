@@ -6,9 +6,7 @@
   "type": "Person",
   "gender": "Male",
   "area": "United Kingdom",
-  "begin": "1946-02-03",
-  "end": "2026-10-25",
-  "ended": true,
+  "ended": false,
   "aliases": [
     {
       "name": "Фил МакДональд",
@@ -22,13 +20,6 @@
       "sort_name": "Phil MacDonald",
       "primary": false,
       "type": "Search hint",
-      "ended": false
-    },
-    {
-      "name": "Phillip McDonald",
-      "sort_name": "McDonald, Phillip",
-      "primary": false,
-      "type": "Legal name",
       "ended": false
     }
   ],

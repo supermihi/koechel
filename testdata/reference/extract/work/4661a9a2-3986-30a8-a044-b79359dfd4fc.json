@@ -125,14 +125,6 @@
       "ended": false
     },
     {
-      "type": "musical quotation",
-      "direction": "backward",
-      "target_type": "work",
-      "target": "0be1d5ec-347a-43db-a70e-357179e1ab00",
-      "attributes": [],
-      "ended": false
-    },
-    {
       "type": "parts",
       "direction": "backward",
       "target_type": "work",

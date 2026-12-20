@@ -1,7 +1,7 @@
 {
   "mbid": "2ef42957-22b9-4acc-a61b-3c372606446d",
   "name": "Lieder ohne Worte, op. 62 no. 6 “Frühlingslied”: Allegretto grazioso in A major",
-  "length_ms": 128000,
+  "length_ms": 126160,
   "video": false,
   "artist_credit": [
     {
@@ -31,20 +31,6 @@
           "name": "piano"
         }
       ],
-      "begin": "1974",
-      "end": "1974",
-      "ended": true
-    },
-    {
-      "type": "instrument",
-      "direction": "backward",
-      "target_type": "artist",
-      "target": "fac566b2-7a0e-4977-ad92-533f43420975",
-      "attributes": [
-        {
-          "name": "piano"
-        }
-      ],
       "begin": "1973-06",
       "end": "1973-06",
       "ended": true
@@ -58,24 +44,6 @@
       "begin": "1973-06",
       "end": "1973-06",
       "ended": true
-    },
-    {
-      "type": "performance",
-      "direction": "forward",
-      "target_type": "work",
-      "target": "d6512c4c-c6d2-33ad-af2e-02961ef6b42a",
-      "attributes": [],
-      "begin": "1974",
-      "end": "1974",
-      "ended": true
-    },
-    {
-      "type": "performance",
-      "direction": "forward",
-      "target_type": "work",
-      "target": "ffc176b7-fd77-3c0a-add2-a8397f3322d0",
-      "attributes": [],
-      "ended": false
     },
     {
       "type": "producer",

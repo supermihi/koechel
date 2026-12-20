@@ -57,14 +57,6 @@
       "ended": false
     },
     {
-      "name": "メンデルスゾーン",
-      "sort_name": "メンデルスゾーン",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
       "name": "Феликс Мендельсон",
       "sort_name": "Мендельсон, Феликс",
       "locale": "ru",

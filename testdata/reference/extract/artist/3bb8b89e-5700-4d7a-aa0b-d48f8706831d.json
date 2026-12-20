@@ -10,14 +10,6 @@
   "ended": false,
   "aliases": [
     {
-      "name": "アルゲリッチ",
-      "sort_name": "アルゲリッチ",
-      "locale": "ja",
-      "primary": false,
-      "type": "Artist name",
-      "ended": false
-    },
-    {
       "name": "マルタ・アルゲリッチ",
       "sort_name": "マルタ・アルゲリッチ",
       "locale": "ja",
