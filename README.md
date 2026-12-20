@@ -40,7 +40,7 @@ cargo testdata covers      # → $KOECHEL_COVERS (with mise: target/covers), els
 
 ### 2. Point `kv` at it
 
-`kv` keeps its data in one directory, the home: `kv.sqlite` (the music database) and `collection.sqlite` (the collection database). It is given by `--home <dir>` or `KOECHEL_HOME`, default `~/.local/share/koechel`. `mise.toml` sets `KOECHEL_HOME` to the `reference` instance, so that development does not touch your real collection, and with mise there's nothing more to do. Without it:
+`kv` keeps its data in one directory, the home: `collection.yaml` (your decisions: roots, parks; [files](docs/reference/files.md#the-collection-file)), `kv.sqlite` (the music database) and `collection.sqlite` (the collection database, rebuilt from the rest). It is given by `--home <dir>` or `KOECHEL_HOME`, default `~/.local/share/koechel`. `mise.toml` sets `KOECHEL_HOME` to the `reference` instance, so that development does not touch your real collection, and with mise there's nothing more to do. Without it:
 
 ```sh
 export KOECHEL_HOME=$PWD/target/instances/reference
@@ -77,7 +77,7 @@ cargo kv openapi                               # its OpenAPI spec
 cargo kv --help
 ```
 
-**Inventory** of your audio files (never written to), kept in the collection database:
+**Inventory** of your audio files (never written to), kept in the collection database; roots and parks go to `collection.yaml`:
 
 ```sh
 cargo kv inventory roots music=~/Music          # replaces the directories to scan, by name; without arguments, shows them
@@ -93,8 +93,6 @@ cargo kv match run                             # replaces all candidates
 cargo kv match list ~/Music --tier A,B         # best evidence first; D: several editions fit
 cargo kv match show 17                         # releases that fit, and which file is which track
 ```
-
-The collection database is `collection.sqlite` in the home (see above).
 
 To try something on a real collection, use a throwaway home: `KOECHEL_HOME=<temporary dir> cargo kv inventory …` (likewise `kv match`). `kv serve` and the search commands fail if the home has no `kv.sqlite`; `kv inventory` does not need it.
 

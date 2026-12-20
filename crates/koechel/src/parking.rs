@@ -1,28 +1,26 @@
 //! Parking (D51): the user's marks on paths, by which files are left alone
-//! until they are unparked. Part of the review layer of `collection.sqlite`.
+//! until they are unparked. Kept in `collection.yaml`.
 
-use std::collections::HashMap;
+use std::collections::HashSet;
 use std::path::{Component, Path};
-use std::time::SystemTime;
 
 use anyhow::Result;
 use koechel_api::{ParkChange, ParkMark, ParkRequest, Root, UnparkRequest};
-use rusqlite::{Transaction, params};
 
-use crate::collection::{Collection, unix_ns, within, write};
+use crate::collection::{Collection, within};
+use crate::collection_file::{Decisions, Park};
 
-/// The marks, by path.
-pub struct Marks(HashMap<String, bool>);
+/// The parked paths.
+pub struct Marks(HashSet<String>);
 
 impl Marks {
-    /// Whether the nearest mark on `path` or an ancestor parks it.
+    /// Whether `path` or an ancestor is parked.
     pub fn parked(&self, path: &str) -> bool {
-        let mut marks = Path::new(path).ancestors().filter_map(|a| self.0.get(a.to_str()?));
-        marks.next().copied().unwrap_or(false)
+        Path::new(path).ancestors().any(|a| a.to_str().is_some_and(|a| self.0.contains(a)))
     }
 }
 
-/// The paths as the database has them, or what is wrong with them.
+/// The paths as the inventory has them, or what is wrong with them.
 /// `existing`: they must exist.
 fn resolve(roots: &[Root], paths: &[String], existing: bool) -> std::result::Result<Vec<String>, String> {
     let one = |p: &String| {
@@ -44,77 +42,65 @@ fn resolve(roots: &[Root], paths: &[String], existing: bool) -> std::result::Res
     paths.iter().map(one).collect()
 }
 
-/// Delete the marks below `path` if asked to; the number of those that remain.
-fn below(tx: &Transaction, path: &str, clear: bool) -> Result<u64> {
-    let paths = tx
-        .prepare("SELECT path FROM park")?
-        .query_map([], |r| r.get(0))?
-        .collect::<rusqlite::Result<Vec<String>>>()?;
-    let mut kept = 0;
-    for p in paths.iter().filter(|p| *p != path && within(p, path)) {
-        match clear {
-            true => drop(tx.execute("DELETE FROM park WHERE path = ?1", [p])?),
-            false => kept += 1,
+/// Remove the parks below `path` if asked to; the number of those that remain.
+fn below(d: &mut Decisions, path: &str, clear: bool) -> u64 {
+    let is_below = |p: &Park| p.path != path && within(&p.path, path);
+    let n = d.parks.iter().filter(|p| is_below(p)).count() as u64;
+    match clear {
+        true => {
+            d.parks.retain(|p| !is_below(p));
+            0
         }
+        false => n,
     }
-    Ok(kept)
 }
 
 impl Collection {
     pub fn marks(&self) -> Result<Marks> {
-        let mut stmt = self.conn.prepare("SELECT path, parked FROM park")?;
-        Ok(Marks(stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?))
+        Ok(Marks(self.decisions.parks.iter().map(|p| p.path.clone()).collect()))
     }
 
     pub fn park_marks(&self) -> Result<Vec<ParkMark>> {
-        let mut stmt = self.conn.prepare("SELECT path, parked, note FROM park ORDER BY path")?;
-        let marks = stmt.query_map([], |r| Ok(ParkMark { path: r.get(0)?, parked: r.get(1)?, note: r.get(2)? }))?;
-        Ok(marks.collect::<rusqlite::Result<_>>()?)
+        Ok(self.decisions.parks.iter().map(|p| ParkMark { path: p.path.clone(), note: p.note.clone() }).collect())
     }
 
     /// The inner error is what is wrong with the request.
     pub fn park(&mut self, r: &ParkRequest) -> Result<std::result::Result<ParkChange, String>> {
-        let paths = match resolve(&self.settings()?.roots, &r.paths, true) {
+        let paths = match resolve(&self.decisions.roots, &r.paths, true) {
             Ok(p) => p,
             Err(e) => return Ok(Err(e)),
         };
-        let now = unix_ns(SystemTime::now()) / 1_000_000_000;
-        let tx = write(&mut self.conn)?;
-        let mut kept = 0;
-        for p in &paths {
-            kept += below(&tx, p, r.clear_below)?;
-            tx.execute(
-                "INSERT INTO park (path, parked, note, since) VALUES (?1, 1, ?2, ?3)
-                 ON CONFLICT (path) DO UPDATE SET parked = 1, note = ?2, since = ?3",
-                params![p, r.note, now],
-            )?;
-        }
-        tx.commit()?;
-        Ok(Ok(ParkChange { paths, marks_below: kept }))
+        self.decide(|d| {
+            let mut kept = 0;
+            for p in &paths {
+                kept += below(d, p, r.clear_below);
+                d.parks.retain(|m| m.path != *p);
+                d.parks.push(Park { path: p.clone(), note: r.note.clone() });
+            }
+            d.parks.sort_by(|a, b| a.path.cmp(&b.path));
+            Ok(ParkChange { paths: paths.clone(), marks_below: kept })
+        })
     }
 
-    /// The inner error is what is wrong with the request. A vanished path can
-    /// still be unparked.
+    /// The inner error is what is wrong with the request, e.g. a path in a
+    /// parked directory. A vanished path can still be unparked.
     pub fn unpark(&mut self, r: &UnparkRequest) -> Result<std::result::Result<ParkChange, String>> {
-        let paths = match resolve(&self.settings()?.roots, &r.paths, false) {
+        let paths = match resolve(&self.decisions.roots, &r.paths, false) {
             Ok(p) => p,
             Err(e) => return Ok(Err(e)),
         };
-        let now = unix_ns(SystemTime::now()) / 1_000_000_000;
-        let mut kept = 0;
-        let tx = write(&mut self.conn)?;
-        for p in &paths {
-            kept += below(&tx, p, r.clear_below)?;
-            tx.execute("DELETE FROM park WHERE path = ?1", [p])?;
-            let marks = tx
-                .prepare("SELECT path, parked FROM park")?
-                .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-                .collect::<rusqlite::Result<_>>()?;
-            if Marks(marks).parked(p) {
-                tx.execute("INSERT INTO park (path, parked, since) VALUES (?1, 0, ?2)", params![p, now])?;
+        self.decide(|d| {
+            let mut kept = 0;
+            for p in &paths {
+                kept += below(d, p, r.clear_below);
+                d.parks.retain(|m| m.path != *p);
             }
-        }
-        tx.commit()?;
-        Ok(Ok(ParkChange { paths, marks_below: kept }))
+            for p in &paths {
+                if let Some(m) = d.parks.iter().find(|m| within(p, &m.path)) {
+                    return Err(format!("{p} lies in the parked {}; unpark that", m.path));
+                }
+            }
+            Ok(ParkChange { paths: paths.clone(), marks_below: kept })
+        })
     }
 }

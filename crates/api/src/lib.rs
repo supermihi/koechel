@@ -739,7 +739,7 @@ pub struct ParkRequest {
     /// Why; replaces an earlier note.
     #[serde(default)]
     pub note: Option<String>,
-    /// Remove the marks on what lies below the paths.
+    /// Unpark what is parked below the paths.
     #[serde(default)]
     pub clear_below: bool,
 }
@@ -749,10 +749,10 @@ pub struct ParkRequest {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(deny_unknown_fields)]
 pub struct UnparkRequest {
-    /// Absolute paths on the server, in the inventory's roots. They need not
-    /// exist any more.
+    /// Absolute paths on the server, in the inventory's roots, not in a
+    /// parked directory. They need not exist any more.
     pub paths: Vec<String>,
-    /// Remove the marks on what lies below the paths.
+    /// Unpark what is parked below the paths.
     #[serde(default)]
     pub clear_below: bool,
 }
@@ -762,16 +762,15 @@ pub struct UnparkRequest {
 pub struct ParkChange {
     /// The paths, with symbolic links resolved.
     pub paths: Vec<String>,
-    /// Number of marks below them, which still apply there.
+    /// Number of parks below them, which still apply there.
     pub marks_below: u64,
 }
 
-/// A path that was parked, or unparked although it lies in a parked directory.
+/// A parked file or directory, with everything in it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ParkMark {
     pub path: String,
-    pub parked: bool,
     pub note: Option<String>,
 }
 

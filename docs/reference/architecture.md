@@ -8,7 +8,7 @@ Only fetch and match need the mirror (D3). It includes owned releases, their tra
 
 Fetch also downloads the albums' cover images from the Cover Art Archive (D55, `covers.rs`) into a cache directory that is no part of the snapshot or the database. The server delivers them from there; a missing image is not an error for anything else.
 
-Independent of that, **scan** records the user's audio files and their tags in the durable `collection.sqlite` (D38, D49): table definitions in `collection.sql`, scan and coverage report in `collection.rs`, tag reading in `tags.rs`. Parked paths (D51, `parking.rs`) are scanned like all others. Scanning needs neither MB nor `kv.sqlite`.
+Independent of that, **scan** records the user's audio files and their tags in `collection.sqlite` (D38, D49): table definitions in `collection.sql`, scan and coverage report in `collection.rs`, tag reading in `tags.rs`. Roots and parks come from `collection.yaml` (`collection_file.rs`); parked paths (D51, `parking.rs`) are scanned like all others. Scanning needs neither MB nor `kv.sqlite`.
 
 **match** compares the inventory with the MB mirror and stores *candidates* in `collection.sqlite`, releases that sets of files could belong to ([files](files.md), D43): the rules in `matching.rs`, what is read from MB in `mbdata.rs`, running and storing in `candidates.rs`. Viewing candidates does not need the mirror.
 
@@ -36,4 +36,4 @@ A test instance is a collection whose owned releases are written by hand and who
 
 The `testdata` crate supplies an instance's owned releases and settings to the two ingestion stages: `fetch` writes `testdata/<name>/snapshot/`, `rebuild` projects it into `target/instances/<name>/kv.sqlite`. The acceptance tests rebuild `reference` into a database of their own and serve it over HTTP.
 
-`testdata/audio/` holds tiny audio files for the inventory tests, which give every test its own collection database. `testdata/matching/extract.json` is what the matching tests know of MB, recorded by `cargo testdata extract`.
+`testdata/audio/` holds tiny audio files for the inventory tests, which give every test its own home. `testdata/matching/extract.json` is what the matching tests know of MB, recorded by `cargo testdata extract`.

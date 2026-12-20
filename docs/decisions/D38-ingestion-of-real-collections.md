@@ -11,7 +11,7 @@ summary: Files are matched to releases, releases approved into the collection, b
 - *Approved:* the user approves a release after seeing what it changes (D44). Only approved releases are fetched and projected.
 - The collection file holds all user decisions: releases with their state and their track → file mapping, and parks (D51). Files are optional, e.g. for a record shelf. A test instance is a collection file (D6).
 - *Roots:* a root is a fixed name and a directory; every path in the collection file is relative to a root. Changing a root's directory relocates it: all decisions follow. Removing a root that holds decisions (matches or parks) is refused unless forced, which drops them.
-- `collection.sqlite` holds the *inventory* (D49) and the candidates, the projections of a scan and a match. The snapshot (D3) lives next to the collection file; whether it is tracked in git is up to the user.
+- The collection file lives in the home, next to `collection.sqlite`, which holds the *inventory* (D49) and the candidates, the projections of the collection file, a scan and a match (P4). The snapshot (D3) lives next to the collection file; whether it is tracked in git is up to the user.
 - A release is owned as a whole; search and derivation never look below it. Missing files are flagged when matching.
 - A matched file links to an MB track by its MBID, with release, disc, position and MB recording as fallback when MB changes.
 

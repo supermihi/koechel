@@ -1,10 +1,14 @@
 # Files
 
-How audio files become owned releases (D38). The collection database `collection.sqlite` has three layers: the *inventory*, what is on disk; *candidates*, what it could be; the *review*, what the user decided. Files are never written to or moved.
+How audio files become owned releases (D38). There are three layers: the *inventory*, what is on disk; *candidates*, what it could be; the *review*, what the user decided. The first two are in the collection database `collection.sqlite`, the review in the collection file `collection.yaml` next to it. Files are never written to or moved.
+
+## The collection file
+
+`collection.yaml` holds the roots, by name, and the parks. A path in it is relative to a root, `<root name>/<rest>`. Köchel reads it at every request, so a hand edit takes effect at once, and writes it whole, without its comments. A database whose version differs is rebuilt empty, and the next scan and match refill it. A database of the versions that held the decisions has them moved to the file, keeping a copy `collection.sqlite.v5`; its unparked paths below parked ones are dropped.
 
 ## Inventory
 
-- The inventory covers *roots*: directories with a fixed name (D38). A root given a new directory is moved there; its files and marks follow, and the next scan finds them unchanged. A removed root's files are forgotten; one holding marks is removed only when forced, which drops them.
+- The inventory covers *roots*: directories with a fixed name (D38). A root given a new directory is moved there; its files and parks follow, and the next scan finds them unchanged. A removed root's files are forgotten; one holding parks is removed only when forced, which drops them.
 - A file is identified by its path (D49). A retagged file stays the same, a moved one becomes a missing and a new one.
 - All textual tags are stored as they are in the file; which IDs they contain is derived when reading. Formats that cannot be read are recorded as unreadable.
 - A scan reads a file again only if its size or modification time changed, or on request. Files that vanish are marked missing, never deleted. A root that is unavailable or suddenly empty fails the scan.
@@ -31,8 +35,8 @@ Matching is a pure function of the inventory and MB, and each match replaces all
 
 Parking means "propose nothing for this until I say so" (D51). It is a review decision, and reversible.
 
-- Marks are stored per path, for files and directories, with an optional note. The mark on the nearest ancestor counts, so an album can be unparked inside a parked directory. Marks below stay when a directory is parked or unparked, unless asked to clear them.
-- Scans ignore marks, so unparking takes effect at once. Coverage counts parked files separately.
+- A park is a path, of a file or directory, with an optional note. Everything below it is parked; nothing in a parked directory can be unparked by itself. Parks below stay when a directory is parked or unparked, unless asked to clear them.
+- Scans ignore parks, so unparking takes effect at once. Coverage counts parked files separately.
 - Matching uses parked files neither as evidence nor for completeness. Candidates with files parked later are hidden until they are unparked.
 - Parking a directory does not affect matched files in it.
-- A mark on a file does not follow it when moved.
+- A park on a file does not follow it when moved.

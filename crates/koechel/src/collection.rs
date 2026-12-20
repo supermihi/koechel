@@ -1,6 +1,7 @@
-//! `collection.sqlite` (D38): the durable database of the user's files. Here:
-//! its inventory layer, the scan that fills it (D49) and the coverage report.
-//! Audio files are only ever opened for reading.
+//! `collection.sqlite` (D38): a projection of `collection.yaml`
+//! ([`collection_file`]), the audio files and MB, rebuilt when its version
+//! changes (P4). Here: its inventory layer, the scan that fills it (D49) and
+//! the coverage report. Audio files are only ever opened for reading.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -11,105 +12,139 @@ use anyhow::{Context, Result, bail, ensure};
 use koechel_api::{Coverage, CoverageCounts, DirectoryCoverage, InventorySettings, Root, ScanError, ScanStatus};
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
 
+use crate::collection_file::{self, Decisions, Park};
 use crate::tags;
 
-/// Applied in order; `user_version` counts those that were. Append only.
-const MIGRATIONS: [&str; 5] = [
-    include_str!("collection.sql"),
-    include_str!("collection-2.sql"),
-    include_str!("collection-3.sql"),
-    include_str!("collection-4.sql"),
-    include_str!("collection-5.sql"),
-];
+const SCHEMA: &str = include_str!("collection.sql");
+
+/// The version of [`SCHEMA`]; a database of another one is rebuilt. Versions
+/// 1 to 5 held the user's decisions, which [`export`] moves to the file.
+const VERSION: usize = 6;
 
 /// Files per transaction: what an interrupted scan loses at most.
 const BATCH: usize = 200;
 
 /// A transaction that will write. It takes the lock at once, waiting for it if
 /// necessary: upgrading from a read fails if another connection has written.
+/// It also guards writing `collection.yaml`.
 pub(crate) fn write(conn: &mut Connection) -> rusqlite::Result<Transaction<'_>> {
     conn.transaction_with_behavior(TransactionBehavior::Immediate)
 }
 
 pub struct Collection {
     pub(crate) conn: Connection,
+    /// `collection.yaml`.
+    file: PathBuf,
+    /// Its contents as of opening, or of the last change made here.
+    pub(crate) decisions: Decisions,
 }
 
 impl Collection {
-    /// Open the database, creating or migrating it if necessary.
+    /// Open the database, creating or rebuilding it if necessary, and bring
+    /// it in line with `collection.yaml` next to it.
     pub fn open(path: &Path) -> Result<Self> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
         }
+        let file = collection_file::path(path);
         let mut conn = Connection::open(path).with_context(|| format!("opening {}", path.display()))?;
         conn.busy_timeout(Duration::from_secs(10))?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "foreign_keys", true)?;
         let version = |c: &Connection| c.query_row("PRAGMA user_version", [], |r| r.get::<_, usize>(0));
-        let found = version(&conn)?;
-        ensure!(found <= MIGRATIONS.len(), "{} was written by a newer version of Köchel", path.display());
-        if found < MIGRATIONS.len() {
-            let tx = write(&mut conn)?;
-            // Again: another connection may have migrated in between.
-            for m in MIGRATIONS.iter().skip(version(&tx)?) {
-                tx.execute_batch(m)?;
+        if version(&conn)? != VERSION {
+            if (1..VERSION).contains(&version(&conn)?) && !file.exists() {
+                export(&conn, path, &file)?;
             }
-            tx.pragma_update(None, "user_version", MIGRATIONS.len())?;
+            // Foreign keys would stop dropping tables in any order.
+            conn.pragma_update(None, "foreign_keys", false)?;
+            let tx = write(&mut conn)?;
+            // Again: another connection may have rebuilt it in between.
+            if version(&tx)? != VERSION {
+                let tables = tx
+                    .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")?
+                    .query_map([], |r| r.get(0))?
+                    .collect::<rusqlite::Result<Vec<String>>>()?;
+                for t in tables {
+                    tx.execute(&format!("DROP TABLE \"{t}\""), [])?;
+                }
+                tx.execute_batch(SCHEMA)?;
+                tx.pragma_update(None, "user_version", VERSION)?;
+            }
+            tx.commit()?;
+            conn.pragma_update(None, "foreign_keys", true)?;
+        }
+        let decisions = collection_file::load(&file)?;
+        let mut c = Self { conn, file, decisions };
+        if c.known_roots()? != c.decisions.roots {
+            let tx = write(&mut c.conn)?;
+            reconcile(&tx, &c.decisions.roots)?;
             tx.commit()?;
         }
-        Ok(Self { conn })
+        Ok(c)
+    }
+
+    /// The roots the database knows.
+    fn known_roots(&self) -> Result<Vec<Root>> {
+        let mut stmt = self.conn.prepare("SELECT name, path FROM root ORDER BY name")?;
+        let roots = stmt.query_map([], |r| Ok(Root { name: r.get(0)?, path: r.get(1)? }))?;
+        Ok(roots.collect::<rusqlite::Result<_>>()?)
     }
 
     pub fn settings(&self) -> Result<InventorySettings> {
-        let mut stmt = self.conn.prepare("SELECT name, path FROM root ORDER BY name")?;
-        let roots = stmt.query_map([], |r| Ok(Root { name: r.get(0)?, path: r.get(1)? }))?;
-        Ok(InventorySettings { roots: roots.collect::<rusqlite::Result<_>>()? })
+        Ok(InventorySettings { roots: self.decisions.roots.clone() })
+    }
+
+    /// Change the decisions by `f` and save them, all under the write lock and
+    /// starting from the file as it is now. The inner error is `f`'s; then
+    /// nothing changes.
+    pub(crate) fn decide<T>(
+        &mut self,
+        f: impl FnOnce(&mut Decisions) -> std::result::Result<T, String>,
+    ) -> Result<std::result::Result<T, String>> {
+        let tx = write(&mut self.conn)?;
+        let mut d = collection_file::load(&self.file)?;
+        let out = match f(&mut d) {
+            Ok(out) => out,
+            Err(e) => return Ok(Err(e)),
+        };
+        collection_file::save(&self.file, &d)?;
+        reconcile(&tx, &d.roots)?;
+        tx.commit()?;
+        self.decisions = d;
+        Ok(Ok(out))
     }
 
     /// Replace the settings by those [`canonical`] made of the user's. A root
-    /// of a known name with another path is moved: its files and marks follow.
-    /// A removed root's files are deleted, and so are its marks if `force`;
-    /// the inner error says which roots hold marks otherwise.
+    /// of a known name with another path is moved: its files and parks follow.
+    /// A removed root's files are forgotten, and so are its parks if `force`;
+    /// the inner error says which roots hold parks otherwise.
     pub fn set_settings(&mut self, s: &InventorySettings, force: bool) -> Result<std::result::Result<(), String>> {
-        let old = self.settings()?;
-        let tx = write(&mut self.conn)?;
-        let named = |name: &str| s.roots.iter().find(|r| r.name == name);
-        let removed: Vec<&Root> = old.roots.iter().filter(|r| named(&r.name).is_none()).collect();
-        if !force {
-            let mut held = vec![];
-            for r in &removed {
-                let marks: i64 = tx.query_row(&format!("SELECT count(*) FROM park WHERE {IN_DIR}"), [&r.path], |row| row.get(0))?;
-                if marks > 0 {
-                    held.push(format!("{} holds {marks} park marks", r.name));
-                }
+        self.decide(|d| {
+            let removed: Vec<&Root> = d.roots.iter().filter(|r| !s.roots.iter().any(|n| n.name == r.name)).collect();
+            let held: Vec<String> = removed
+                .iter()
+                .filter_map(|r| {
+                    let n = d.parks.iter().filter(|p| within(&p.path, &r.path)).count();
+                    (n > 0).then(|| format!("{} holds {n} parks", r.name))
+                })
+                .collect();
+            if !held.is_empty() && !force {
+                return Err(format!("{}; removing it drops them", held.join(", ")));
             }
-            if !held.is_empty() {
-                return Ok(Err(format!("{}; removing it drops them", held.join(", "))));
+            // Parks are kept relative to their roots.
+            let mut parks = vec![];
+            for p in &d.parks {
+                let Some(old) = d.roots.iter().find(|r| within(&p.path, &r.path)) else { continue };
+                let Some(new) = s.roots.iter().find(|r| r.name == old.name) else { continue };
+                let rest = Path::new(&p.path).strip_prefix(&old.path).map_err(|e| e.to_string())?;
+                parks.push(Park { path: normal(&Path::new(&new.path).join(rest).to_string_lossy()), note: p.note.clone() });
             }
-        }
-        for r in &removed {
-            tx.execute(&format!("DELETE FROM park WHERE {IN_DIR}"), [&r.path])?;
-            purge(&tx, &r.path)?;
-        }
-        // Moved in two steps, so that roots can swap their paths.
-        let moved: Vec<(&Root, &Root)> =
-            old.roots.iter().filter_map(|o| named(&o.name).filter(|n| n.path != o.path).map(|n| (o, n))).collect();
-        let parked = |r: &Root| format!("\u{1}{}", r.name);
-        for (o, _) in &moved {
-            relocate(&tx, &o.path, &parked(o))?;
-        }
-        for (o, n) in &moved {
-            // What is left there is of no root.
-            tx.execute(&format!("DELETE FROM park WHERE {IN_DIR}"), [&n.path])?;
-            purge(&tx, &n.path)?;
-            relocate(&tx, &parked(o), &n.path)?;
-        }
-        tx.execute("DELETE FROM root", [])?;
-        for r in &s.roots {
-            tx.execute("INSERT INTO root (name, path) VALUES (?1, ?2)", [&r.name, &r.path])?;
-        }
-        tx.commit()?;
-        Ok(Ok(()))
+            parks.sort_by(|a, b| a.path.cmp(&b.path));
+            d.roots = s.roots.clone();
+            d.parks = parks;
+            Ok(())
+        })
     }
 
     /// The files in scope that could not be read when last scanned.
@@ -188,11 +223,43 @@ impl Collection {
 /// SQL: the column `path` is the directory `?1` or lies in it.
 const IN_DIR: &str = "(path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/')";
 
-/// Move the files and marks in the directory `from` to `to`.
-fn relocate(tx: &Transaction, from: &str, to: &str) -> Result<()> {
-    for table in ["file", "park"] {
-        tx.execute(&format!("UPDATE {table} SET path = ?2 || substr(path, length(?1) + 1) WHERE {IN_DIR}"), [from, to])?;
+/// Bring the files in line with `roots`: those of a root with another path
+/// move there, those of a removed root are forgotten, and so is what lay at
+/// a new path before.
+fn reconcile(tx: &Transaction, roots: &[Root]) -> Result<()> {
+    let old = tx
+        .prepare("SELECT name, path FROM root")?
+        .query_map([], |r| Ok(Root { name: r.get(0)?, path: r.get(1)? }))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let named = |name: &str| roots.iter().find(|r| r.name == name);
+    for r in old.iter().filter(|r| named(&r.name).is_none()) {
+        purge(tx, &r.path)?;
     }
+    // Moved in two steps, so that roots can swap their paths.
+    let moved: Vec<(&Root, &Root)> =
+        old.iter().filter_map(|o| named(&o.name).filter(|n| n.path != o.path).map(|n| (o, n))).collect();
+    let aside = |r: &Root| format!("\u{1}{}", r.name);
+    for (o, _) in &moved {
+        relocate(tx, &o.path, &aside(o))?;
+    }
+    for (o, n) in &moved {
+        purge(tx, &n.path)?;
+        relocate(tx, &aside(o), &n.path)?;
+    }
+    // Files of no root, e.g. from a root first added and removed by hand.
+    for r in roots.iter().filter(|r| !old.iter().any(|o| o.name == r.name)) {
+        purge(tx, &r.path)?;
+    }
+    tx.execute("DELETE FROM root", [])?;
+    for r in roots {
+        tx.execute("INSERT INTO root (name, path) VALUES (?1, ?2)", [&r.name, &r.path])?;
+    }
+    Ok(())
+}
+
+/// Move the files in the directory `from` to `to`.
+fn relocate(tx: &Transaction, from: &str, to: &str) -> Result<()> {
+    tx.execute(&format!("UPDATE file SET path = ?2 || substr(path, length(?1) + 1) WHERE {IN_DIR}"), [from, to])?;
     Ok(())
 }
 
@@ -207,6 +274,37 @@ fn purge(tx: &Transaction, dir: &str) -> Result<()> {
         tx.execute(&format!("DELETE FROM file WHERE {IN_DIR}"), [dir])?;
     }
     Ok(())
+}
+
+/// Move the decisions in a database of version 1 to 5 to `file`, and keep a
+/// copy of the database next to it. Their marks of unparked paths are dropped:
+/// what lies below them is parked now.
+fn export(conn: &Connection, db: &Path, file: &Path) -> Result<()> {
+    let backup = db.with_extension("sqlite.v5");
+    if !backup.exists() {
+        conn.execute("VACUUM INTO ?1", [backup.to_string_lossy()])?;
+    }
+    let has = |table: &str| -> Result<bool> {
+        Ok(conn.query_row("SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name = ?1", [table], |r| {
+            r.get::<_, i64>(0)
+        })? > 0)
+    };
+    let mut d = Decisions::default();
+    if has("root")? {
+        let mut stmt = conn.prepare("SELECT name, path FROM root ORDER BY name")?;
+        d.roots = stmt.query_map([], |r| Ok(Root { name: r.get(0)?, path: r.get(1)? }))?.collect::<rusqlite::Result<_>>()?;
+    }
+    if has("park")? {
+        let mut stmt = conn.prepare("SELECT path, note FROM park WHERE parked ORDER BY path")?;
+        let parks = stmt.query_map([], |r| Ok(Park { path: r.get(0)?, note: r.get(1)? }))?;
+        // A mark outside the roots counted for nothing.
+        d.parks = parks.collect::<rusqlite::Result<Vec<_>>>()?.into_iter().filter(|p| in_roots(&d.roots, &p.path)).collect();
+    }
+    collection_file::save(file, &d).with_context(|| format!("moving the decisions in {} to the file", db.display()))
+}
+
+fn in_roots(roots: &[Root], path: &str) -> bool {
+    roots.iter().any(|r| within(path, &r.path))
 }
 
 /// The directory of the coverage or progress of `path` that counts `file`: a
@@ -235,7 +333,7 @@ pub(crate) fn within(path: &str, dir: &str) -> bool {
 }
 
 pub(crate) fn in_scope(s: &InventorySettings, path: &str) -> bool {
-    s.roots.iter().any(|r| within(path, &r.path))
+    in_roots(&s.roots, path)
 }
 
 /// Whether `path` is a root's.
@@ -275,16 +373,7 @@ pub fn canonical(roots: &[Root], known: &InventorySettings) -> std::result::Resu
         out.push(Root { name: r.name.clone(), path });
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
-    for (i, a) in out.iter().enumerate() {
-        for b in &out[i + 1..] {
-            if a.name == b.name {
-                return Err(format!("two roots are named {}", a.name));
-            }
-            if within(&a.path, &b.path) || within(&b.path, &a.path) {
-                return Err(format!("the roots {} and {} overlap: {} and {}", a.name, b.name, a.path, b.path));
-            }
-        }
-    }
+    collection_file::check_roots(&out)?;
     Ok(InventorySettings { roots: out })
 }
 
@@ -594,3 +683,40 @@ pub(crate) fn unix_ns(t: SystemTime) -> i64 {
     t.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos() as i64)
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A database of version 5 still held the decisions.
+    #[test]
+    fn decisions_of_version_5_move_to_the_file() {
+        let dir = std::env::temp_dir().join(format!("koechel-export-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = dir.join("collection.sqlite");
+        let conn = Connection::open(&db).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE root (name TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE);
+             CREATE TABLE park (path TEXT PRIMARY KEY, parked INTEGER NOT NULL, note TEXT, since INTEGER NOT NULL);
+             CREATE TABLE file (id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE);
+             INSERT INTO root VALUES ('music', '/m/Music');
+             INSERT INTO park VALUES ('/m/Music/Kids', 1, 'never', 0), ('/m/Music/Kids/Good', 0, NULL, 0),
+                                     ('/elsewhere', 1, NULL, 0);
+             INSERT INTO file VALUES (1, '/m/Music/Kids/1.flac');
+             PRAGMA user_version = 5;",
+        )
+        .unwrap();
+        drop(conn);
+
+        let c = Collection::open(&db).unwrap();
+        assert_eq!(c.decisions.roots, [Root { name: "music".into(), path: "/m/Music".into() }]);
+        assert_eq!(c.decisions.parks, [Park { path: "/m/Music/Kids".into(), note: Some("never".into()) }]);
+        let files: i64 = c.conn.query_row("SELECT count(*) FROM file", [], |r| r.get(0)).unwrap();
+        assert_eq!(files, 0, "rebuilt");
+        assert!(dir.join("collection.sqlite.v5").exists());
+        let text = std::fs::read_to_string(dir.join("collection.yaml")).unwrap();
+        assert!(text.contains("path: music/Kids"), "{text}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}

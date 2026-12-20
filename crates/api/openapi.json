@@ -2002,7 +2002,7 @@
           "marks_below": {
             "type": "integer",
             "format": "int64",
-            "description": "Number of marks below them, which still apply there.",
+            "description": "Number of parks below them, which still apply there.",
             "minimum": 0
           },
           "paths": {
@@ -2016,10 +2016,9 @@
       },
       "ParkMark": {
         "type": "object",
-        "description": "A path that was parked, or unparked although it lies in a parked directory.",
+        "description": "A parked file or directory, with everything in it.",
         "required": [
-          "path",
-          "parked"
+          "path"
         ],
         "properties": {
           "note": {
@@ -2027,9 +2026,6 @@
               "string",
               "null"
             ]
-          },
-          "parked": {
-            "type": "boolean"
           },
           "path": {
             "type": "string"
@@ -2045,7 +2041,7 @@
         "properties": {
           "clear_below": {
             "type": "boolean",
-            "description": "Remove the marks on what lies below the paths."
+            "description": "Unpark what is parked below the paths."
           },
           "note": {
             "type": [
@@ -2645,14 +2641,14 @@
         "properties": {
           "clear_below": {
             "type": "boolean",
-            "description": "Remove the marks on what lies below the paths."
+            "description": "Unpark what is parked below the paths."
           },
           "paths": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Absolute paths on the server, in the inventory's roots. They need not\nexist any more."
+            "description": "Absolute paths on the server, in the inventory's roots, not in a\nparked directory. They need not exist any more."
           }
         },
         "additionalProperties": false

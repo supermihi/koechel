@@ -1,4 +1,4 @@
-//! INGEST-SCAN and INGEST-PARK over HTTP: each test has its own collection database and a
+//! INGEST-SCAN and INGEST-PARK over HTTP: each test has its own collection home and a
 //! directory filled with the files of `testdata/audio`, whose tags are
 //! - `plain.flac`: none
 //! - `tagged.flac`: MB recording ID, CDDB disc ID
@@ -59,7 +59,7 @@ impl Setup {
         paths.iter().map(|p| self.path(&format!("music/{p}"))).collect()
     }
 
-    /// Returns the number of marks below.
+    /// Returns the number of parks below.
     fn park(&self, paths: &[&str], clear_below: bool) -> u64 {
         let r = ParkRequest { paths: self.in_music(paths), note: None, clear_below };
         self.client.park(&r).unwrap().marks_below
@@ -234,26 +234,56 @@ fn ingest_park_survives_scans_and_covers_later_files() {
 }
 
 #[test]
-fn ingest_park_nearest_mark_counts() {
+fn ingest_park_below_and_above() {
     let s = Setup::new("park-nested");
     for f in ["a/x/1.flac", "a/x/2.flac", "a/y/3.flac"] {
         s.put("plain.flac", f);
     }
     s.scan();
-    s.park(&["a"], false);
-    s.unpark(&["a/x"], false);
-    assert_eq!(s.parked_files(), (1, 3));
     s.park(&["a/x/1.flac"], false);
-    assert_eq!(s.parked_files(), (2, 3));
-    // The marks below stay, and are counted.
-    assert_eq!(s.park(&["a"], false), 2);
-    assert_eq!(s.parked_files(), (2, 3));
-    assert_eq!(s.park(&["a"], true), 0);
+    assert_eq!(s.parked_files(), (1, 3));
+    // The parks below stay, and are counted.
+    assert_eq!(s.park(&["a"], false), 1);
     assert_eq!(s.parked_files(), (3, 3));
-    s.unpark(&["a/x"], false);
+    // Nothing can be unparked inside a parked directory.
+    let r = s.client.unpark(&UnparkRequest { paths: s.in_music(&["a/x"]), clear_below: false });
+    assert!(matches!(r, Err(Error::Api { status: 400, .. })), "{r:?}");
+    assert_eq!(s.unpark(&["a"], false), 1);
+    assert_eq!(s.parked_files(), (1, 3));
+    s.park(&["a"], false);
     assert_eq!(s.unpark(&["a"], true), 0);
     assert_eq!(s.parked_files(), (0, 3));
     assert_eq!(s.client.parked().unwrap(), []);
+}
+
+#[test]
+fn ingest_decisions_outlive_the_database() {
+    let s = Setup::new("decisions");
+    s.put("tagged.flac", "a/1.flac");
+    s.put("plain.flac", "b/2.flac");
+    s.scan();
+    s.park(&["a"], false);
+    let (settings, marks) = (s.client.inventory_settings().unwrap(), s.client.parked().unwrap());
+    for f in ["collection.sqlite", "collection.sqlite-wal", "collection.sqlite-shm"] {
+        let _ = fs::remove_file(s.dir.join(f));
+    }
+    assert_eq!(s.client.inventory_settings().unwrap(), settings);
+    assert_eq!(s.client.parked().unwrap(), marks);
+    assert_eq!(counts(&s.scan()), (2, 0, 0, 0));
+    assert_eq!(s.parked_files(), (1, 2));
+}
+
+#[test]
+fn ingest_decisions_can_be_edited_by_hand() {
+    let s = Setup::new("decisions-by-hand");
+    fs::create_dir_all(s.dir.join("other")).unwrap();
+    s.put("plain.flac", "a/1.flac");
+    s.scan();
+    let yaml = format!("roots:\n  music: {}\n  more: {}\npark:\n- path: music/a\n  note: later\n", s.path("music"), s.path("other"));
+    fs::write(s.dir.join("collection.yaml"), yaml).unwrap();
+    assert_eq!(s.client.inventory_settings().unwrap().roots, [s.root("more", "other"), s.root("music", "music")]);
+    assert_eq!(s.client.parked().unwrap(), [ParkMark { path: s.path("music/a"), note: Some("later".into()) }]);
+    assert_eq!(s.parked_files(), (1, 1));
 }
 
 #[test]
@@ -267,7 +297,7 @@ fn ingest_park_outlives_the_file() {
     s.client.park(&ParkRequest { paths: paths.clone(), note: note.clone(), clear_below: false }).unwrap();
     fs::remove_file(s.dir.join("music/1.flac")).unwrap();
     s.scan();
-    assert_eq!(s.client.parked().unwrap(), [ParkMark { path: paths[0].clone(), parked: true, note }]);
+    assert_eq!(s.client.parked().unwrap(), [ParkMark { path: paths[0].clone(), note }]);
     s.put("plain.flac", "1.flac");
     s.scan();
     assert_eq!(s.parked_files(), (1, 2));

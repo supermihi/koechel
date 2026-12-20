@@ -42,7 +42,8 @@ use crate::query::Engine;
 pub struct Databases {
     /// `kv.sqlite`.
     pub db: Option<PathBuf>,
-    /// `collection.sqlite`; created when first used.
+    /// `collection.sqlite`, next to `collection.yaml`; both created when
+    /// first used.
     pub collection: Option<PathBuf>,
     /// MusicBrainz, for matching.
     pub mb: Option<mbdata::Source>,

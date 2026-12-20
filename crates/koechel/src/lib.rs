@@ -2,6 +2,7 @@
 
 pub mod candidates;
 pub mod collection;
+pub mod collection_file;
 pub mod covers;
 pub mod fetch;
 pub mod grouping;

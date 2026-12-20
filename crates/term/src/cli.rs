@@ -24,9 +24,10 @@ use koechel_api::{
 /// The options of every `kv` command.
 #[derive(Args)]
 pub struct Global {
-    /// The directory with the user's data: `kv.sqlite`, the music database
-    /// served in-process unless --server is given, and `collection.sqlite`;
-    /// default: `koechel` in the user's data directory.
+    /// The directory with the user's data: `collection.yaml`, the user's
+    /// decisions, and the databases `kv.sqlite`, served in-process unless
+    /// --server is given, and `collection.sqlite`; default: `koechel` in the
+    /// user's data directory.
     #[arg(long, env = "KOECHEL_HOME", global = true)]
     pub home: Option<PathBuf>,
     /// Base URL of a running `kv serve` to use instead of --home,
@@ -114,15 +115,15 @@ pub enum InventoryCommand {
         /// Why.
         #[arg(long)]
         note: Option<String>,
-        /// Also forget what was parked or unparked below the paths.
+        /// Also unpark what was parked below the paths.
         #[arg(long)]
         all: bool,
     },
-    /// Unpark files or directories, also inside a parked directory.
+    /// Unpark files or directories; not inside a parked directory.
     Unpark {
         #[arg(required = true)]
         paths: Vec<PathBuf>,
-        /// Also forget what was parked or unparked below the paths.
+        /// Also unpark what was parked below the paths.
         #[arg(long)]
         all: bool,
     },
@@ -295,7 +296,7 @@ fn root(arg: &str) -> Result<Root> {
 fn park_lines(done: &str, c: &ParkChange) -> Vec<String> {
     let mut lines: Vec<String> = c.paths.iter().map(|p| format!("{done} {p}")).collect();
     if c.marks_below > 0 {
-        lines.push(format!("{} marks below still apply (see `parked`, or repeat with --all)", c.marks_below));
+        lines.push(format!("{} parks below still apply (see `parked`, or repeat with --all)", c.marks_below));
     }
     lines
 }
@@ -323,7 +324,7 @@ fn inventory(client: &Client, command: InventoryCommand, json: bool) -> Result<(
         InventoryCommand::Parked => emit(json, &client.parked()?, |marks| {
             let line = |m: &ParkMark| {
                 let note = m.note.as_ref().map_or(String::new(), |n| format!(" ({n})"));
-                format!("{} {}{note}", if m.parked { "  parked" } else { "unparked" }, m.path)
+                format!("{}{note}", m.path)
             };
             marks.iter().map(line).collect()
         }),
