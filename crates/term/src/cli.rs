@@ -95,7 +95,7 @@ pub enum Command {
         #[arg(long)]
         full: bool,
     },
-    /// Rebuild the music database from what was fetched.
+    /// Rebuild the music database from the added releases and MusicBrainz.
     Project,
 }
 
@@ -336,11 +336,7 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
             }
         }
         Command::Project => emit(json, &connect()?.project()?, |s| {
-            let mut lines = vec![format!("{} releases: {} albums, {} recordings", s.releases, s.albums, s.recordings)];
-            if s.unfetched > 0 {
-                lines.push(format!("{} added releases are not fetched yet: `kv release add` fetches them", s.unfetched));
-            }
-            lines
+            vec![format!("{} releases: {} albums, {} recordings", s.releases, s.albums, s.recordings)]
         }),
     }
 }

@@ -194,7 +194,7 @@ impl Client {
         self.get("releases/add")
     }
 
-    /// Rebuild the music database from what was fetched.
+    /// Rebuild the music database from the added releases and MusicBrainz.
     pub fn project(&self) -> Result<ProjectStatus> {
         read(self.agent.post(self.url("project")).send_empty()?)
     }

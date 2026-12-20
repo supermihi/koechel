@@ -1138,11 +1138,11 @@ pub struct AddRequest {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum AddPhase {
-    /// Taking what is missing from MusicBrainz.
-    Fetching,
+    /// Reading the added releases from MusicBrainz.
+    Reading,
     /// Rebuilding the music database.
     Projecting,
-    /// Downloading the cover images of what was fetched; the releases are searchable.
+    /// Downloading the cover images that are missing; the releases are searchable.
     Covers,
 }
 
@@ -1155,8 +1155,6 @@ pub struct AddStatus {
     pub phase: Option<AddPhase>,
     /// Why it failed; the releases stay added, and the next addition takes them.
     pub failure: Option<String>,
-    /// Releases that were not fetched before.
-    pub fetched: u64,
     /// Cover images downloaded, and not downloadable.
     pub covers_new: u64,
     pub covers_failed: u64,
@@ -1197,6 +1195,4 @@ pub struct ProjectStatus {
     pub releases: u64,
     pub albums: u64,
     pub recordings: u64,
-    /// Added releases that are not fetched yet, and so missing.
-    pub unfetched: u64,
 }

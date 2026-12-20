@@ -24,7 +24,7 @@ You need a Rust toolchain (edition 2024, Rust ≥ 1.85). [mise](https://mise.jdx
 
 ### 1. Build a database
 
-The test collection `reference` (`testdata/reference/instance.yaml`) comes with a committed MusicBrainz snapshot, so you don't need a MusicBrainz mirror:
+The test collection `reference` (`testdata/reference/instance.yaml`) comes with a committed MusicBrainz extract, so you don't need a MusicBrainz mirror:
 
 ```sh
 cargo testdata rebuild     # → target/instances/reference/kv.sqlite
@@ -40,7 +40,7 @@ cargo testdata covers      # → $KOECHEL_COVERS (with mise: target/covers), els
 
 ### 2. Point `kv` at it
 
-`kv` keeps its data in one directory, the home: `collection.yaml` (your decisions: parks, releases; [files](docs/reference/files.md#the-collection-file)), `settings.yaml` (roots, languages), `snapshot/` (what was fetched from MusicBrainz), `kv.sqlite` (the music database) and `collection.sqlite` (the collection database, rebuilt from the rest). It is given by `--home <dir>` or `KOECHEL_HOME`, default `~/.local/share/koechel`. `mise.toml` sets `KOECHEL_HOME` to the `reference` instance, so that development does not touch your real collection, and with mise there's nothing more to do. Without it:
+`kv` keeps its data in one directory, the home: `collection.yaml` (your decisions: parks, releases; [files](docs/reference/files.md#the-collection-file)), `settings.yaml` (roots, languages), `kv.sqlite` (the music database) and `collection.sqlite` (the collection database, rebuilt from the rest). It is given by `--home <dir>` or `KOECHEL_HOME`, default `~/.local/share/koechel`. `mise.toml` sets `KOECHEL_HOME` to the `reference` instance, so that development does not touch your real collection, and with mise there's nothing more to do. Without it:
 
 ```sh
 export KOECHEL_HOME=$PWD/target/instances/reference
@@ -96,12 +96,12 @@ cargo kv match show 17                         # releases that fit, and which fi
 cargo kv match identify 17 --release <mbid>    # these files are this release (--release only if several fit)
 ```
 
-**Into the music database**: add identified releases; what is not fetched yet needs `MUSICBRAINZ_DATABASE_URL`:
+**Into the music database**: add identified releases; reading them from MusicBrainz needs `MUSICBRAINZ_DATABASE_URL`:
 
 ```sh
 cargo kv release list                          # the releases of the collection, identified or added
-cargo kv release add <mbid>…                   # fetch what snapshot/ lacks, with covers, then project
-cargo kv project                               # snapshot/ → kv.sqlite again, e.g. after changing the languages
+cargo kv release add <mbid>…                   # read the added releases from MusicBrainz and project them, then download covers
+cargo kv project                               # the same without covers, e.g. after changing the languages
 ```
 
 To try something on a real collection, use a throwaway home: `cargo kv --home <temporary dir> inventory …` (likewise the other commands). Inside `mise exec`, mise's `KOECHEL_HOME` overrides one set before, so give `--home`. `kv serve` and the search commands create an empty `kv.sqlite` if the home has none; `kv inventory` does not need it.
@@ -144,7 +144,7 @@ To get a plain `kv` command, install it with `cargo install --path crates/koeche
 ```sh
 cargo test -p acceptance    # the stories as acceptance tests (over HTTP)
 cargo kv openapi > crates/api/openapi.json   # after API changes (a test checks it)
-cargo testdata fetch        # re-fetch the snapshot from a local MusicBrainz mirror; diff the result
+cargo testdata fetch        # re-fetch the extract from a local MusicBrainz mirror; diff the result
                             # (needs MUSICBRAINZ_DATABASE_URL, e.g. in mise.local.toml; only on purpose)
 ```
 

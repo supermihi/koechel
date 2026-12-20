@@ -73,7 +73,7 @@ pub struct Extract {
 impl Source {
     pub fn open(&self) -> Result<Reader> {
         Ok(match self {
-            Source::Mirror(url) => Reader::Mirror(Box::new(crate::fetch::connect(url)?)),
+            Source::Mirror(url) => Reader::Mirror(Box::new(crate::mirror::connect(url)?)),
             Source::Extract(path) => Reader::Extract(serde_json::from_slice(
                 &std::fs::read(path).with_context(|| format!("reading {}", path.display()))?,
             )?),
@@ -237,7 +237,7 @@ fn load_details(c: &mut Client, releases: &BTreeSet<i32>) -> Result<BTreeMap<i32
 /// Record an extract of the mirror: all about these releases, as if there were
 /// no others.
 pub fn record(url: &str, mbids: &BTreeSet<String>, to: &Path) -> Result<()> {
-    let mut c = crate::fetch::connect(url)?;
+    let mut c = crate::mirror::connect(url)?;
     let releases = load_ids(&mut c, "release", mbids)?;
     anyhow::ensure!(releases.len() == mbids.len(), "unknown releases");
     let only: BTreeSet<i32> = releases.values().copied().collect();

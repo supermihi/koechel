@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use koechel::mbdata::Source;
+use koechel::{mbdata, subgraph};
 use koechel::serve::{self, Databases};
 use koechel_term::cli;
 
@@ -14,10 +14,10 @@ use koechel_term::cli;
 struct Cli {
     #[command(flatten)]
     global: cli::Global,
-    /// MusicBrainz database, for `match run`, `fetch` and `serve`.
+    /// MusicBrainz database, for `match run`, `update`, `release`, `project` and `serve`.
     #[arg(long, env = "MUSICBRAINZ_DATABASE_URL", global = true, hide_env_values = true)]
     mb: Option<String>,
-    /// Directory of the cover images, for `fetch` and `serve`; default:
+    /// Directory of the cover images, for `release` and `serve`; default:
     /// `koechel/covers` in the user's cache directory.
     #[arg(long, env = "KOECHEL_COVERS", global = true)]
     covers: Option<PathBuf>,
@@ -49,7 +49,9 @@ fn main() -> Result<()> {
     let home = global.home.or_else(default_home);
     let db = home.as_ref().map(|h| h.join("kv.sqlite"));
     let collection = home.as_ref().map(|h| h.join("collection.sqlite"));
-    let mb = mb.filter(|u| !u.is_empty()).map(Source::Mirror);
+    let url = mb.filter(|u| !u.is_empty());
+    let subgraph = url.clone().map(subgraph::Source::Mirror);
+    let mb = url.map(mbdata::Source::Mirror);
     match command {
         Command::Client(command) => {
             // A command gets only the databases it uses: an in-process server
@@ -58,14 +60,14 @@ fn main() -> Result<()> {
                 cli::Command::Inventory { .. } => Databases { collection, ..Default::default() },
                 cli::Command::Match { .. } => Databases { collection, mb, ..Default::default() },
                 cli::Command::Update { .. } => Databases { collection, mb, ..Default::default() },
-                cli::Command::Release { .. } => Databases { db, collection, mb, covers },
-                cli::Command::Project => Databases { db, collection, ..Default::default() },
+                cli::Command::Release { .. } => Databases { db, collection, mb, subgraph, covers },
+                cli::Command::Project => Databases { db, collection, subgraph, ..Default::default() },
                 _ => Databases { db, ..Default::default() },
             };
             cli::run(command, global.json, || serve::connect(global.server, &dbs))
         }
         Command::Serve { addr, web } => {
-            let dbs = Databases { db, collection, mb, covers };
+            let dbs = Databases { db, collection, mb, subgraph, covers };
             serve::serve(&dbs, addr, web.as_deref())
         }
         Command::Openapi => {

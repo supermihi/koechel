@@ -16,7 +16,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Re-fetch the instance's snapshot from the MusicBrainz mirror, and
+    /// Re-fetch the instance's extract from the MusicBrainz mirror, and
     /// download the cover images that are missing.
     Fetch {
         #[arg(long, env = "MUSICBRAINZ_DATABASE_URL")]
@@ -38,7 +38,7 @@ enum Command {
         /// Release MBIDs.
         releases: Vec<String>,
     },
-    /// Rebuild the instance's database from its snapshot, from scratch.
+    /// Rebuild the instance's database from its extract, from scratch.
     Rebuild {
         /// Database path (default: target/instances/<instance>/kv.sqlite).
         #[arg(long)]
@@ -59,7 +59,7 @@ struct CoverArgs {
 
 fn download(instance: &Instance, covers: CoverArgs) -> Result<()> {
     let dir = covers.dir.or_else(koechel::covers::default_dir).context("no cache directory: pass --covers")?;
-    let d = koechel::covers::download(&instance.snapshot(), &dir, covers.verbose)?;
+    let d = koechel::covers::download(&instance.extract().read(&instance.owned()?)?, &dir, covers.verbose)?;
     eprintln!("covers in {}: {} downloaded, {} already there, {} failed", dir.display(), d.new, d.present, d.failed);
     Ok(())
 }
@@ -74,7 +74,7 @@ fn main() -> Result<()> {
             eprintln!(
                 "fetched {} owned releases into {} ({:?}, MB replication sequence {:?})",
                 m.owned_releases.len(),
-                instance.snapshot().dir().display(),
+                instance.extract().dir().display(),
                 m.counts,
                 m.mb_replication_sequence
             );
@@ -93,10 +93,10 @@ fn main() -> Result<()> {
             let db = db.unwrap_or_else(|| instance.default_db());
             let s = instance.rebuild(&db)?;
             eprintln!(
-                "rebuilt {} from {} owned releases / {} snapshot entities: {} albums, {} recordings",
+                "rebuilt {} from {} owned releases / {} MB entities: {} albums, {} recordings",
                 db.display(),
                 s.owned_releases,
-                s.snapshot_entities,
+                s.entities,
                 s.albums,
                 s.recordings
             );

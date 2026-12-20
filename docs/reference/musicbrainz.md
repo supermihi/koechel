@@ -8,7 +8,7 @@ How MB data behaves, where that matters for heuristics.
 - `guest` is applied inconsistently, and `solo` is set unreliably.
 - `member of band` covers both bands and orchestras; string quartets have artist type `Group`, like bands.
 - One movement is often split over several MB tracks linked to the same work (Klavier Kaiser: Schumann Humoreske, Mussorgsky Bilder).
-- Works can nest below movements (Prokofiev PC3, movement II: variations). Fetch gets ancestors only, so they are in a snapshot only if an MB recording links them.
+- Works can nest below movements (Prokofiev PC3, movement II: variations). The subgraph has ancestors only (D3), so they are in it only if an MB recording links them.
 - Artists with non-Latin MB names may have aliases in only some languages (Gilels: `en`, no `de`).
 - Historical names appear as credited-as names ("RSO Berlin").
 - There is no canonical-recording flag, and genre tags are sparse on classical releases.

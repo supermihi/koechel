@@ -35,7 +35,7 @@ const COLTRANE: &str = "b625448e-bf4a-41c3-a421-72ad46cdb831";
 /// Release group "Rachmaninoff 3 / Tchaikovsky 1" (Argerich, Philips).
 const PHILIPS_ALBUM: &str = "a298c867-56c2-30d3-a7d8-3957db844a38";
 
-/// Build the database from the committed snapshot and serve it, once per
+/// Build the database from the committed extract and serve it, once per
 /// test run.
 fn client() -> Client {
     static URL: OnceLock<String> = OnceLock::new();

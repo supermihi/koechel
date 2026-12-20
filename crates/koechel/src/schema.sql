@@ -37,7 +37,7 @@ CREATE VIRTUAL TABLE name_fts USING fts5(
     tokenize = 'unicode61 remove_diacritics 2'
 );
 
--- MB `parts` links between works in the snapshot.
+-- MB `parts` links between works in the subgraph.
 CREATE TABLE work_part (
     parent TEXT NOT NULL REFERENCES work(id),
     child  TEXT NOT NULL REFERENCES work(id),

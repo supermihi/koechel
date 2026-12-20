@@ -3,7 +3,7 @@ name = "testdata"
 version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
-description = "Test instances: their owned-release lists, and the CLI that fetches their snapshots and rebuilds their databases"
+description = "Test instances: their owned-release lists, and the CLI that fetches their MB extracts and rebuilds their databases"
 
 [dependencies]
 anyhow.workspace = true

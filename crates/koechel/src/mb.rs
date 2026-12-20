@@ -1,5 +1,5 @@
-//! Typed, read-only view of snapshot entities (the JSON written by `fetch`).
-//! Only the fields projection uses; everything else stays in the snapshot.
+//! Typed, read-only view of the entities of a [`Subgraph`](crate::subgraph::Subgraph).
+//! Only the fields projection uses; everything else is ignored.
 
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -14,7 +14,7 @@ pub const SPECIAL_ARTISTS: [&str; 2] = [
 ];
 
 pub fn parse<T: DeserializeOwned>(mbid: &str, v: Value) -> Result<T> {
-    serde_json::from_value(v).with_context(|| format!("parsing snapshot entity {mbid}"))
+    serde_json::from_value(v).with_context(|| format!("parsing MB entity {mbid}"))
 }
 
 #[derive(Debug, Clone, Deserialize)]

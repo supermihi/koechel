@@ -41,7 +41,7 @@ A release of the collection is *identified* or *added* (D38).
 
 - Identifying a candidate's files as one of its editions takes that release into the collection, identified, with the candidate's file for each of its MB tracks. A release, and a file, is in the collection once.
 - The files of a release are left out of matching, and candidates with one are dropped.
-- Adding a release takes it into the music database: fetch writes what `snapshot/` next to `collection.yaml` lacks of the added releases' subgraph, leaving what is there as it is (D3), and project replaces `kv.sqlite` by the projection of the added releases. A release is *searchable* once it is in `kv.sqlite`. Searches see the new database only when it is complete.
+- Adding a release takes it into the music database: project replaces `kv.sqlite` by the projection of the added releases, read from the mirror (D3). A release is *searchable* once it is in `kv.sqlite`. Searches see the new database only when it is complete.
 - Undoing an identification or an addition is editing `collection.yaml`.
 
 ## Parking

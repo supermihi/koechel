@@ -990,7 +990,7 @@
     },
     "/api/project": {
       "post": {
-        "summary": "Rebuild the music database from what was fetched.",
+        "summary": "Rebuild the music database from the added releases and MusicBrainz.",
         "description": "Searches see the new database once it is complete.",
         "operationId": "project",
         "responses": {
@@ -1004,7 +1004,7 @@
             }
           },
           "409": {
-            "description": "Nothing is fetched yet, or adding or a projection is running",
+            "description": "Adding or a projection is running",
             "content": {
               "application/json": {
                 "schema": {
@@ -1024,7 +1024,7 @@
             }
           },
           "503": {
-            "description": "The server has no collection database or no music database",
+            "description": "The server has no collection database or no music database, or there are added releases and it has no MusicBrainz database",
             "content": {
               "application/json": {
                 "schema": {
@@ -1163,7 +1163,7 @@
       },
       "post": {
         "summary": "Add releases of the collection to the music database.",
-        "description": "They are added at once, and a job in the background takes them into the\nmusic database: it fetches from MusicBrainz what was not fetched before,\nleaving what was as it is, then rebuilds the music database. Adding while\nit runs makes it run once more. Adding an added release changes nothing.",
+        "description": "They are added at once, and a job in the background takes them into the\nmusic database: it reads the added releases from MusicBrainz and rebuilds\nthe music database. Adding while\nit runs makes it run once more. Adding an added release changes nothing.",
         "operationId": "add",
         "requestBody": {
           "content": {
@@ -1493,7 +1493,7 @@
         "type": "string",
         "description": "What adding to the music database is doing.",
         "enum": [
-          "fetching",
+          "reading",
           "projecting",
           "covers"
         ]
@@ -1520,7 +1520,6 @@
         "description": "The running addition to the music database or, if none runs, the last one\nsince the server started.",
         "required": [
           "running",
-          "fetched",
           "covers_new",
           "covers_failed"
         ],
@@ -1542,12 +1541,6 @@
               "null"
             ],
             "description": "Why it failed; the releases stay added, and the next addition takes them."
-          },
-          "fetched": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Releases that were not fetched before.",
-            "minimum": 0
           },
           "phase": {
             "oneOf": [
@@ -2772,8 +2765,7 @@
         "required": [
           "releases",
           "albums",
-          "recordings",
-          "unfetched"
+          "recordings"
         ],
         "properties": {
           "albums": {
@@ -2790,12 +2782,6 @@
             "type": "integer",
             "format": "int64",
             "description": "Releases in the music database.",
-            "minimum": 0
-          },
-          "unfetched": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Added releases that are not fetched yet, and so missing.",
             "minimum": 0
           }
         }

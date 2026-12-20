@@ -1,5 +1,5 @@
-//! Ingestion stage 2: project a [`Snapshot`] into Köchel's own model,
-//! stored in SQLite. Deterministic: same snapshot + settings ⇒ same database.
+//! Project a [`Subgraph`] of MusicBrainz into Köchel's own model, stored in
+//! SQLite. Deterministic: same subgraph + settings ⇒ same database.
 //!
 //! Layers (see `schema.sql` and docs/reference/data-model.md):
 //! - source: artists, works, albums/releases/positions, tracks, close to MB
@@ -15,7 +15,7 @@ use rusqlite::{Connection, Transaction, params};
 use serde::{Deserialize, Serialize};
 
 use crate::mb::{self, SPECIAL_ARTISTS};
-use crate::snapshot::{KINDS, Manifest, Snapshot};
+use crate::subgraph::Subgraph;
 
 /// Projection parameters that are user preferences rather than data.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -29,7 +29,7 @@ pub struct Settings {
 #[derive(Debug)]
 pub struct Stats {
     pub owned_releases: usize,
-    pub snapshot_entities: usize,
+    pub entities: usize,
     pub recordings: usize,
     pub albums: usize,
 }
@@ -89,30 +89,22 @@ pub fn fts_query<S: AsRef<str>>(words: &[S]) -> String {
         .join(" ")
 }
 
-pub fn project(snapshot: &Snapshot, settings: &Settings, db_path: &Path) -> Result<Stats> {
-    let manifest = snapshot.manifest()?;
-    let mut snapshot_entities = 0;
-    for kind in KINDS {
-        snapshot_entities += snapshot.entities(kind)?.len();
-    }
-    let mut src = Source::load(snapshot)?;
-    // The snapshot may hold releases that are no longer owned (they are
-    // fetched only once); the manifest says which are.
-    src.releases.retain(|id, _| manifest.owned_releases.contains(id));
-    let (recordings, albums) = write(&src, &manifest, settings, db_path)?;
-    Ok(Stats { owned_releases: manifest.owned_releases.len(), snapshot_entities, recordings, albums })
+pub fn project(subgraph: &Subgraph, settings: &Settings, db_path: &Path) -> Result<Stats> {
+    let src = Source::load(subgraph)?;
+    let (recordings, albums) = write(&src, subgraph.mb_replication_sequence, settings, db_path)?;
+    let entities = subgraph.entities.values().map(BTreeMap::len).sum();
+    Ok(Stats { owned_releases: src.releases.len(), entities, recordings, albums })
 }
 
 /// Write the database of an empty collection to `db_path`.
 pub fn empty(db_path: &Path) -> Result<()> {
     let src = Source { artists: BTreeMap::new(), works: BTreeMap::new(), tracks: BTreeMap::new(), releases: BTreeMap::new() };
-    let manifest = Manifest { owned_releases: vec![], mb_replication_sequence: None, counts: BTreeMap::new() };
-    write(&src, &manifest, &Settings::default(), db_path).map(|_| ())
+    write(&src, None, &Settings::default(), db_path).map(|_| ())
 }
 
 /// Replace `db_path` with the projection of `src`; returns the number of
 /// recordings and albums.
-fn write(src: &Source, manifest: &Manifest, settings: &Settings, db_path: &Path) -> Result<(usize, usize)> {
+fn write(src: &Source, mb_replication_sequence: Option<i32>, settings: &Settings, db_path: &Path) -> Result<(usize, usize)> {
     if db_path.exists() {
         fs::remove_file(db_path).with_context(|| format!("removing {}", db_path.display()))?;
     }
@@ -126,14 +118,14 @@ fn write(src: &Source, manifest: &Manifest, settings: &Settings, db_path: &Path)
         let mut put = tx.prepare("INSERT INTO meta (key, value) VALUES (?1, ?2)")?;
         put.execute(("schema", "iteration-1.2"))?;
         put.execute(("settings", serde_json::to_string(settings)?))?;
-        put.execute(("snapshot_manifest", serde_json::to_string(&manifest)?))?;
+        put.execute(("mb_replication_sequence", serde_json::to_string(&mb_replication_sequence)?))?;
     }
     let counts = Projection::new(src, settings).write(&tx)?;
     tx.commit()?;
     Ok(counts)
 }
 
-/// The snapshot, parsed.
+/// The subgraph, parsed.
 struct Source {
     artists: BTreeMap<String, mb::Artist>,
     works: BTreeMap<String, mb::Work>,
@@ -142,15 +134,15 @@ struct Source {
 }
 
 impl Source {
-    fn load(snapshot: &Snapshot) -> Result<Self> {
-        fn load<T: serde::de::DeserializeOwned>(s: &Snapshot, kind: &str) -> Result<BTreeMap<String, T>> {
-            s.entities(kind)?.into_iter().map(|(id, v)| Ok((id.clone(), mb::parse(&id, v)?))).collect()
+    fn load(subgraph: &Subgraph) -> Result<Self> {
+        fn load<T: serde::de::DeserializeOwned>(s: &Subgraph, kind: &str) -> Result<BTreeMap<String, T>> {
+            s.entities.get(kind).into_iter().flatten().map(|(id, v)| Ok((id.clone(), mb::parse(id, v.clone())?))).collect()
         }
         Ok(Self {
-            artists: load(snapshot, "artist")?,
-            works: load(snapshot, "work")?,
-            tracks: load(snapshot, "recording")?,
-            releases: load(snapshot, "release")?,
+            artists: load(subgraph, "artist")?,
+            works: load(subgraph, "work")?,
+            tracks: load(subgraph, "recording")?,
+            releases: load(subgraph, "release")?,
         })
     }
 }
@@ -264,7 +256,7 @@ struct TrackFacts {
 struct Projection<'a> {
     src: &'a Source,
     languages: &'a [String],
-    /// (parent, child) → kind, both works in the snapshot.
+    /// (parent, child) → kind, both works in the subgraph.
     parts: BTreeMap<(String, String), PartKind>,
     /// work → its ancestors-or-self with depth (all `parts` links).
     ancestors: BTreeMap<String, BTreeMap<String, i32>>,

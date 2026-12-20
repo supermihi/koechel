@@ -1,5 +1,6 @@
-//! Ingestion stage 1: walk the MusicBrainz graph from a set of owned releases
-//! and write the reachable subgraph as a [`Snapshot`].
+//! The mirror as a [`Source`](crate::subgraph::Source): walk the MusicBrainz
+//! graph from a set of owned releases, in one transaction, so that the
+//! subgraph is one state of MB (D3).
 //!
 //! Scope of the walk (deliberately broad and raw; filtering is the
 //! projection's job):
@@ -11,81 +12,32 @@
 //!   relationships), with all aliases and their `member of band`
 //!   relationships (as members; D32)
 //!
-//! Other relationships are kept as references (target MBID) without fetching
+//! Other relationships are kept as references (target MBID) without reading
 //! the target entity.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail};
-use postgres::Client;
+use postgres::{Client, GenericClient, IsolationLevel};
 use serde_json::Value;
 
-use crate::snapshot::{KINDS, Manifest, Snapshot};
+use crate::subgraph::{Entities, OwnedRelease, Subgraph};
 
 pub fn connect(url: &str) -> Result<Client> {
     Client::connect(url, postgres::NoTls).context("connecting to the MusicBrainz database")
 }
 
-/// An owned release to fetch.
-#[derive(Debug, Clone)]
-pub struct OwnedRelease {
-    pub mbid: String,
-    /// Test-data trim: write only these media (by position) into the
-    /// snapshot. The release is still owned as a whole; the other media are
-    /// simply absent from the snapshot.
-    pub media: Option<Vec<i32>>,
+/// The subgraph of `owned` in the mirror at `url`.
+pub fn read(url: &str, owned: &[OwnedRelease]) -> Result<Subgraph> {
+    let mut client = connect(url)?;
+    let mut tx = client.build_transaction().isolation_level(IsolationLevel::RepeatableRead).read_only(true).start()?;
+    let mb_replication_sequence = replication_sequence(&mut tx);
+    let entities = walk(&mut tx, owned)?;
+    tx.commit()?;
+    Ok(Subgraph { entities, mb_replication_sequence })
 }
 
-/// Fetch the subgraph of `owned` into `snapshot`, replacing what was there.
-pub fn fetch(client: &mut Client, owned: &[OwnedRelease], snapshot: &Snapshot) -> Result<Manifest> {
-    let fetched = walk(client, owned, |_, _| false)?;
-    let seq = replication_sequence(client);
-    snapshot.clear()?;
-    let mut counts = BTreeMap::new();
-    for (kind, entities) in &fetched {
-        for (mbid, v) in entities {
-            snapshot.write_entity(kind, mbid, v)?;
-        }
-        counts.insert(kind.to_string(), entities.len());
-    }
-    let owned_releases = fetched["release"].keys().cloned().collect();
-    let manifest = Manifest { owned_releases, mb_replication_sequence: seq, counts };
-    snapshot.write_manifest(&manifest)?;
-    Ok(manifest)
-}
-
-/// Make `owned` the snapshot's owned releases, fetching only the entities it
-/// lacks; those it has stay as they are, also when MB changed them. Returns
-/// the manifest and the number of releases fetched.
-/// The mirror `client` is needed only if something is missing.
-pub fn fetch_missing(client: Option<&mut Client>, owned: &[String], snapshot: &Snapshot) -> Result<(Manifest, usize)> {
-    let missing: Vec<OwnedRelease> = owned
-        .iter()
-        .filter(|m| !snapshot.has("release", m))
-        .map(|m| OwnedRelease { mbid: m.clone(), media: None })
-        .collect();
-    let mut seq = snapshot.manifest().ok().and_then(|m| m.mb_replication_sequence);
-    if !missing.is_empty() {
-        let Some(client) = client else {
-            bail!("not fetched yet: {} of the added releases; fetching needs a MusicBrainz mirror", missing.len());
-        };
-        let fetched = walk(client, &missing, |kind, mbid| snapshot.has(kind, mbid))?;
-        for (kind, entities) in &fetched {
-            for (mbid, v) in entities {
-                snapshot.write_entity(kind, mbid, v)?;
-            }
-        }
-        seq = replication_sequence(client);
-    }
-    let counts = KINDS.iter().map(|k| Ok((k.to_string(), snapshot.entities(k)?.len()))).collect::<Result<_>>()?;
-    let mut owned_releases: Vec<String> = owned.to_vec();
-    owned_releases.sort();
-    let manifest = Manifest { owned_releases, mb_replication_sequence: seq, counts };
-    snapshot.write_manifest(&manifest)?;
-    Ok((manifest, missing.len()))
-}
-
-fn replication_sequence(client: &mut Client) -> Option<i32> {
+fn replication_sequence(client: &mut impl GenericClient) -> Option<i32> {
     client
         .query_opt("SELECT current_replication_sequence FROM musicbrainz.replication_control", &[])
         .ok()
@@ -93,13 +45,8 @@ fn replication_sequence(client: &mut Client) -> Option<i32> {
         .and_then(|r| r.get(0))
 }
 
-/// The subgraph of `owned` by kind, leaving out the entities that `have`
-/// (and what is reached only through them: it was fetched with them).
-fn walk(
-    client: &mut Client,
-    owned: &[OwnedRelease],
-    have: impl Fn(&str, &str) -> bool,
-) -> Result<BTreeMap<&'static str, BTreeMap<String, Value>>> {
+/// The subgraph of `owned` by kind.
+fn walk(client: &mut impl GenericClient, owned: &[OwnedRelease]) -> Result<Entities> {
     let mut releases: BTreeMap<String, Value> = BTreeMap::new();
     let sql = release_sql();
     for entry in owned {
@@ -124,7 +71,6 @@ fn walk(
         .flat_map(|r| r["media"].as_array().into_iter().flatten())
         .flat_map(|m| m["tracks"].as_array().into_iter().flatten())
         .filter_map(|t| t["recording"].as_str().map(str::to_string))
-        .filter(|id| !have("recording", id))
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect();
@@ -135,7 +81,6 @@ fn walk(
     let mut frontier: BTreeSet<String> = recordings
         .values()
         .flat_map(|r| rel_targets(r, "work", |_| true))
-        .filter(|id| !have("work", id))
         .collect();
     while !frontier.is_empty() {
         let ids: Vec<String> = frontier.iter().cloned().collect();
@@ -143,7 +88,7 @@ fn walk(
         frontier = fetched
             .values()
             .flat_map(|w| rel_targets(w, "work", |rel| rel["type"] == "parts" && rel["direction"] == "backward"))
-            .filter(|id| !works.contains_key(id) && !fetched.contains_key(id) && !have("work", id))
+            .filter(|id| !works.contains_key(id) && !fetched.contains_key(id))
             .collect();
         works.extend(fetched);
     }
@@ -152,13 +97,13 @@ fn walk(
     for v in releases.values().chain(recordings.values()).chain(works.values()) {
         collect_artists(v, &mut artist_ids);
     }
-    let artist_ids: Vec<String> = artist_ids.into_iter().filter(|id| !have("artist", id)).collect();
+    let artist_ids: Vec<String> = artist_ids.into_iter().collect();
     let artists = query_entities(client, &artist_sql(), &[&artist_ids])?;
     Ok([("release", releases), ("recording", recordings), ("work", works), ("artist", artists)].into())
 }
 
 fn query_entities(
-    client: &mut Client,
+    client: &mut impl GenericClient,
     sql: &str,
     params: &[&(dyn postgres::types::ToSql + Sync)],
 ) -> Result<BTreeMap<String, Value>> {
@@ -202,7 +147,7 @@ fn collect_artists(v: &Value, out: &mut BTreeSet<String>) {
 //
 // Entities are rendered to JSON by Postgres itself (`json_build_object`, which
 // keeps key order), with nulls stripped. Every aggregate has an explicit
-// ORDER BY so snapshots are byte-for-byte reproducible.
+// ORDER BY so extracts are byte-for-byte reproducible.
 
 /// Partial date from `<p>_year`, `<p>_month`, `<p>_day` as `YYYY[-MM[-DD]]`.
 fn date(p: &str) -> String {

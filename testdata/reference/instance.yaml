@@ -2,7 +2,7 @@
 # (WP-ALL, WP-ALL-FREE, WP-ONE, POP-ALB, ALIAS in docs/stories/) plus targeted noise.
 #
 # Each entry is one owned product (MB release), always owned as a whole.
-# `media` trims the snapshot to some discs (test data only, decisions D38).
+# `media` trims the extract to some discs (test data only, decisions D38).
 # `title` is informational only (a human-readable check that the MBID is the
 # intended one); `why` documents what the entry is there to exercise.
 

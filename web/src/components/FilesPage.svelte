@@ -408,8 +408,8 @@
           <p class="text-xs text-muted">
             {#if !ing.adding}
               The server has no music database.
-            {:else if ing.adding.phase === "fetching"}
-              Taking what is missing from MusicBrainz…
+            {:else if ing.adding.phase === "reading"}
+              Reading the releases from MusicBrainz…
             {:else if ing.adding.phase === "projecting"}
               Rebuilding the music database…
             {:else if ing.adding.phase === "covers"}

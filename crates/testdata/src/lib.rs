@@ -2,20 +2,18 @@
 //! An instance is a directory `testdata/<name>/` with
 //!
 //! - `instance.yaml`: the user truth (owned releases) + projection settings
-//! - `snapshot/`: the MB subgraph fetched for it (committed, refreshed by
-//!   `fetch` only on purpose)
+//! - `extract/`: its MB subgraph (committed, re-fetched from the mirror by
+//!   `fetch` only on purpose; D3)
 //!
 //! The database built from it lives in `target/instances/<name>/kv.sqlite`.
-//! Fetch and rebuild are the ingestion stages of the `koechel` crate; this
-//! crate only supplies their input from an instance.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use koechel::fetch::OwnedRelease;
+use koechel::extract::{Extract, Manifest};
 use koechel::project::{self, Settings};
-use koechel::snapshot::{Manifest, Snapshot};
+use koechel::subgraph::OwnedRelease;
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
@@ -32,7 +30,7 @@ pub struct ReleaseEntry {
     pub title: Option<String>,
     #[serde(default)]
     pub why: Option<String>,
-    /// Test-data trim: only these discs are written to the snapshot; the
+    /// Test-data trim: only these discs are written to the extract; the
     /// release is still owned as a whole (decisions D38).
     #[serde(default)]
     pub media: Option<Vec<i32>>,
@@ -58,29 +56,27 @@ impl Instance {
         serde_yaml::from_str(&text).with_context(|| format!("parsing {}", p.display()))
     }
 
-    pub fn snapshot(&self) -> Snapshot {
-        Snapshot::new(self.dir.join("snapshot"))
+    pub fn extract(&self) -> Extract {
+        Extract::new(self.dir.join("extract"))
+    }
+
+    /// The owned releases of `instance.yaml`.
+    pub fn owned(&self) -> Result<Vec<OwnedRelease>> {
+        Ok(self.file()?.releases.iter().map(|e| OwnedRelease { mbid: e.mbid.clone(), media: e.media.clone() }).collect())
     }
 
     pub fn default_db(&self) -> PathBuf {
         workspace_root().join("target/instances").join(&self.name).join("kv.sqlite")
     }
 
-    /// Fetch the snapshot for the instance's owned releases.
+    /// Fetch the extract of the instance's owned releases from the mirror.
     pub fn fetch(&self, database_url: &str) -> Result<Manifest> {
-        let file = self.file()?;
-        let mut client = koechel::fetch::connect(database_url)?;
-        let owned: Vec<OwnedRelease> = file
-            .releases
-            .iter()
-            .map(|e| OwnedRelease { mbid: e.mbid.clone(), media: e.media.clone() })
-            .collect();
-        koechel::fetch::fetch(&mut client, &owned, &self.snapshot())
+        self.extract().write(&koechel::mirror::read(database_url, &self.owned()?)?)
     }
 
-    /// Rebuild the database from scratch from the committed snapshot.
+    /// Rebuild the database from scratch from the committed extract.
     pub fn rebuild(&self, db: &Path) -> Result<project::Stats> {
-        let file = self.file()?;
-        project::project(&self.snapshot(), &file.settings, db)
+        let subgraph = self.extract().read(&self.owned()?)?;
+        project::project(&subgraph, &self.file()?.settings, db)
     }
 }

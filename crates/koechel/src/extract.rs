@@ -1,7 +1,6 @@
-//! The snapshot: a frozen, raw copy of the MusicBrainz subgraph reachable from
-//! a collection. Ingestion stage 1 (`fetch`) writes it, stage 2 (`project`)
-//! reads it. It is deliberately close to MB's own shape: no Köchel
-//! decisions are made here beyond *which* entities are included.
+//! An extract: a [`Subgraph`] of MusicBrainz written to files, the
+//! [`Source`](crate::subgraph::Source) of the test instances, recorded from
+//! the mirror only on purpose (D3, D6).
 //!
 //! Layout (one pretty-printed JSON file per entity, so diffs stay readable):
 //!
@@ -17,29 +16,28 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub const KINDS: [&str; 4] = ["release", "recording", "work", "artist"];
+use crate::subgraph::{KINDS, OwnedRelease, Subgraph};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Manifest {
-    /// MB release MBIDs that are owned (always as a whole): the collection,
-    /// in Köchel's own user-truth format.
+    /// The MBIDs of the owned releases whose subgraph it is.
     pub owned_releases: Vec<String>,
-    /// `replication_control.current_replication_sequence` of the mirror at
-    /// the last fetch that took something.
+    /// `replication_control.current_replication_sequence` of the mirror it
+    /// was recorded from.
     pub mb_replication_sequence: Option<i32>,
     /// Number of entity files per kind.
     pub counts: BTreeMap<String, usize>,
 }
 
-pub struct Snapshot {
+pub struct Extract {
     dir: PathBuf,
 }
 
-impl Snapshot {
+impl Extract {
     pub fn new(dir: impl Into<PathBuf>) -> Self {
         Self { dir: dir.into() }
     }
@@ -48,43 +46,52 @@ impl Snapshot {
         &self.dir
     }
 
-    /// Remove all previous content, so entities that dropped out of the
-    /// collection do not linger.
-    pub fn clear(&self) -> Result<()> {
+    /// Replace its content by `subgraph`, so that entities that dropped out
+    /// do not linger.
+    pub fn write(&self, subgraph: &Subgraph) -> Result<Manifest> {
         for kind in KINDS {
             let d = self.dir.join(kind);
             if d.exists() {
                 fs::remove_dir_all(&d).with_context(|| format!("removing {}", d.display()))?;
             }
         }
-        let m = self.dir.join("manifest.json");
-        if m.exists() {
-            fs::remove_file(&m)?;
+        let mut counts = BTreeMap::new();
+        for (kind, entities) in &subgraph.entities {
+            let d = self.dir.join(kind);
+            fs::create_dir_all(&d)?;
+            for (mbid, v) in entities {
+                write_json(&d.join(format!("{mbid}.json")), v)?;
+            }
+            counts.insert(kind.to_string(), entities.len());
         }
-        Ok(())
+        let owned_releases = subgraph.releases().map(|(id, _)| id.clone()).collect();
+        let manifest = Manifest { owned_releases, mb_replication_sequence: subgraph.mb_replication_sequence, counts };
+        write_json(&self.dir.join("manifest.json"), &manifest)?;
+        Ok(manifest)
     }
 
-    /// Whether it holds the entity.
-    pub fn has(&self, kind: &str, mbid: &str) -> bool {
-        self.dir.join(kind).join(format!("{mbid}.json")).exists()
-    }
-
-    pub fn write_entity(&self, kind: &str, mbid: &str, value: &Value) -> Result<()> {
-        let d = self.dir.join(kind);
-        fs::create_dir_all(&d)?;
-        write_json(&d.join(format!("{mbid}.json")), value)
-    }
-
-    pub fn write_manifest(&self, manifest: &Manifest) -> Result<()> {
-        fs::create_dir_all(&self.dir)?;
-        write_json(&self.dir.join("manifest.json"), manifest)
+    /// The subgraph of `owned`, each of which it must have. Its releases are
+    /// those of `owned` (media trims are the recorded ones), the other
+    /// entities all it has.
+    pub fn read(&self, owned: &[OwnedRelease]) -> Result<Subgraph> {
+        let manifest = self.manifest()?;
+        let mut entities = BTreeMap::new();
+        for kind in KINDS {
+            entities.insert(kind, self.entities(kind)?);
+        }
+        let releases = entities.get_mut("release").unwrap();
+        if let Some(r) = owned.iter().find(|r| !releases.contains_key(&r.mbid)) {
+            bail!("release {} is not in the extract {}", r.mbid, self.dir.display());
+        }
+        releases.retain(|id, _| owned.iter().any(|r| &r.mbid == id));
+        Ok(Subgraph { entities, mb_replication_sequence: manifest.mb_replication_sequence })
     }
 
     pub fn manifest(&self) -> Result<Manifest> {
         let p = self.dir.join("manifest.json");
         let text = fs::read_to_string(&p).with_context(|| {
             format!(
-                "reading {} (no snapshot yet? run `cargo testdata fetch`)",
+                "reading {} (no extract yet? run `cargo testdata fetch`)",
                 p.display()
             )
         })?;

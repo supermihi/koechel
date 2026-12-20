@@ -10,7 +10,7 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 
 use crate::mb;
-use crate::snapshot::Snapshot;
+use crate::subgraph::Subgraph;
 
 /// The sizes of the thumbnails that are downloaded and served, in pixels.
 pub const SIZES: [u32; 2] = [250, 500];
@@ -54,15 +54,14 @@ pub struct Downloaded {
     pub failed: usize,
 }
 
-/// Download the thumbnails of the covers of the snapshot's albums into `dir`,
+/// Download the thumbnails of the covers of the subgraph's albums into `dir`,
 /// as far as they are not there. Reports each download on stderr as it goes,
 /// with `verbose` also the images that are there; one that fails does not
 /// stop the others.
-pub fn download(snapshot: &Snapshot, dir: &Path, verbose: bool) -> Result<Downloaded> {
-    let releases: BTreeMap<String, mb::Release> = snapshot
-        .entities("release")?
-        .into_iter()
-        .map(|(id, v)| Ok((id, serde_json::from_value(v)?)))
+pub fn download(subgraph: &Subgraph, dir: &Path, verbose: bool) -> Result<Downloaded> {
+    let releases: BTreeMap<String, mb::Release> = subgraph
+        .releases()
+        .map(|(id, v)| Ok((id.clone(), serde_json::from_value(v.clone())?)))
         .collect::<Result<_>>()?;
     let mut albums: BTreeMap<&str, Vec<&mb::Release>> = BTreeMap::new();
     for r in releases.values() {

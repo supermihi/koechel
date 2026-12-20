@@ -1,7 +1,6 @@
 //! The jobs of ingestion that a server runs in the background: updating the
 //! files (a scan, then a match), and adding releases to the music database
-//! (fetching what the snapshot next to `collection.yaml` lacks, D3, D38, then
-//! projecting it).
+//! (reading their subgraph from MusicBrainz and projecting it, D3, D38).
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -14,15 +13,32 @@ use crate::candidates::MatchRunner;
 use crate::collection::Scanner;
 use crate::collection_file::{self, Decisions};
 use crate::project;
-use crate::snapshot::Snapshot;
-
-/// The snapshot of the collection whose database is `collection`.
-pub fn snapshot(collection: &Path) -> Snapshot {
-    Snapshot::new(collection.with_file_name("snapshot"))
-}
+use crate::subgraph::{OwnedRelease, Source, Subgraph};
 
 fn added(d: &Decisions) -> impl Iterator<Item = &str> {
     d.releases.iter().filter(|r| r.state == ReleaseState::Added).map(|r| r.mbid.as_str())
+}
+
+/// Added releases, and no MusicBrainz to read them from.
+#[derive(Debug)]
+pub struct NoMirror(usize);
+
+impl std::fmt::Display for NoMirror {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{} added releases: projecting them needs a MusicBrainz mirror", self.0)
+    }
+}
+
+impl std::error::Error for NoMirror {}
+
+/// The subgraph of the added releases of `d`, from `source`.
+fn read(d: &Decisions, source: Option<&Source>) -> Result<Subgraph> {
+    let owned: Vec<OwnedRelease> = added(d).map(OwnedRelease::whole).collect();
+    match source {
+        Some(s) => s.read(&owned),
+        None if owned.is_empty() => Ok(Subgraph::default()),
+        None => Err(NoMirror(owned.len()).into()),
+    }
 }
 
 /// The releases in the music database `db`; none if there is none.
@@ -98,7 +114,7 @@ impl UpdateRunner {
 pub struct AddRunner {
     collection: PathBuf,
     db: PathBuf,
-    mirror: Option<String>,
+    source: Option<Source>,
     covers: Option<PathBuf>,
     /// The status, and whether to run once more.
     state: Arc<Mutex<(AddStatus, bool)>>,
@@ -108,13 +124,12 @@ pub struct AddRunner {
 
 impl AddRunner {
     /// For the collection database `collection` and the music database `db`,
-    /// fetching from the MB mirror at the URL `mirror` and downloading cover
-    /// images into `covers`.
-    pub fn new(collection: &Path, db: &Path, mirror: Option<&str>, covers: Option<&Path>, projecting: Arc<Mutex<()>>) -> Self {
+    /// reading MB from `source` and downloading cover images into `covers`.
+    pub fn new(collection: &Path, db: &Path, source: Option<&Source>, covers: Option<&Path>, projecting: Arc<Mutex<()>>) -> Self {
         Self {
             collection: collection.to_path_buf(),
             db: db.to_path_buf(),
-            mirror: mirror.map(str::to_string),
+            source: source.cloned(),
             covers: covers.map(Path::to_path_buf),
             state: Arc::default(),
             projecting,
@@ -137,7 +152,7 @@ impl AddRunner {
                 *again = true;
                 return false;
             }
-            *s = AddStatus { running: true, phase: Some(AddPhase::Fetching), ..AddStatus::default() };
+            *s = AddStatus { running: true, phase: Some(AddPhase::Reading), ..AddStatus::default() };
             true
         });
         if !start {
@@ -153,7 +168,7 @@ impl AddRunner {
                         Err(e) => *s = AddStatus { failure: Some(format!("{e:#}")), ..AddStatus::default() },
                     }
                     if std::mem::take(again) {
-                        *s = AddStatus { running: true, phase: Some(AddPhase::Fetching), ..AddStatus::default() };
+                        *s = AddStatus { running: true, phase: Some(AddPhase::Reading), ..AddStatus::default() };
                         return true;
                     }
                     false
@@ -167,43 +182,36 @@ impl AddRunner {
 
     fn run(&self) -> Result<AddStatus> {
         let d = collection_file::load(&collection_file::path(&self.collection))?;
-        let owned: Vec<String> = added(&d).map(str::to_string).collect();
-        let snapshot = snapshot(&self.collection);
-        let mut client = self.mirror.as_deref().map(crate::fetch::connect).transpose()?;
-        let (_, fetched) = crate::fetch::fetch_missing(client.as_mut(), &owned, &snapshot)?;
-        let mut status = AddStatus { fetched: fetched as u64, ..AddStatus::default() };
+        let subgraph = read(&d, self.source.as_ref())?;
+        let mut status = AddStatus::default();
         self.update(|(s, _)| s.phase = Some(AddPhase::Projecting));
         {
             let _projecting = self.projecting.lock().unwrap_or_else(|e| e.into_inner());
-            status.projected = project(&self.collection, &self.db)?;
+            status.projected = Some(replace(&subgraph, &d, &self.db)?);
         }
         // Searchable before the images, which the server delivers from the cache once there.
-        if let Some(dir) = self.covers.as_ref().filter(|_| fetched > 0) {
-            self.update(|(s, _)| (s.phase, s.fetched, s.projected) = (Some(AddPhase::Covers), status.fetched, status.projected.clone()));
-            let c = crate::covers::download(&snapshot, dir, false)?;
+        if let Some(dir) = &self.covers {
+            self.update(|(s, _)| (s.phase, s.projected) = (Some(AddPhase::Covers), status.projected.clone()));
+            let c = crate::covers::download(&subgraph, dir, false)?;
             (status.covers_new, status.covers_failed) = (c.new as u64, c.failed as u64);
         }
         Ok(status)
     }
 }
 
-/// Replace the music database `db` by the projection of the snapshot of the
-/// collection database `collection`, with the settings of `collection.yaml`.
-/// `None` if nothing is fetched yet.
-pub fn project(collection: &Path, db: &Path) -> Result<Option<ProjectStatus>> {
-    let snapshot = snapshot(collection);
-    if !snapshot.dir().join("manifest.json").exists() {
-        return Ok(None);
-    }
+/// Replace the music database `db` by the projection of the added releases
+/// of the collection database `collection`, read from `source`, with the
+/// settings of the collection.
+pub fn project(collection: &Path, db: &Path, source: Option<&Source>) -> Result<ProjectStatus> {
     let d = collection_file::load(&collection_file::path(collection))?;
+    replace(&read(&d, source)?, &d, db)
+}
+
+/// Replace `db` by the projection of `subgraph`, so that searches see it only
+/// when it is complete.
+fn replace(subgraph: &Subgraph, d: &Decisions, db: &Path) -> Result<ProjectStatus> {
     let tmp = db.with_extension("sqlite.tmp");
-    let stats = project::project(&snapshot, &d.settings, &tmp)?;
+    let stats = project::project(subgraph, &d.settings, &tmp)?;
     std::fs::rename(&tmp, db).with_context(|| format!("replacing {}", db.display()))?;
-    let fetched = snapshot.manifest()?.owned_releases;
-    Ok(Some(ProjectStatus {
-        releases: stats.owned_releases as u64,
-        albums: stats.albums as u64,
-        recordings: stats.recordings as u64,
-        unfetched: added(&d).filter(|m| !fetched.iter().any(|f| f == m)).count() as u64,
-    }))
+    Ok(ProjectStatus { releases: stats.owned_releases as u64, albums: stats.albums as u64, recordings: stats.recordings as u64 })
 }

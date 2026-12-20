@@ -4,7 +4,7 @@ Köchel's model is a deterministic projection of owned releases and MusicBrainz,
 
 ## Entities
 
-These terms mean the same in code, schema, API, clients and docs. MB's own concepts carry an MB prefix wherever Köchel names them (*MB recording*, *MB track*, `MbTrack`, `mb_recording_id`), since its *recording* and *track* are different things; snapshots and queries against the mirror keep MB's names.
+These terms mean the same in code, schema, API, clients and docs. MB's own concepts carry an MB prefix wherever Köchel names them (*MB recording*, *MB track*, `MbTrack`, `mb_recording_id`), since its *recording* and *track* are different things; extracts and queries against the mirror keep MB's names.
 
 | Entity | Is |
 |---|---|

@@ -38,6 +38,7 @@ use crate::ingest::{self, AddRunner, UpdateRunner};
 use crate::releases::Refused;
 use crate::mbdata;
 use crate::query::Engine;
+use crate::subgraph;
 
 /// The databases to serve. Endpoints whose database is missing answer 503.
 #[derive(Clone, Default)]
@@ -49,6 +50,8 @@ pub struct Databases {
     pub collection: Option<PathBuf>,
     /// MusicBrainz, for matching.
     pub mb: Option<mbdata::Source>,
+    /// MusicBrainz, for projecting the added releases.
+    pub subgraph: Option<subgraph::Source>,
     /// Directory of the downloaded cover images.
     pub covers: Option<PathBuf>,
 }
@@ -62,6 +65,7 @@ struct App {
     matcher: Option<MatchRunner>,
     updater: Option<UpdateRunner>,
     adder: Option<AddRunner>,
+    subgraph: Option<subgraph::Source>,
     /// Held while projecting.
     projecting: Arc<std::sync::Mutex<()>>,
 }
@@ -71,20 +75,17 @@ impl App {
         let scanner = dbs.collection.as_deref().map(Scanner::new);
         let matcher = dbs.collection.as_deref().zip(dbs.mb.as_ref()).map(|(c, mb)| MatchRunner::new(c, mb));
         let projecting = Arc::default();
-        let mirror = match &dbs.mb {
-            Some(mbdata::Source::Mirror(url)) => Some(url.as_str()),
-            _ => None,
-        };
         Self {
             db: dbs.db.clone().map(Arc::new),
             collection: dbs.collection.clone().map(Arc::new),
             covers: dbs.covers.clone().map(Arc::new),
             updater: scanner.clone().map(|s| UpdateRunner::new(s, matcher.clone())),
             adder: dbs.collection.as_deref().zip(dbs.db.as_deref()).map(|(c, db)| {
-                AddRunner::new(c, db, mirror, dbs.covers.as_deref(), Arc::clone(&projecting))
+                AddRunner::new(c, db, dbs.subgraph.as_ref(), dbs.covers.as_deref(), Arc::clone(&projecting))
             }),
             scanner,
             matcher,
+            subgraph: dbs.subgraph.clone(),
             projecting,
         }
     }
@@ -140,7 +141,11 @@ impl From<JsonRejection> for ApiError {
 
 impl From<anyhow::Error> for ApiError {
     fn from(e: anyhow::Error) -> Self {
-        ApiError(StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}"))
+        let status = match e.is::<ingest::NoMirror>() {
+            true => StatusCode::SERVICE_UNAVAILABLE,
+            false => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        ApiError(status, format!("{e:#}"))
     }
 }
 
@@ -788,8 +793,8 @@ async fn releases(State(app): State<App>) -> ApiResult<Vec<CollectionRelease>> {
 /// Add releases of the collection to the music database.
 ///
 /// They are added at once, and a job in the background takes them into the
-/// music database: it fetches from MusicBrainz what was not fetched before,
-/// leaving what was as it is, then rebuilds the music database. Adding while
+/// music database: it reads the added releases from MusicBrainz and rebuilds
+/// the music database. Adding while
 /// it runs makes it run once more. Adding an added release changes nothing.
 #[utoipa::path(
     post,
@@ -829,7 +834,7 @@ async fn add_status(State(app): State<App>) -> ApiResult<AddStatus> {
     Ok(Json(app.adder()?.status()))
 }
 
-/// Rebuild the music database from what was fetched.
+/// Rebuild the music database from the added releases and MusicBrainz.
 ///
 /// Searches see the new database once it is complete.
 #[utoipa::path(
@@ -837,8 +842,8 @@ async fn add_status(State(app): State<App>) -> ApiResult<AddStatus> {
     path = "/api/project",
     responses(
         (status = 200, body = ProjectStatus),
-        (status = 409, description = "Nothing is fetched yet, or adding or a projection is running", body = ErrorBody),
-        (status = 503, description = "The server has no collection database or no music database", body = ErrorBody),
+        (status = 409, description = "Adding or a projection is running", body = ErrorBody),
+        (status = 503, description = "The server has no collection database or no music database, or there are added releases and it has no MusicBrainz database", body = ErrorBody),
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
@@ -850,13 +855,13 @@ async fn project(State(app): State<App>) -> ApiResult<ProjectStatus> {
         return Err(busy("adding"));
     }
     let projecting = Arc::clone(&app.projecting);
+    let source = app.subgraph.clone();
     let status = blocking(move || {
         let Ok(_projecting) = projecting.try_lock() else { return Ok(Err(())) };
-        ingest::project(&collection, &db).map(Ok)
+        ingest::project(&collection, &db, source.as_ref()).map(Ok)
     })
     .await?;
-    let status = status.map_err(|_| busy("a projection"))?;
-    status.map(Json).ok_or_else(|| ApiError(StatusCode::CONFLICT, "nothing is fetched yet".into()))
+    Ok(Json(status.map_err(|_| busy("a projection"))?))
 }
 
 /// The API's router and spec, from the same route list.
