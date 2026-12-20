@@ -3,7 +3,7 @@
 import type { Amount, Ground, ProgressCounts, Strength } from "./types.ts";
 
 /** A part of the files of a directory; every file is in exactly one. */
-export type PartKey = "approved" | "matched" | Strength | "unproposed" | "parked" | "unreadable";
+export type PartKey = "added" | "identified" | Strength | "unproposed" | "parked" | "unreadable";
 
 export type Part = { key: PartKey; label: string; amount: Amount };
 
@@ -27,8 +27,8 @@ export const GROUND_LABELS: Record<Ground, string> = {
 
 /** What a part is called. */
 export const LABELS: Record<PartKey, string> = {
-  approved: "Approved",
-  matched: "Confirmed",
+  added: "Added",
+  identified: "Identified",
   unique: "One release fits",
   ambiguous: "Several releases fit",
   unproposed: "No candidate",
@@ -69,8 +69,8 @@ export function share(part: number, all: number): string {
 export function parts(c: ProgressCounts): Part[] {
   const of = (key: PartKey, amount: Amount): Part => ({ key, label: LABELS[key], amount });
   return [
-    of("approved", c.approved),
-    of("matched", c.matched),
+    of("added", c.added),
+    of("identified", c.identified),
     ...STRENGTHS.map((t) => of(t, c.candidates.find((x) => x.strength === t)?.amount ?? zero())),
     of("unproposed", c.unproposed),
     of("parked", c.parked),
@@ -82,9 +82,9 @@ export function zero(): Amount {
   return { files: 0, duration_ms: 0, bytes: 0 };
 }
 
-/** Files that are neither parked nor approved: what is left to do. */
+/** Files that are neither parked nor added: what is left to do. */
 export function left(c: ProgressCounts): number {
-  return c.all.files - c.parked.files - c.approved.files;
+  return c.all.files - c.parked.files - c.added.files;
 }
 
 /** "812 KB", "3.4 MB", "1.21 GB" (decimal units, as file managers do), to three significant digits or `digits`. */
@@ -115,34 +115,34 @@ export function trail(roots: string[], path: string): string[] {
   return out;
 }
 
-/** The tabs of the page: the files and their candidates, reviewing them, the music database. */
-export type Tab = "files" | "review" | "database";
+/** The lists the main area shows: the candidates, the identified releases, the added ones. */
+export type Show = "candidates" | "identified" | "added";
 
-export const TABS: Tab[] = ["files", "review", "database"];
+export const SHOWS: Show[] = ["candidates", "identified", "added"];
 
 /**
  * What the page shows, as kept in the URL's fragment:
- * `#files?tab=…&dir=…&by=…&strength=…&candidate=…`. A candidate is shown in the review tab.
+ * `#files?show=…&dir=…&by=…&strength=…&candidate=…`. A candidate is shown among the candidates.
  */
-export type View = { tab: Tab; dir: string | null; by: Measure; strengths: Strength[]; candidate: number | null };
+export type View = { show: Show; dir: string | null; by: Measure; strengths: Strength[]; candidate: number | null };
 
-export const START: View = { tab: "files", dir: null, by: "files", strengths: [], candidate: null };
+export const START: View = { show: "candidates", dir: null, by: "files", strengths: [], candidate: null };
 
 export function parseView(hash: string): View | null {
   const m = /^#files(?:\?(.*))?$/.exec(hash);
   if (!m) return null;
   const q = new URLSearchParams(m[1] ?? "");
   const strengths = STRENGTHS.filter((t) => (q.get("strength") ?? "").split(",").includes(t));
-  const by = MEASURES.find((m) => m === q.get("by")) ?? "files";
+  const by = MEASURES.find((x) => x === q.get("by")) ?? "files";
   const id = Number(q.get("candidate"));
   const candidate = q.has("candidate") && Number.isInteger(id) ? id : null;
-  const tab = candidate !== null ? "review" : (TABS.find((t) => t === q.get("tab")) ?? "files");
-  return { tab, dir: q.get("dir") || null, by, strengths, candidate };
+  const show = candidate !== null ? "candidates" : (SHOWS.find((t) => t === q.get("show")) ?? "candidates");
+  return { show, dir: q.get("dir") || null, by, strengths, candidate };
 }
 
 export function viewHash(v: View): string {
   const q = new URLSearchParams();
-  if (v.tab !== "files" && v.candidate === null) q.set("tab", v.tab);
+  if (v.show !== "candidates" && v.candidate === null) q.set("show", v.show);
   if (v.dir) q.set("dir", v.dir);
   if (v.by !== "files") q.set("by", v.by);
   if (v.strengths.length > 0) q.set("strength", v.strengths.join(","));
@@ -151,13 +151,8 @@ export function viewHash(v: View): string {
   return s ? `#files?${s}` : "#files";
 }
 
-/** The steps that take files into the music database, in order. */
-export type Step = "scan" | "match" | "review" | "fetch" | "project";
-
-/** The tab whose card holds a step. */
-export function tabOf(s: Step): Tab {
-  return s === "scan" || s === "match" ? "files" : s === "review" ? "review" : "database";
-}
+/** What the user does to take files into the music database. */
+export type Step = "update" | "identify" | "add";
 
 /** What the page knows of where the whole collection stands. */
 export type Stand = {
@@ -165,27 +160,23 @@ export type Stand = {
   files: number;
   /** The last match has not seen all files as they are now. */
   outdated: boolean;
-  /** Files in a candidate, waiting to be confirmed. */
+  /** Files in a candidate, waiting to be identified. */
   candidateFiles: number;
-  /** Releases matched, waiting to be approved. */
-  matched: number;
-  approved: number;
-  /** Approved releases taken by the last fetch since the server started; null if it cannot fetch. */
-  fetched: number | null;
-  /** A fetch ended after the last projection. */
-  fetchedSinceProject: boolean;
+  /** Releases identified, not added. */
+  identified: number;
+  /** Releases added that are not searchable, and are not being taken in: adding failed. */
+  stuck: number;
 };
 
 /**
  * The step to take next, or null if there is none (or no directory to
- * start from). Review comes before fetch, so that a fetch takes everything.
+ * start from). Adding comes before identifying more: candidates may never
+ * run out, and what is identified should become searchable.
  */
 export function nextStep(s: Stand): Step | null {
   if (s.roots === 0) return null;
-  if (s.files === 0) return "scan";
-  if (s.outdated) return "match";
-  if (s.candidateFiles > 0 || s.matched > 0) return "review";
-  if (s.fetched !== null && s.approved > s.fetched) return "fetch";
-  if (s.fetchedSinceProject) return "project";
+  if (s.files === 0 || s.outdated) return "update";
+  if (s.identified > 0 || s.stuck > 0) return "add";
+  if (s.candidateFiles > 0) return "identify";
   return null;
 }

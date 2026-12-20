@@ -133,7 +133,7 @@ fn decisions(f: File) -> std::result::Result<Decisions, String> {
         for t in &mut r.tracks {
             t.file = absolute(&roots, &t.file).map_err(|e| format!("release {}: file {e}", r.mbid))?;
             if !files.insert(t.file.clone()) {
-                return Err(format!("release {}: the file {} is matched twice", r.mbid, t.file));
+                return Err(format!("release {}: the file {} is in it twice", r.mbid, t.file));
             }
         }
         releases.push(r);
@@ -233,7 +233,7 @@ mod tests {
                 mbid: "m".into(),
                 title: "T".into(),
                 artist: "A".into(),
-                state: ReleaseState::Matched,
+                state: ReleaseState::Identified,
                 tracks: vec![track("/m/Music/A/1.flac")],
             }],
         };
@@ -257,8 +257,8 @@ mod tests {
     #[test]
     fn a_file_is_in_one_release_only() {
         let track = "{disc: 1, position: 1, mb_track: t, mb_recording: r, file: a/1.flac}";
-        let release = |m: &str| format!("{{mbid: {m}, title: T, artist: A, state: matched, tracks: [{track}]}}");
+        let release = |m: &str| format!("{{mbid: {m}, title: T, artist: A, state: identified, tracks: [{track}]}}");
         let f: File = serde_yaml::from_str(&format!("roots: {{a: /a}}\nreleases: [{}, {}]", release("x"), release("y"))).unwrap();
-        assert!(decisions(f).unwrap_err().contains("matched twice"));
+        assert!(decisions(f).unwrap_err().contains("in it twice"));
     }
 }

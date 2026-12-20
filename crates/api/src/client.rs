@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, CollectionRelease, ConfirmRequest, Coverage, FetchStatus, ProjectStatus, ErrorBody, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Pill, Query, Results,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, AddRequest, AddStatus, CollectionRelease, Coverage, IdentifyRequest, ProjectStatus, UpdateStatus, ErrorBody, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Pill, Query, Results,
     ScanRequest, ScanStatus, Strength, Suggestion, UnparkRequest, WorkDetail,
 };
 
@@ -124,6 +124,15 @@ impl Client {
         self.get("inventory/parked")
     }
 
+    /// Start updating the files: a scan, then a match; status 409 if one is running.
+    pub fn start_update(&self, request: &ScanRequest) -> Result<UpdateStatus> {
+        self.post("update", request)
+    }
+
+    pub fn update_status(&self) -> Result<UpdateStatus> {
+        self.get("update")
+    }
+
     /// Start a match; status 409 if one is running.
     pub fn start_match(&self) -> Result<MatchStatus> {
         read(self.agent.post(self.url("match")).send_empty()?)
@@ -167,8 +176,8 @@ impl Client {
     }
 
     /// Take a candidate's files as the release `release_id`, one of its editions.
-    pub fn confirm(&self, candidate: i64, release_id: &str) -> Result<CollectionRelease> {
-        self.post(&format!("candidates/{candidate}/confirm"), &ConfirmRequest { release_id: release_id.into() })
+    pub fn identify(&self, candidate: i64, release_id: &str) -> Result<CollectionRelease> {
+        self.post(&format!("candidates/{candidate}/identify"), &IdentifyRequest { release_id: release_id.into() })
     }
 
     /// The releases of the collection.
@@ -176,17 +185,13 @@ impl Client {
         self.get("releases")
     }
 
-    pub fn approve(&self, release_id: &str) -> Result<CollectionRelease> {
-        read(self.agent.post(self.url(&format!("releases/{release_id}/approve"))).send_empty()?)
+    /// Add releases of the collection to the music database.
+    pub fn add(&self, release_ids: &[String]) -> Result<Vec<CollectionRelease>> {
+        self.post("releases/add", &AddRequest { release_ids: release_ids.to_vec() })
     }
 
-    /// Start fetching the approved releases; status 409 if a fetch is running.
-    pub fn start_fetch(&self) -> Result<FetchStatus> {
-        read(self.agent.post(self.url("fetch")).send_empty()?)
-    }
-
-    pub fn fetch_status(&self) -> Result<FetchStatus> {
-        self.get("fetch")
+    pub fn add_status(&self) -> Result<AddStatus> {
+        self.get("releases/add")
     }
 
     /// Rebuild the music database from what was fetched.

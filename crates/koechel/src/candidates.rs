@@ -280,10 +280,10 @@ impl Collection {
             for c in [Some(&mut total), child].into_iter().flatten() {
                 c.all.add(amount);
                 let release = self.decisions.release_of(&file).map(|r| r.state);
-                let part = if release == Some(ReleaseState::Approved) {
-                    &mut c.approved
-                } else if release == Some(ReleaseState::Matched) {
-                    &mut c.matched
+                let part = if release == Some(ReleaseState::Added) {
+                    &mut c.added
+                } else if release == Some(ReleaseState::Identified) {
+                    &mut c.identified
                 } else if marks.parked(&file) {
                     &mut c.parked
                 } else if error {
@@ -380,24 +380,32 @@ impl MatchRunner {
 
     /// Start a match on a background thread; false if one is running.
     pub fn start(&self) -> bool {
-        let free = self.update(|s| {
+        let free = self.claim();
+        if free {
+            let me = self.clone();
+            std::thread::spawn(move || me.run_claimed());
+        }
+        free
+    }
+
+    /// Mark a match running; false if one is.
+    pub(crate) fn claim(&self) -> bool {
+        self.update(|s| {
             let free = !s.running;
             if free {
                 *s = MatchStatus { running: true, ..MatchStatus::default() };
             }
             free
+        })
+    }
+
+    /// Run the match that [`Self::claim`] marked, on this thread.
+    pub(crate) fn run_claimed(&self) {
+        let result = std::panic::catch_unwind(|| self.run()).unwrap_or_else(|_| bail!("the match crashed"));
+        self.update(|s| match result {
+            Ok(done) => *s = done,
+            Err(e) => *s = MatchStatus { failure: Some(format!("{e:#}")), ..MatchStatus::default() },
         });
-        if free {
-            let me = self.clone();
-            std::thread::spawn(move || {
-                let result = std::panic::catch_unwind(|| me.run()).unwrap_or_else(|_| bail!("the match crashed"));
-                me.update(|s| match result {
-                    Ok(done) => *s = done,
-                    Err(e) => *s = MatchStatus { failure: Some(format!("{e:#}")), ..MatchStatus::default() },
-                });
-            });
-        }
-        free
     }
 
     fn run(&self) -> Result<MatchStatus> {

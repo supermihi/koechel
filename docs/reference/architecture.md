@@ -2,15 +2,15 @@
 
 ## Data flow
 
-Approved releases + MB mirror → **fetch** → snapshot (raw JSON, one file per entity) → **project** → `kv.sqlite` → query engine → HTTP API → clients.
+Added releases + MB mirror → **fetch** → snapshot (raw JSON, one file per entity) → **project** → `kv.sqlite` → query engine → HTTP API → clients.
 
-For a home, fetch and project are separate API calls (`ingest.rs`); the approved releases and settings come from `collection.yaml`, the snapshot is `snapshot/` next to it (D38). Only fetch and match need the mirror (D3). It includes owned releases, their tracks, linked works with all `parts` ancestors, and all referenced artists with aliases and band memberships; other relationships stay references. All model logic is in project.
+For a home, adding releases runs fetch and project as one background job (`ingest.rs`, D38); fetch takes only what the snapshot lacks (D3), project can also be called alone. The added releases and settings come from `collection.yaml`, the snapshot is `snapshot/` next to it, and projection takes the releases its manifest lists. Only fetch and match need the mirror (D3). It includes owned releases, their tracks, linked works with all `parts` ancestors, and all referenced artists with aliases and band memberships; other relationships stay references. All model logic is in project.
 
 Fetch also downloads the albums' cover images from the Cover Art Archive (D55, `covers.rs`) into a cache directory that is no part of the snapshot or the database. The server delivers them from there; a missing image is not an error for anything else.
 
 Independent of that, **scan** records the user's audio files and their tags in `collection.sqlite` (D38, D49): table definitions in `collection.sql`, scan and coverage report in `collection.rs`, tag reading in `tags.rs`. Roots and parks come from `collection.yaml` (`collection_file.rs`); parked paths (D51, `parking.rs`) are scanned like all others. Scanning needs neither MB nor `kv.sqlite`.
 
-**match** compares the inventory with the MB mirror and stores *candidates* in `collection.sqlite`, releases that sets of files could belong to ([files](files.md), D43): the rules in `matching.rs`, what is read from MB in `mbdata.rs`, running and storing in `candidates.rs`. Viewing candidates does not need the mirror. Confirming one adds its release to `collection.yaml`; it is approved there for fetch (`releases.rs`).
+**match** compares the inventory with the MB mirror and stores *candidates* in `collection.sqlite`, releases that sets of files could belong to ([files](files.md), D43): the rules in `matching.rs`, what is read from MB in `mbdata.rs`, running and storing in `candidates.rs`. Viewing candidates does not need the mirror. Identifying one adds its release to `collection.yaml`, where it is then added to the music database (`releases.rs`). *Update* runs a scan and then a match as one background job (`ingest.rs`).
 
 ## Crates
 

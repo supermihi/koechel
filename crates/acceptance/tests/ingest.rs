@@ -1,7 +1,7 @@
-//! INGEST-SEARCH over HTTP: fetching the approved releases of a collection
-//! and projecting them into its music database. Fetching needs a MusicBrainz mirror
-//! (`MUSICBRAINZ_DATABASE_URL`); without one, its test passes without
-//! testing anything.
+//! INGEST-SEARCH over HTTP: adding releases of a collection to its music
+//! database, which fetches what is missing and projects. Fetching needs a
+//! MusicBrainz mirror (`MUSICBRAINZ_DATABASE_URL`); without one, its test
+//! passes without testing anything.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -11,7 +11,7 @@ use acceptance::workspace_root;
 use koechel::mbdata::Source;
 use koechel::serve::{Databases, spawn};
 use koechel_api::client::{Client, Error};
-use koechel_api::{Entity, Node, Query};
+use koechel_api::{AddStatus, Entity, Node, Query, ReleaseState};
 
 const RACHMANINOV: &str = "44b16e44-da77-4580-b851-0d765904573e";
 /// A CD of 8 MB tracks.
@@ -74,26 +74,67 @@ fn ingest_search_projecting_rebuilds_the_music_database_with_the_collections_set
     assert_ne!(client.artist(RACHMANINOV).unwrap().name, "Sergei Rachmaninow");
 }
 
+fn wait_for_add(client: &Client) -> AddStatus {
+    for _ in 0..3000 {
+        let s = client.add_status().unwrap();
+        if !s.running {
+            return s;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    panic!("adding does not end");
+}
+
+/// The owned releases of the reference snapshot.
+fn reference_releases() -> Vec<String> {
+    let manifest = fs::read_to_string(workspace_root().join("testdata/reference/snapshot/manifest.json")).unwrap();
+    let manifest: serde_json::Value = serde_json::from_str(&manifest).unwrap();
+    manifest["owned_releases"].as_array().unwrap().iter().map(|r| r.as_str().unwrap().to_string()).collect()
+}
+
 #[test]
-fn ingest_search_fetching_takes_the_approved_releases() {
+fn ingest_search_adding_projects_only_the_added_releases() {
+    // All releases are fetched already, so no MusicBrainz is needed.
+    let releases = reference_releases();
+    let yaml: String = releases
+        .iter()
+        .map(|m| format!("- {{mbid: {m}, title: T, artist: A, state: identified, tracks: []}}\n"))
+        .collect();
+    let home = home("add", &format!("releases:\n{yaml}"));
+    copy(&workspace_root().join("testdata/reference/snapshot"), &home.join("snapshot"));
+    let client = serve(&home, None);
+
+    let added = client.add(&releases[..1]).unwrap();
+    assert_eq!((added[0].state, added[0].searchable), (ReleaseState::Added, false));
+    let s = wait_for_add(&client);
+    assert_eq!((&s.failure, s.fetched), (&None, 0), "{s:?}");
+    let p = s.projected.unwrap();
+    assert_eq!((p.releases, p.albums, p.unfetched), (1, 1, 0));
+    assert_eq!(albums(&client), 1);
+    let all = client.releases().unwrap();
+    assert!(all[0].searchable && all[1..].iter().all(|r| !r.searchable && r.state == ReleaseState::Identified));
+
+    // Adding the others makes them searchable too.
+    client.add(&releases[1..]).unwrap();
+    assert_eq!(wait_for_add(&client).projected.unwrap().releases, releases.len() as u64);
+    assert!(client.releases().unwrap().iter().all(|r| r.searchable));
+}
+
+#[test]
+fn ingest_search_adding_fetches_what_is_missing() {
     let Some(url) = std::env::var("MUSICBRAINZ_DATABASE_URL").ok().filter(|u| !u.is_empty()) else {
         eprintln!("no MusicBrainz mirror: not tested");
         return;
     };
-    let approved = format!("releases:\n- mbid: {KAISER}\n  title: Kaiser\n  artist: Various\n  state: approved\n");
-    let home = home("fetch", &approved);
+    let identified = format!("releases:\n- mbid: {KAISER}\n  title: Kaiser\n  artist: Various\n  state: identified\n  tracks: []\n");
+    let home = home("fetch", &identified);
     let client = serve(&home, Some(Source::Mirror(url)));
-    let mut s = client.start_fetch().unwrap();
-    for _ in 0..3000 {
-        if !s.running {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-        s = client.fetch_status().unwrap();
-    }
-    assert_eq!((s.running, &s.failure, s.releases), (false, &None, 1), "{s:?}");
-    assert_eq!(albums(&client), 0, "the music database changes only by projecting");
-    let p = client.project().unwrap();
-    assert_eq!((p.releases, p.albums, p.unfetched), (1, 1, 0));
+    client.add(&[KAISER.into()]).unwrap();
+    let s = wait_for_add(&client);
+    assert_eq!((&s.failure, s.fetched), (&None, 1), "{s:?}");
+    assert_eq!(s.projected.map(|p| (p.releases, p.albums, p.unfetched)), Some((1, 1, 0)));
     assert_eq!(albums(&client), 1);
+    // What is fetched is not fetched again.
+    client.add(&[KAISER.into()]).unwrap();
+    assert_eq!(wait_for_add(&client).fetched, 0);
 }

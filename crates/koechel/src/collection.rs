@@ -132,7 +132,7 @@ impl Collection {
                     let parks = d.parks.iter().filter(|p| within(&p.path, &r.path)).count();
                     let in_root = |rel: &&collection_file::Release| rel.tracks.iter().any(|t| within(&t.file, &r.path));
                     let releases = d.releases.iter().filter(in_root).count();
-                    let what: Vec<String> = [(parks, "park", "parks"), (releases, "matched release", "matched releases")]
+                    let what: Vec<String> = [(parks, "park", "parks"), (releases, "release", "releases")]
                         .iter()
                         .filter(|(n, ..)| *n > 0)
                         .map(|(n, one, more)| format!("{n} {}", if *n == 1 { one } else { more }))
@@ -454,6 +454,16 @@ impl Scanner {
 
     /// Start a scan on a background thread; false if one is running.
     pub fn start(&self, full: bool) -> bool {
+        let free = self.claim();
+        if free {
+            let me = self.clone();
+            std::thread::spawn(move || me.run_claimed(full));
+        }
+        free
+    }
+
+    /// Mark a scan running; false if one is.
+    pub(crate) fn claim(&self) -> bool {
         let mut free = false;
         self.update(|s| {
             free = !s.running;
@@ -461,17 +471,18 @@ impl Scanner {
                 *s = ScanStatus { running: true, ..ScanStatus::default() };
             }
         });
-        if free {
-            let me = self.clone();
-            std::thread::spawn(move || {
-                let result = std::panic::catch_unwind(|| me.scan(full)).unwrap_or_else(|_| bail!("the scan crashed"));
-                me.update(|s| {
-                    s.running = false;
-                    s.failure = result.err().map(|e| format!("{e:#}"));
-                });
-            });
-        }
         free
+    }
+
+    /// Run the scan that [`Self::claim`] marked, on this thread; false if it failed.
+    pub(crate) fn run_claimed(&self, full: bool) -> bool {
+        let result = std::panic::catch_unwind(|| self.scan(full)).unwrap_or_else(|_| bail!("the scan crashed"));
+        let ok = result.is_ok();
+        self.update(|s| {
+            s.running = false;
+            s.failure = result.err().map(|e| format!("{e:#}"));
+        });
+        ok
     }
 
     fn scan(&self, full: bool) -> Result<()> {

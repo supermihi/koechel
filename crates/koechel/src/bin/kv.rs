@@ -57,8 +57,8 @@ fn main() -> Result<()> {
             let dbs = match command {
                 cli::Command::Inventory { .. } => Databases { collection, ..Default::default() },
                 cli::Command::Match { .. } => Databases { collection, mb, ..Default::default() },
-                cli::Command::Release { .. } => Databases { collection, ..Default::default() },
-                cli::Command::Fetch => Databases { collection, mb, covers, ..Default::default() },
+                cli::Command::Update { .. } => Databases { collection, mb, ..Default::default() },
+                cli::Command::Release { .. } => Databases { db, collection, mb, covers },
                 cli::Command::Project => Databases { db, collection, ..Default::default() },
                 _ => Databases { db, ..Default::default() },
             };

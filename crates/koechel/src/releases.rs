@@ -1,5 +1,7 @@
-//! The releases of the collection (D38), kept in `collection.yaml`: matched
-//! by confirming a candidate, then approved for fetch and projection.
+//! The releases of the collection (D38), kept in `collection.yaml`:
+//! identified from a candidate, then added to the music database.
+
+use std::collections::HashSet;
 
 use koechel_api::{CollectionRelease, ReleaseState};
 
@@ -17,24 +19,26 @@ pub enum Refused {
     Conflict(String),
 }
 
-fn summary(r: &Release) -> CollectionRelease {
+fn summary(r: &Release, searchable: &HashSet<String>) -> CollectionRelease {
     CollectionRelease {
         release_id: r.mbid.clone(),
         title: r.title.clone(),
         artist: r.artist.clone(),
         state: r.state,
+        searchable: searchable.contains(&r.mbid),
         files: r.tracks.len() as u64,
     }
 }
 
 impl Collection {
-    pub fn releases(&self) -> Result<Vec<CollectionRelease>> {
-        Ok(self.decisions.releases.iter().map(summary).collect())
+    /// The releases, those in `searchable` marked so.
+    pub fn releases(&self, searchable: &HashSet<String>) -> Result<Vec<CollectionRelease>> {
+        Ok(self.decisions.releases.iter().map(|r| summary(r, searchable)).collect())
     }
 
-    /// Match the files of candidate `id` to its edition `release`, as the
+    /// Link the files of candidate `id` to its edition `release`, as the
     /// candidate maps them.
-    pub fn confirm(&mut self, id: i64, release: &str) -> Result<std::result::Result<CollectionRelease, Refused>> {
+    pub fn identify(&mut self, id: i64, release: &str) -> Result<std::result::Result<CollectionRelease, Refused>> {
         let Some(c) = self.candidate(id)? else {
             return Ok(Err(Refused::NotFound(format!("no candidate with id {id}"))));
         };
@@ -52,29 +56,37 @@ impl Collection {
                 file: t.file,
             })
             .collect();
-        let new = Release { mbid: e.release_id, title: e.title, artist: e.artist, state: ReleaseState::Matched, tracks };
+        let new = Release { mbid: e.release_id, title: e.title, artist: e.artist, state: ReleaseState::Identified, tracks };
         let decided = self.decide(|d| {
             if d.releases.iter().any(|r| r.mbid == new.mbid) {
                 return Err(format!("release {} is in the collection already", new.mbid));
             }
             if let Some((t, r)) = new.tracks.iter().find_map(|t| Some((t, d.release_of(&t.file)?))) {
-                return Err(format!("{} is matched to release {} already", t.file, r.mbid));
+                return Err(format!("{} is identified as part of release {} already", t.file, r.mbid));
             }
             d.releases.push(new.clone());
-            Ok(summary(&new))
+            Ok(summary(&new, &HashSet::new()))
         })?;
         Ok(decided.map_err(Refused::Conflict))
     }
 
-    /// Approve a matched release; an approved one stays so.
-    pub fn approve(&mut self, release: &str) -> Result<std::result::Result<CollectionRelease, Refused>> {
-        if !self.decisions.releases.iter().any(|r| r.mbid == release) {
-            return Ok(Err(Refused::NotFound(format!("no release {release} in the collection"))));
+    /// Mark releases added, all or none; added ones stay so.
+    pub fn add(
+        &mut self,
+        releases: &[String],
+        searchable: &HashSet<String>,
+    ) -> Result<std::result::Result<Vec<CollectionRelease>, Refused>> {
+        if let Some(m) = releases.iter().find(|m| !self.decisions.releases.iter().any(|r| &r.mbid == *m)) {
+            return Ok(Err(Refused::NotFound(format!("no release {m} in the collection"))));
         }
         let decided = self.decide(|d| {
-            let r = d.releases.iter_mut().find(|r| r.mbid == release).ok_or("the release was removed meanwhile")?;
-            r.state = ReleaseState::Approved;
-            Ok(summary(r))
+            let mut out = vec![];
+            for m in releases {
+                let r = d.releases.iter_mut().find(|r| &r.mbid == m).ok_or("a release was removed meanwhile")?;
+                r.state = ReleaseState::Added;
+                out.push(summary(r, searchable));
+            }
+            Ok(out)
         })?;
         Ok(decided.map_err(Refused::NotFound))
     }

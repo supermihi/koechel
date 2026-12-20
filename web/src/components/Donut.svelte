@@ -1,14 +1,14 @@
 <!-- Where the files of a directory stand as a donut (INGEST-DASH): a slice
      per part, as long as its files' number, length or size, the share
-     approved by the same measure in the middle. Hovering a slice names it and sets `hovered`, which the legend
+     added by the same measure in the middle. Hovering a slice names it and sets `hovered`, which the legend
      beside it shares. -->
 <script lang="ts" module>
   import type { PartKey } from "../lib/ingest.ts";
 
   /** The colour of a part's slice; parked is hatched, not told by colour alone. */
   export const STROKE: Record<PartKey, string> = {
-    approved: "var(--part-approved)",
-    matched: "var(--part-matched)",
+    added: "var(--part-added)",
+    identified: "var(--part-identified)",
     unique: "var(--strength-unique)",
     ambiguous: "var(--strength-ambiguous)",
     unproposed: "var(--unproposed)",
@@ -41,9 +41,9 @@
     });
   });
 
-  const approved = $derived.by(() => {
+  const added = $derived.by(() => {
     const all = measure(counts.all, by);
-    return all > 0 ? Math.floor((measure(counts.approved, by) / all) * 100) : null;
+    return all > 0 ? Math.floor((measure(counts.added, by) / all) * 100) : null;
   });
 </script>
 
@@ -78,7 +78,7 @@
     {/each}
   </svg>
   <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-    <span class="font-mono text-2xl font-semibold">{approved === null ? "–" : `${approved}%`}</span>
-    <span class="text-xs text-muted">approved</span>
+    <span class="font-mono text-2xl font-semibold">{added === null ? "–" : `${added}%`}</span>
+    <span class="text-xs text-muted">added</span>
   </div>
 </div>

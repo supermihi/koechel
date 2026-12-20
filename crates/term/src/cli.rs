@@ -17,7 +17,7 @@ use koechel_api::client::Client;
 use crate::display::{around_title, by, names, title};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
 use koechel_api::{
-    CandidateDetail, CandidateList, CollectionRelease, CoverageCounts, ReleaseState, Evidence, GroupKey, InventorySettingsChange, ParkChange, ParkMark,
+    CandidateDetail, CandidateList, CollectionRelease, CoverageCounts, ReleaseState, Evidence, GroupKey, InventorySettingsChange, ParkChange, ParkMark, UpdatePhase,
     ParkRequest, Pill, Query, RecordingRow, Root, ScanRequest, Strength, UnparkRequest,
 };
 
@@ -89,8 +89,12 @@ pub enum Command {
         #[command(subcommand)]
         command: ReleaseCommand,
     },
-    /// Fetch the approved releases from MusicBrainz, and wait for the end.
-    Fetch,
+    /// Update the files: scan the directories, then match them; wait for the end.
+    Update {
+        /// Read all files, not only new and changed ones.
+        #[arg(long)]
+        full: bool,
+    },
     /// Rebuild the music database from what was fetched.
     Project,
 }
@@ -99,8 +103,8 @@ pub enum Command {
 pub enum ReleaseCommand {
     /// The releases of the collection.
     List,
-    /// Approve releases, by MBID, for the next fetch and projection.
-    Approve {
+    /// Add releases, by MBID, to the music database, and wait until they are in.
+    Add {
         #[arg(required = true)]
         ids: Vec<String>,
     },
@@ -173,8 +177,8 @@ pub enum MatchCommand {
         #[arg(long)]
         all: bool,
     },
-    /// Take a candidate's files as one of its releases.
-    Confirm {
+    /// Identify a candidate's files as one of its releases.
+    Identify {
         id: i64,
         /// Release MBID; needed if the candidate has several editions.
         #[arg(long)]
@@ -296,27 +300,45 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
         Command::Inventory { command } => inventory(&connect()?, command, json),
         Command::Match { command } => matching(&connect()?, command, json),
         Command::Release { command } => release(&connect()?, command, json),
-        Command::Fetch => {
+        Command::Update { full } => {
             let client = connect()?;
-            let mut status = client.start_fetch()?;
+            let mut status = client.start_update(&ScanRequest { full })?;
             while status.running {
                 std::thread::sleep(std::time::Duration::from_millis(300));
-                status = client.fetch_status()?;
+                status = client.update_status()?;
+                if !json && std::io::stderr().is_terminal() {
+                    match status.phase {
+                        Some(UpdatePhase::Scanning) => eprint!("\rscanning: {} of {} files", status.scan.done, status.scan.files),
+                        Some(UpdatePhase::Matching) => eprint!("\rmatching…                    "),
+                        None => {}
+                    }
+                }
             }
-            if let Some(f) = status.failure {
-                anyhow::bail!("{f}");
+            if !json && std::io::stderr().is_terminal() {
+                eprintln!();
             }
+            let failure = status.scan.failure.clone().or_else(|| status.matching.as_ref().and_then(|m| m.failure.clone()));
             emit(json, &status, |s| {
-                vec![format!(
-                    "fetched {} releases, {} entities; covers: {} downloaded, {} already there, {} failed",
-                    s.releases, s.entities, s.covers_new, s.covers_present, s.covers_failed
-                )]
-            })
+                let sc = &s.scan;
+                let mut lines = vec![format!(
+                    "{} files: {} added, {} changed, {} unchanged; {} removed; {} not readable",
+                    sc.files, sc.added, sc.changed, sc.unchanged, sc.removed, sc.errors.len()
+                )];
+                match &s.matching {
+                    Some(m) => lines.push(format!("{} candidates, with {} of {} files", m.candidates, m.matched_files, m.files)),
+                    None => lines.push("not matched: the server has no MusicBrainz database".into()),
+                }
+                lines
+            })?;
+            match failure {
+                Some(f) => anyhow::bail!("{f}"),
+                None => Ok(()),
+            }
         }
         Command::Project => emit(json, &connect()?.project()?, |s| {
             let mut lines = vec![format!("{} releases: {} albums, {} recordings", s.releases, s.albums, s.recordings)];
             if s.unfetched > 0 {
-                lines.push(format!("{} approved releases are not fetched yet: `kv fetch`", s.unfetched));
+                lines.push(format!("{} added releases are not fetched yet: `kv release add` fetches them", s.unfetched));
             }
             lines
         }),
@@ -453,7 +475,7 @@ fn matching(client: &Client, command: MatchCommand, json: bool) -> Result<()> {
             emit(json, &client.candidates_page(&strengths, path.as_deref(), limit, 0)?, candidate_lines)
         }
         MatchCommand::Show { id, all } => emit(json, &client.candidate(id)?, |c| candidate_detail_lines(c, all)),
-        MatchCommand::Confirm { id, release } => {
+        MatchCommand::Identify { id, release } => {
             let release = match release {
                 Some(r) => r,
                 None => {
@@ -464,25 +486,35 @@ fn matching(client: &Client, command: MatchCommand, json: bool) -> Result<()> {
                     }
                 }
             };
-            emit(json, &client.confirm(id, &release)?, |r| vec![release_line(r)])
+            emit(json, &client.identify(id, &release)?, |r| vec![release_line(r)])
         }
     }
 }
 
 fn release_line(r: &CollectionRelease) -> String {
     let state = match r.state {
-        ReleaseState::Matched => "matched ",
-        ReleaseState::Approved => "approved",
+        ReleaseState::Identified => "identified",
+        ReleaseState::Added if r.searchable => "added",
+        ReleaseState::Added => "adding",
     };
-    format!("{state}  {} — {} ({} files)  {}", r.title, r.artist, r.files, r.release_id)
+    format!("{state:<10}  {} — {} ({} files)  {}", r.title, r.artist, r.files, r.release_id)
 }
 
 fn release(client: &Client, command: ReleaseCommand, json: bool) -> Result<()> {
     match command {
         ReleaseCommand::List => emit(json, &client.releases()?, |all| all.iter().map(release_line).collect()),
-        ReleaseCommand::Approve { ids } => {
-            let approved = ids.iter().map(|id| client.approve(id)).collect::<Result<Vec<_>, _>>()?;
-            emit(json, &approved, |all| all.iter().map(release_line).collect())
+        ReleaseCommand::Add { ids } => {
+            client.add(&ids)?;
+            let mut status = client.add_status()?;
+            while status.running {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                status = client.add_status()?;
+            }
+            if let Some(f) = &status.failure {
+                anyhow::bail!("{f}");
+            }
+            let added: Vec<CollectionRelease> = client.releases()?.into_iter().filter(|r| ids.contains(&r.release_id)).collect();
+            emit(json, &added, |all| all.iter().map(release_line).collect())
         }
     }
 }

@@ -89,19 +89,19 @@ cargo kv inventory coverage ~/Music            # which IDs the files carry, per 
 **Matching** files to MusicBrainz releases, read-only (needs `MUSICBRAINZ_DATABASE_URL`, about half a minute):
 
 ```sh
-cargo kv match run                             # replaces all candidates
+cargo kv update                                # scan, then match: what the web app's Update does
+cargo kv match run                             # match alone; replaces all candidates
 cargo kv match list ~/Music --strength unique   # strongest evidence first; ambiguous: several editions fit
 cargo kv match show 17                         # releases that fit, and which file is which track
-cargo kv match confirm 17 --release <mbid>     # these files are this release (--release only if several fit)
+cargo kv match identify 17 --release <mbid>    # these files are this release (--release only if several fit)
 ```
 
-**Into the music database**: approve matched releases, fetch them (needs `MUSICBRAINZ_DATABASE_URL`), project them:
+**Into the music database**: add identified releases; what is not fetched yet needs `MUSICBRAINZ_DATABASE_URL`:
 
 ```sh
-cargo kv release list                          # the releases of the collection, matched or approved
-cargo kv release approve <mbid>…
-cargo kv fetch                                 # the approved releases → snapshot/, and their covers
-cargo kv project                               # snapshot/ → kv.sqlite, with the languages of collection.yaml
+cargo kv release list                          # the releases of the collection, identified or added
+cargo kv release add <mbid>…                   # fetch what snapshot/ lacks, with covers, then project
+cargo kv project                               # snapshot/ → kv.sqlite again, e.g. after changing the languages
 ```
 
 To try something on a real collection, use a throwaway home: `cargo kv --home <temporary dir> inventory …` (likewise the other commands). Inside `mise exec`, mise's `KOECHEL_HOME` overrides one set before, so give `--home`. `kv serve` and the search commands create an empty `kv.sqlite` if the home has none; `kv inventory` does not need it.

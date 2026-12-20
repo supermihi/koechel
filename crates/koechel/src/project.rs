@@ -95,7 +95,10 @@ pub fn project(snapshot: &Snapshot, settings: &Settings, db_path: &Path) -> Resu
     for kind in KINDS {
         snapshot_entities += snapshot.entities(kind)?.len();
     }
-    let src = Source::load(snapshot)?;
+    let mut src = Source::load(snapshot)?;
+    // The snapshot may hold releases that are no longer owned (they are
+    // fetched only once); the manifest says which are.
+    src.releases.retain(|id, _| manifest.owned_releases.contains(id));
     let (recordings, albums) = write(&src, &manifest, settings, db_path)?;
     Ok(Stats { owned_releases: manifest.owned_releases.len(), snapshot_entities, recordings, albums })
 }

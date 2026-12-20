@@ -35,12 +35,12 @@ Matching is a pure function of the inventory and MB, and each match replaces all
 
 ## Releases
 
-A release of the collection is *matched* or *approved* (D38).
+A release of the collection is *identified* or *added* (D38).
 
-- Confirming a candidate for one of its editions adds that release, matched, with the candidate's file for each of its MB tracks: MB track ID, disc, position and MB recording ID. A release, and a file, is in the collection once.
-- Matched files are left out of matching, and candidates with one are dropped.
-- Approving a release makes it part of the next fetch. Fetch writes the approved releases' subgraph to `snapshot/` next to `collection.yaml`, project replaces `kv.sqlite` by its projection (D3). Searches see the new database only when it is complete.
-- Undoing a match or an approval is editing `collection.yaml`.
+- Identifying a candidate's files as one of its editions takes that release into the collection, identified, with the candidate's file for each of its MB tracks: MB track ID, disc, position and MB recording ID. A release, and a file, is in the collection once.
+- The files of a release are left out of matching, and candidates with one are dropped.
+- Adding a release takes it into the music database: fetch writes what `snapshot/` next to `collection.yaml` lacks of the added releases' subgraph, leaving what is there as it is (D3), and project replaces `kv.sqlite` by the projection of the added releases. A release is *searchable* once it is in `kv.sqlite`. Searches see the new database only when it is complete.
+- Undoing an identification or an addition is editing `collection.yaml`.
 
 ## Parking
 
@@ -49,5 +49,5 @@ Parking means "propose nothing for this until I say so" (D51). It is a review de
 - A park is a path, of a file or directory, with an optional note. Everything below it is parked; nothing in a parked directory can be unparked by itself. Parks below stay when a directory is parked or unparked, unless asked to clear them.
 - Scans ignore parks, so unparking takes effect at once. Coverage counts parked files separately.
 - Matching uses parked files neither as evidence nor for completeness. Candidates with files parked later are hidden until they are unparked.
-- Parking a directory does not affect matched files in it.
+- Parking a directory does not affect the files of releases in it.
 - A park on a file does not follow it when moved.

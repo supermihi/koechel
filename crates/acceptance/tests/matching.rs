@@ -12,8 +12,8 @@ use koechel::mbdata::Source;
 use koechel::serve::{Databases, spawn};
 use koechel_api::client::{Client, Error};
 use koechel_api::{
-    Amount, CandidateDetail, CandidateList, Evidence, InventorySettingsChange, MatchStatus, Root, ParkRequest, ProgressCounts, ReleaseState,
-    Ground, ScanRequest, ScanStatus, Strength, UnparkRequest,
+    AddStatus, Amount, CandidateDetail, CandidateList, Evidence, InventorySettingsChange, MatchStatus, Root, ParkRequest, ProgressCounts, ReleaseState,
+    Ground, ScanRequest, ScanStatus, Strength, UnparkRequest, UpdatePhase,
 };
 use serde_json::Value;
 
@@ -128,6 +128,17 @@ impl Setup {
         s
     }
 
+    fn wait_for_add(&self) -> AddStatus {
+        for _ in 0..1000 {
+            let s = self.client.add_status().unwrap();
+            if !s.running {
+                return s;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("adding does not end");
+    }
+
     fn run_match(&self) -> MatchStatus {
         let mut s = self.client.start_match().unwrap();
         for _ in 0..1000 {
@@ -162,7 +173,7 @@ impl Setup {
 
 fn serve(dir: &Path, mb: bool) -> Client {
     let mb = mb.then(|| Source::Extract(extract_path()));
-    let dbs = Databases { collection: Some(dir.join("collection.sqlite")), mb, ..Default::default() };
+    let dbs = Databases { db: Some(dir.join("kv.sqlite")), collection: Some(dir.join("collection.sqlite")), mb, ..Default::default() };
     Client::new(format!("http://{}", spawn(&dbs, "127.0.0.1:0".parse().unwrap()).unwrap()))
 }
 
@@ -500,8 +511,8 @@ fn matching_without_musicbrainz_is_503() {
 }
 
 #[test]
-fn ingest_file_confirming_a_candidate_matches_its_files() {
-    let s = Setup::new("confirm");
+fn ingest_file_identifying_a_candidate_takes_its_files() {
+    let s = Setup::new("identify");
     let by_track = |_: usize, t: &MbTrack| Tags {
         release: Some(ARGERICH[1].into()),
         mb_track: Some(t.id.clone()),
@@ -516,15 +527,18 @@ fn ingest_file_confirming_a_candidate_matches_its_files() {
         ids.into_iter().find(|id| s.client.candidate(*id).unwrap().editions[0].release_id == release).unwrap()
     };
     let argerich = of(ARGERICH[1]);
-    let status = |r: Result<_, Error>| match r {
-        Err(Error::Api { status, .. }) => status,
-        r => panic!("{r:?}"),
-    };
-    assert_eq!(status(s.client.confirm(argerich, KAISER)), 400, "not an edition of the candidate");
+    fn status<T: std::fmt::Debug>(r: Result<T, Error>) -> u16 {
+        match r {
+            Err(Error::Api { status, .. }) => status,
+            r => panic!("{r:?}"),
+        }
+    }
+    assert_eq!(status(s.client.identify(argerich, KAISER)), 400, "not an edition of the candidate");
 
-    let r = s.client.confirm(argerich, ARGERICH[1]).unwrap();
-    assert_eq!((&r.release_id[..], r.state, r.files), (ARGERICH[1], ReleaseState::Matched, 6));
+    let r = s.client.identify(argerich, ARGERICH[1]).unwrap();
+    assert_eq!((&r.release_id[..], r.state, r.files), (ARGERICH[1], ReleaseState::Identified, 6));
     assert_eq!(s.client.releases().unwrap(), [r]);
+    assert!(!s.client.releases().unwrap()[0].searchable);
     // Its files are in no candidate any more, nor matched again.
     let left = |s: &Setup| s.list().candidates.iter().map(|c| c.id).collect::<Vec<_>>();
     assert_eq!(left(&s), [of(KAISER)]);
@@ -532,26 +546,59 @@ fn ingest_file_confirming_a_candidate_matches_its_files() {
     assert_eq!(left(&s), [of(KAISER)]);
     assert!(!s.list().outdated);
     let p = s.client.progress(None).unwrap().total;
-    assert_eq!((p.matched.files, p.approved.files, p.unproposed.files), (6, 0, 0));
+    assert_eq!((p.identified.files, p.added.files, p.unproposed.files), (6, 0, 0));
 
     // A release is in the collection once.
     s.put_release(ARGERICH[1], "copy", by_track);
     s.scan();
     s.run_match();
-    assert_eq!(status(s.client.confirm(of(ARGERICH[1]), ARGERICH[1])), 409);
+    assert_eq!(status(s.client.identify(of(ARGERICH[1]), ARGERICH[1])), 409);
 
-    let a = s.client.approve(ARGERICH[1]).unwrap();
-    assert_eq!(a.state, ReleaseState::Approved);
-    assert_eq!(s.client.approve(ARGERICH[1]).unwrap(), a);
-    assert_eq!(status(s.client.approve(KAISER)), 404, "not in the collection");
+    assert_eq!(status(s.client.add(&[ARGERICH[1].into(), KAISER.into()])), 404, "not in the collection");
+    assert_eq!(s.client.releases().unwrap()[0].state, ReleaseState::Identified, "all or none");
+    let a = s.client.add(&[ARGERICH[1].into()]).unwrap();
+    assert_eq!((a[0].state, a[0].searchable), (ReleaseState::Added, false));
+    // Without a MusicBrainz mirror, it cannot be fetched, but stays added.
+    let added = s.wait_for_add();
+    assert!(added.failure.unwrap().contains("needs a MusicBrainz mirror"));
+    assert_eq!(s.client.add(&[ARGERICH[1].into()]).unwrap(), a);
     let p = s.client.progress(None).unwrap().total;
-    assert_eq!((p.matched.files, p.approved.files), (0, 6));
+    assert_eq!((p.identified.files, p.added.files), (0, 6));
 
     // The decisions are in collection.yaml, the files relative to their root,
     // which cannot be removed without dropping them.
     let file = fs::read_to_string(s.dir.join("collection.yaml")).unwrap();
-    assert!(file.contains("state: approved") && file.contains("file: music/x/1-1.flac"), "{file}");
+    assert!(file.contains("state: added") && file.contains("file: music/x/1-1.flac"), "{file}");
     let removing = InventorySettingsChange { roots: vec![], force: false };
     let e = s.client.set_inventory_settings(&removing).unwrap_err();
-    assert!(e.to_string().contains("1 matched release"), "{e}");
+    assert!(e.to_string().contains("1 release"), "{e}");
+}
+
+#[test]
+fn ingest_scan_update_scans_then_matches() {
+    let s = Setup::new("update");
+    s.put_release(KAISER, "x", |_, t| by_mb_recording(t));
+    let mut u = s.client.start_update(&ScanRequest::default()).unwrap();
+    assert_eq!((u.running, u.phase, u.can_match), (true, Some(UpdatePhase::Scanning), true));
+    assert!(matches!(s.client.start_update(&ScanRequest::default()), Err(Error::Api { status: 409, .. })));
+    for _ in 0..1000 {
+        if !u.running {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+        u = s.client.update_status().unwrap();
+    }
+    assert_eq!((u.running, u.phase, u.scan.added, u.scan.failure), (false, None, 8, None));
+    assert_eq!(u.matching.map(|m| (m.candidates, m.failure)), Some((1, None)));
+    assert_eq!(s.list().total, 1);
+    assert!(!s.list().outdated);
+
+    // Without MusicBrainz, it only scans.
+    let c = serve(&s.dir, false);
+    let mut u = c.start_update(&ScanRequest::default()).unwrap();
+    while u.running {
+        std::thread::sleep(Duration::from_millis(10));
+        u = c.update_status().unwrap();
+    }
+    assert_eq!((u.can_match, u.matching, u.scan.failure), (false, None, None));
 }

@@ -1052,14 +1052,14 @@ pub struct StrengthAmount {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ProgressCounts {
     pub all: Amount,
-    /// Files of a matched release that is not approved.
-    pub matched: Amount,
-    /// Files of an approved release.
-    pub approved: Amount,
+    /// Files of an identified release that is not added.
+    pub identified: Amount,
+    /// Files of an added release.
+    pub added: Amount,
     /// Files in a candidate of the last match, by the strongest of their
     /// candidates; every strength is listed.
     pub candidates: Vec<StrengthAmount>,
-    /// Readable, unparked, unmatched files in no candidate.
+    /// Readable, unparked files of no release and in no candidate.
     pub unproposed: Amount,
     pub parked: Amount,
     /// Unparked files that could not be read.
@@ -1090,7 +1090,7 @@ pub struct Progress {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(deny_unknown_fields)]
-pub struct ConfirmRequest {
+pub struct IdentifyRequest {
     /// Release MBID: one of the candidate's editions.
     pub release_id: String,
 }
@@ -1100,10 +1100,11 @@ pub struct ConfirmRequest {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum ReleaseState {
-    /// Its files are known; it is not part of the music database yet.
-    Matched,
-    /// It is fetched and projected into the music database.
-    Approved,
+    /// Its files are linked to its MB tracks; it is not in the music
+    /// database.
+    Identified,
+    /// It belongs in the music database.
+    Added,
 }
 
 /// A release of the collection.
@@ -1112,29 +1113,77 @@ pub enum ReleaseState {
 pub struct CollectionRelease {
     /// Release MBID.
     pub release_id: String,
-    /// As MusicBrainz had them when it was matched.
+    /// As MusicBrainz had them when it was identified.
     pub title: String,
     pub artist: String,
     pub state: ReleaseState,
+    /// It is in the music database, so the search finds it.
+    pub searchable: bool,
     /// Number of its MB tracks that have a file.
     pub files: u64,
 }
 
-/// What the last fetch took from MusicBrainz.
+/// Releases to add to the music database.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct FetchStatus {
+#[serde(deny_unknown_fields)]
+pub struct AddRequest {
+    /// Release MBIDs of the collection.
+    pub release_ids: Vec<String>,
+}
+
+/// What adding to the music database is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum AddPhase {
+    /// Taking what is missing from MusicBrainz.
+    Fetching,
+    /// Rebuilding the music database.
+    Projecting,
+}
+
+/// The running addition to the music database or, if none runs, the last one
+/// since the server started.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct AddStatus {
     pub running: bool,
-    /// Why the fetch failed.
+    pub phase: Option<AddPhase>,
+    /// Why it failed; the releases stay added, and the next addition takes them.
     pub failure: Option<String>,
-    /// Approved releases fetched.
-    pub releases: u64,
-    /// Entities fetched, the releases included.
-    pub entities: u64,
-    /// Cover images downloaded, already there, and not downloadable.
+    /// Releases that were not fetched before.
+    pub fetched: u64,
+    /// Cover images downloaded, and not downloadable.
     pub covers_new: u64,
-    pub covers_present: u64,
     pub covers_failed: u64,
+    /// The music database it built; null while running or if it failed.
+    pub projected: Option<ProjectStatus>,
+}
+
+/// What updating the files is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum UpdatePhase {
+    Scanning,
+    Matching,
+}
+
+/// The running update of the files or, if none runs, the last one since the
+/// server started.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct UpdateStatus {
+    pub running: bool,
+    pub phase: Option<UpdatePhase>,
+    /// The scan of this update.
+    pub scan: ScanStatus,
+    /// Its match; null without a MusicBrainz database, or before it starts.
+    #[serde(rename = "match")]
+    pub matching: Option<MatchStatus>,
+    /// The server can match: it has a MusicBrainz database.
+    pub can_match: bool,
 }
 
 /// What the music database was rebuilt from.
@@ -1145,6 +1194,6 @@ pub struct ProjectStatus {
     pub releases: u64,
     pub albums: u64,
     pub recordings: u64,
-    /// Approved releases that are not fetched yet, and so missing.
+    /// Added releases that are not fetched yet, and so missing.
     pub unfetched: u64,
 }

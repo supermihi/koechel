@@ -28,8 +28,8 @@ pub struct Manifest {
     /// MB release MBIDs that are owned (always as a whole): the collection,
     /// in Köchel's own user-truth format.
     pub owned_releases: Vec<String>,
-    /// `replication_control.current_replication_sequence` of the mirror the
-    /// snapshot was taken from.
+    /// `replication_control.current_replication_sequence` of the mirror at
+    /// the last fetch that took something.
     pub mb_replication_sequence: Option<i32>,
     /// Number of entity files per kind.
     pub counts: BTreeMap<String, usize>,
@@ -62,6 +62,11 @@ impl Snapshot {
             fs::remove_file(&m)?;
         }
         Ok(())
+    }
+
+    /// Whether it holds the entity.
+    pub fn has(&self, kind: &str, mbid: &str) -> bool {
+        self.dir.join(kind).join(format!("{mbid}.json")).exists()
     }
 
     pub fn write_entity(&self, kind: &str, mbid: &str, value: &Value) -> Result<()> {

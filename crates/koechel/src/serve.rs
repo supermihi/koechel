@@ -22,7 +22,7 @@ use axum::routing::get;
 use axum::Router;
 use koechel_api::client::Client;
 use koechel_api::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, CollectionRelease, ConfirmRequest, Coverage, ErrorBody, FetchStatus, ProjectStatus, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Query, Results, ScanRequest,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, AddRequest, AddStatus, CollectionRelease, Coverage, ErrorBody, IdentifyRequest, ProjectStatus, UpdateStatus, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Query, Results, ScanRequest,
     ScanStatus, Strength, Suggestion, UnparkRequest, WorkDetail,
 };
 use tokio::net::TcpListener;
@@ -34,7 +34,7 @@ use utoipa_axum::routes;
 use crate::candidates::MatchRunner;
 use crate::collection::{self, Collection, Scanner};
 use crate::covers;
-use crate::ingest::{self, FetchRunner};
+use crate::ingest::{self, AddRunner, UpdateRunner};
 use crate::releases::Refused;
 use crate::mbdata;
 use crate::query::Engine;
@@ -60,33 +60,50 @@ struct App {
     covers: Option<Arc<PathBuf>>,
     scanner: Option<Scanner>,
     matcher: Option<MatchRunner>,
-    fetcher: Option<FetchRunner>,
+    updater: Option<UpdateRunner>,
+    adder: Option<AddRunner>,
     /// Held while projecting.
-    projecting: Arc<tokio::sync::Mutex<()>>,
+    projecting: Arc<std::sync::Mutex<()>>,
 }
 
 impl App {
     fn new(dbs: &Databases) -> Self {
+        let scanner = dbs.collection.as_deref().map(Scanner::new);
+        let matcher = dbs.collection.as_deref().zip(dbs.mb.as_ref()).map(|(c, mb)| MatchRunner::new(c, mb));
+        let projecting = Arc::default();
+        let mirror = match &dbs.mb {
+            Some(mbdata::Source::Mirror(url)) => Some(url.as_str()),
+            _ => None,
+        };
         Self {
             db: dbs.db.clone().map(Arc::new),
             collection: dbs.collection.clone().map(Arc::new),
             covers: dbs.covers.clone().map(Arc::new),
-            scanner: dbs.collection.as_deref().map(Scanner::new),
-            matcher: dbs.collection.as_deref().zip(dbs.mb.as_ref()).map(|(c, mb)| MatchRunner::new(c, mb)),
-            fetcher: match (&dbs.collection, &dbs.mb) {
-                (Some(c), Some(mbdata::Source::Mirror(url))) => Some(FetchRunner::new(c, url, dbs.covers.as_deref())),
-                _ => None,
-            },
-            projecting: Arc::default(),
+            updater: scanner.clone().map(|s| UpdateRunner::new(s, matcher.clone())),
+            adder: dbs.collection.as_deref().zip(dbs.db.as_deref()).map(|(c, db)| {
+                AddRunner::new(c, db, mirror, dbs.covers.as_deref(), Arc::clone(&projecting))
+            }),
+            scanner,
+            matcher,
+            projecting,
         }
     }
 
-    fn fetcher(&self) -> std::result::Result<FetchRunner, ApiError> {
+    fn adder(&self) -> std::result::Result<AddRunner, ApiError> {
         let missing = match self.collection {
-            Some(_) => ApiError(StatusCode::SERVICE_UNAVAILABLE, "the server has no MusicBrainz mirror".into()),
+            Some(_) => ApiError(StatusCode::SERVICE_UNAVAILABLE, "the server has no music database".into()),
             None => no_collection(),
         };
-        self.fetcher.clone().ok_or(missing)
+        self.adder.clone().ok_or(missing)
+    }
+
+    fn updater(&self) -> std::result::Result<UpdateRunner, ApiError> {
+        self.updater.clone().ok_or_else(no_collection)
+    }
+
+    /// The releases in the music database.
+    fn searchable(&self) -> std::collections::HashSet<String> {
+        self.db.as_deref().map(|db| ingest::searchable(db)).unwrap_or_default()
     }
 
     fn matcher(&self) -> std::result::Result<MatchRunner, ApiError> {
@@ -584,6 +601,49 @@ async fn parked(State(app): State<App>) -> ApiResult<Vec<ParkMark>> {
     Ok(Json(with_collection(app, |c| c.park_marks()).await?))
 }
 
+/// Update the files: scan the inventory's directories, then match them.
+///
+/// It runs in the background. The match follows only if the scan succeeded
+/// and the server has a MusicBrainz database.
+#[utoipa::path(
+    post,
+    path = "/api/update",
+    request_body = ScanRequest,
+    responses(
+        (status = 202, description = "Started", body = UpdateStatus),
+        (status = 409, description = "An update or a scan is running", body = ErrorBody),
+        (status = "4XX", description = "Malformed request", body = ErrorBody),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn start_update(
+    State(app): State<App>,
+    body: std::result::Result<Json<ScanRequest>, JsonRejection>,
+) -> std::result::Result<(StatusCode, Json<UpdateStatus>), ApiError> {
+    let Json(request) = body?;
+    let updater = app.updater()?;
+    if !updater.start(request.full) {
+        return Err(ApiError(StatusCode::CONFLICT, "an update or a scan is running".into()));
+    }
+    Ok((StatusCode::ACCEPTED, Json(blocking(move || updater.status()).await?)))
+}
+
+/// The progress or outcome of the update of the files.
+#[utoipa::path(
+    get,
+    path = "/api/update",
+    responses(
+        (status = 200, body = UpdateStatus),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn update_status(State(app): State<App>) -> ApiResult<UpdateStatus> {
+    let updater = app.updater()?;
+    Ok(Json(blocking(move || updater.status()).await?))
+}
+
 /// Start matching the files of the inventory to releases.
 ///
 /// It runs in the background and replaces all candidates at its end. Parked
@@ -684,14 +744,14 @@ impl From<Refused> for ApiError {
 
 /// Take the files of a candidate as one of its releases.
 ///
-/// The release becomes part of the collection, matched: each of its MB tracks
-/// with the candidate's file for it. Its files are no longer matched, nor in
-/// other candidates.
+/// The release becomes part of the collection, identified: each of its MB
+/// tracks with the candidate's file for it. Its files are no longer matched,
+/// nor in other candidates.
 #[utoipa::path(
     post,
-    path = "/api/candidates/{id}/confirm",
+    path = "/api/candidates/{id}/identify",
     params(("id" = i64, Path, description = "Candidate id, as listed")),
-    request_body = ConfirmRequest,
+    request_body = IdentifyRequest,
     responses(
         (status = 200, body = CollectionRelease),
         (status = 404, description = "No such candidate, or it is hidden", body = ErrorBody),
@@ -701,16 +761,16 @@ impl From<Refused> for ApiError {
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
-async fn confirm(
+async fn identify(
     State(app): State<App>,
     UrlPath(id): UrlPath<i64>,
-    body: std::result::Result<Json<ConfirmRequest>, JsonRejection>,
+    body: std::result::Result<Json<IdentifyRequest>, JsonRejection>,
 ) -> ApiResult<CollectionRelease> {
     let Json(request) = body?;
-    Ok(Json(with_collection(app, move |c| c.confirm(id, &request.release_id)).await??))
+    Ok(Json(with_collection(app, move |c| c.identify(id, &request.release_id)).await??))
 }
 
-/// The releases of the collection, in the order they were matched.
+/// The releases of the collection, in the order they were identified.
 #[utoipa::path(
     get,
     path = "/api/releases",
@@ -721,66 +781,55 @@ async fn confirm(
     )
 )]
 async fn releases(State(app): State<App>) -> ApiResult<Vec<CollectionRelease>> {
-    Ok(Json(with_collection(app, |c| c.releases()).await?))
+    let searchable = app.searchable();
+    Ok(Json(with_collection(app, move |c| c.releases(&searchable)).await?))
 }
 
-/// Approve a release of the collection.
+/// Add releases of the collection to the music database.
 ///
-/// The next fetch and projection take it into the music database. Approving
-/// an approved release changes nothing.
+/// They are added at once, and a job in the background takes them into the
+/// music database: it fetches from MusicBrainz what was not fetched before,
+/// leaving what was as it is, then rebuilds the music database. Adding while
+/// it runs makes it run once more. Adding an added release changes nothing.
 #[utoipa::path(
     post,
-    path = "/api/releases/{id}/approve",
-    params(("id" = String, Path, description = "Release MBID")),
+    path = "/api/releases/add",
+    request_body = AddRequest,
     responses(
-        (status = 200, body = CollectionRelease),
-        (status = 404, description = "The release is not in the collection", body = ErrorBody),
-        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 200, description = "The releases, added", body = Vec<CollectionRelease>),
+        (status = 404, description = "A release is not in the collection; none is added", body = ErrorBody),
+        (status = "4XX", description = "Malformed request", body = ErrorBody),
+        (status = 503, description = "The server has no collection database or no music database", body = ErrorBody),
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
-async fn approve(State(app): State<App>, UrlPath(id): UrlPath<String>) -> ApiResult<CollectionRelease> {
-    Ok(Json(with_collection(app, move |c| c.approve(&id)).await??))
+async fn add(
+    State(app): State<App>,
+    body: std::result::Result<Json<AddRequest>, JsonRejection>,
+) -> ApiResult<Vec<CollectionRelease>> {
+    let Json(request) = body?;
+    let adder = app.adder()?;
+    let searchable = app.searchable();
+    let added = with_collection(app, move |c| c.add(&request.release_ids, &searchable)).await??;
+    adder.start();
+    Ok(Json(added))
 }
 
-/// Start fetching the approved releases from MusicBrainz.
-///
-/// It runs in the background and replaces what was fetched before. It takes
-/// what the music database is made of, and downloads the cover images that
-/// are missing. The music database changes only with the next projection.
-#[utoipa::path(
-    post,
-    path = "/api/fetch",
-    responses(
-        (status = 202, description = "Started", body = FetchStatus),
-        (status = 409, description = "A fetch is running", body = ErrorBody),
-        (status = 503, description = "The server has no collection database or no MusicBrainz mirror", body = ErrorBody),
-        (status = 500, description = "Internal error", body = ErrorBody),
-    )
-)]
-async fn start_fetch(State(app): State<App>) -> std::result::Result<(StatusCode, Json<FetchStatus>), ApiError> {
-    let runner = app.fetcher()?;
-    if !runner.start() {
-        return Err(ApiError(StatusCode::CONFLICT, "a fetch is running".into()));
-    }
-    Ok((StatusCode::ACCEPTED, Json(runner.status())))
-}
-
-/// The progress or outcome of the fetch.
+/// The progress or outcome of taking the added releases into the music database.
 #[utoipa::path(
     get,
-    path = "/api/fetch",
+    path = "/api/releases/add",
     responses(
-        (status = 200, body = FetchStatus),
-        (status = 503, description = "The server has no collection database or no MusicBrainz mirror", body = ErrorBody),
+        (status = 200, body = AddStatus),
+        (status = 503, description = "The server has no collection database or no music database", body = ErrorBody),
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
-async fn fetch_status(State(app): State<App>) -> ApiResult<FetchStatus> {
-    Ok(Json(app.fetcher()?.status()))
+async fn add_status(State(app): State<App>) -> ApiResult<AddStatus> {
+    Ok(Json(app.adder()?.status()))
 }
 
-/// Rebuild the music database from what was last fetched.
+/// Rebuild the music database from what was fetched.
 ///
 /// Searches see the new database once it is complete.
 #[utoipa::path(
@@ -788,7 +837,7 @@ async fn fetch_status(State(app): State<App>) -> ApiResult<FetchStatus> {
     path = "/api/project",
     responses(
         (status = 200, body = ProjectStatus),
-        (status = 409, description = "Nothing is fetched yet, or a fetch or projection is running", body = ErrorBody),
+        (status = 409, description = "Nothing is fetched yet, or adding or a projection is running", body = ErrorBody),
         (status = 503, description = "The server has no collection database or no music database", body = ErrorBody),
         (status = 500, description = "Internal error", body = ErrorBody),
     )
@@ -796,12 +845,17 @@ async fn fetch_status(State(app): State<App>) -> ApiResult<FetchStatus> {
 async fn project(State(app): State<App>) -> ApiResult<ProjectStatus> {
     let collection = app.collection.clone().ok_or_else(no_collection)?;
     let db = app.db.clone().ok_or_else(|| ApiError(StatusCode::SERVICE_UNAVAILABLE, "the server has no music database".into()))?;
-    let busy = |what: &str| ApiError(StatusCode::CONFLICT, format!("a {what} is running"));
-    let _projecting = app.projecting.try_lock().map_err(|_| busy("projection"))?;
-    if app.fetcher.as_ref().is_some_and(|f| f.status().running) {
-        return Err(busy("fetch"));
+    let busy = |what: &str| ApiError(StatusCode::CONFLICT, format!("{what} is running"));
+    if app.adder.as_ref().is_some_and(|a| a.status().running) {
+        return Err(busy("adding"));
     }
-    let status = blocking(move || ingest::project(&collection, &db)).await?;
+    let projecting = Arc::clone(&app.projecting);
+    let status = blocking(move || {
+        let Ok(_projecting) = projecting.try_lock() else { return Ok(Err(())) };
+        ingest::project(&collection, &db).map(Ok)
+    })
+    .await?;
+    let status = status.map_err(|_| busy("a projection"))?;
     status.map(Json).ok_or_else(|| ApiError(StatusCode::CONFLICT, "nothing is fetched yet".into()))
 }
 
@@ -822,13 +876,13 @@ fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
         .routes(routes!(park))
         .routes(routes!(unpark))
         .routes(routes!(parked))
+        .routes(routes!(start_update, update_status))
         .routes(routes!(start_match, match_status))
         .routes(routes!(candidates))
         .routes(routes!(candidate))
-        .routes(routes!(confirm))
+        .routes(routes!(identify))
         .routes(routes!(releases))
-        .routes(routes!(approve))
-        .routes(routes!(start_fetch, fetch_status))
+        .routes(routes!(add, add_status))
         .routes(routes!(project))
         .split_for_parts()
 }

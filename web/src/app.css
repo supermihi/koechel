@@ -35,13 +35,13 @@
   --owned: #2c6a4b;
   --danger: #b3261e;
 
-  /* Ingestion parts, a hue per meaning: approved green, matched (waiting
-     for approval) amber, candidates blue, unreadable red, no candidate
-     neutral. The strengths of candidates step the blue, darkest the strongest. Approved,
-     matched, unique and unreadable tell apart with colour blindness, in both
+  /* Ingestion parts, a hue per meaning: added green, identified (waiting
+     to be added) amber, candidates blue, unreadable red, no candidate
+     neutral. The strengths of candidates step the blue, darkest the strongest. Added,
+     identified, unique and unreadable tell apart with colour blindness, in both
      schemes. */
-  --part-approved: #2e8a57;
-  --part-matched: #c98a1e;
+  --part-added: #2e8a57;
+  --part-identified: #c98a1e;
   --strength-unique: #2f6fb8;
   --strength-ambiguous: #8aafdb;
   --unproposed: #cbc6b8;
@@ -74,8 +74,8 @@
     --owned: #8cc7a6;
     --danger: #f2a39c;
 
-    --part-approved: #2a8a62;
-    --part-matched: #c8922f;
+    --part-added: #2a8a62;
+    --part-identified: #c8922f;
     --strength-unique: #4f86c8;
     --strength-ambiguous: #31547d;
     --unproposed: #4a524e;
@@ -108,8 +108,8 @@
   --color-recording: var(--recording);
   --color-owned: var(--owned);
   --color-danger: var(--danger);
-  --color-part-approved: var(--part-approved);
-  --color-part-matched: var(--part-matched);
+  --color-part-added: var(--part-added);
+  --color-part-identified: var(--part-identified);
   --color-part-unreadable: var(--part-unreadable);
   --color-strength-unique: var(--strength-unique);
   --color-strength-ambiguous: var(--strength-ambiguous);

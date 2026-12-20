@@ -80,12 +80,12 @@
         {#if settings.loaded && settings.roots.length === 0}
           <p class="text-muted">
             Add the directories that hold your audio files. Köchel scans them, proposes the MusicBrainz release each album is, and makes
-            the releases you approve searchable. It only reads your files, it never changes them.
+            the releases you add searchable. It only reads your files, it never changes them.
           </p>
           <button class={primary} onclick={() => (settings.open = true)}>Add music directories…</button>
         {:else}
           <p class="text-muted">
-            Scan, match and approve your music on the <a href="#files" class="text-accent {link}">Files</a> page, and it shows up here.
+            Identify and add your music on the <a href="#files" class="text-accent {link}">Files</a> page, and it shows up here.
           </p>
         {/if}
       </section>

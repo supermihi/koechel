@@ -13,5 +13,5 @@ Clients show a cover wherever they name an album, so D46 also decides where ther
 **Rejected:**
 - *The release group's cover first:* it is more often the canonical one, but the shelf should look like mine. Worth revisiting if reissues turn out ugly.
 - *Downloading on first view:* the server would need network access, and covers would not work offline.
-- *Embedded art and `folder.jpg`:* files are not linked to releases before they are matched (D38). They can become a further source.
+- *Embedded art and `folder.jpg`:* files are not linked to releases before they are identified (D38). They can become a further source.
 - *Only the first album's cover on a recording:* hides that it is on several.

@@ -1,12 +1,10 @@
 // The state of the files page (INGEST-DASH): what the URL's fragment
-// asks for, and what the API says about it. Scans, matches and fetches run on
-// the server; the page polls their status while they run.
+// asks for, and what the API says about it. Updating the files and adding
+// releases run on the server; the page polls their status while they run.
 import * as client from "./client.ts";
 import { nextStep, parseView, START, viewHash, type Step, type View } from "./ingest.ts";
 import { settings } from "./settings.svelte.ts";
-import type {
-  CandidateDetail, CandidateList, CollectionRelease, FetchStatus, MatchStatus, Progress, ProjectStatus, ScanStatus,
-} from "./types.ts";
+import type { AddStatus, CandidateDetail, CandidateList, CollectionRelease, Progress, UpdateStatus } from "./types.ts";
 
 const POLL_MS = 500;
 
@@ -20,16 +18,10 @@ export class IngestState {
   overall: Progress | null = $state(null);
   list: CandidateList | null = $state(null);
   detail: CandidateDetail | null = $state(null);
-  scan: ScanStatus | null = $state(null);
-  /** Null if the server cannot match (no MusicBrainz). */
-  match: MatchStatus | null = $state(null);
+  update: UpdateStatus | null = $state(null);
+  /** Null if the server cannot add (no music database). */
+  adding: AddStatus | null = $state(null);
   releases: CollectionRelease[] = $state([]);
-  /** Null if the server cannot fetch (no MusicBrainz mirror). */
-  fetch: FetchStatus | null = $state(null);
-  projected: ProjectStatus | null = $state(null);
-  projecting = $state(false);
-  /** A fetch ended after the last projection: the music database is behind. */
-  fetchedSinceProject = $state(false);
   error: string | null = $state(null);
   #loads = 0;
 
@@ -39,13 +31,12 @@ export class IngestState {
     const load = ++this.#loads;
     try {
       if (first) {
-        [, this.scan, this.match, this.fetch] = await Promise.all([
+        [, this.update, this.adding] = await Promise.all([
           settings.load(),
-          client.scanStatus(),
-          client.matchStatus().catch(() => null),
-          client.fetchStatus().catch(() => null),
+          client.updateStatus(),
+          client.addStatus().catch(() => null),
         ]);
-        if (this.scan.running || this.match?.running || this.fetch?.running) this.#poll();
+        if (this.update.running || this.adding?.running) this.#poll();
       }
       const { dir, strengths, candidate } = this.view;
       const [progress, overall, list, detail, releases] = await Promise.all([
@@ -83,23 +74,40 @@ export class IngestState {
     location.hash = viewHash({ ...this.view, ...change });
   }
 
-  /** Take the shown candidate's files as its edition `release`, and go back to the candidates. */
-  async confirm(candidate: number, release: string) {
+  /** Identify the shown candidate's files as its edition `release`, and go back to the candidates. */
+  async identify(candidate: number, release: string) {
     try {
-      await client.confirm(candidate, release);
+      await client.identify(candidate, release);
       this.go({ candidate: null });
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
     }
   }
 
-  async approve(ids: string[]) {
+  /** Add releases to the music database, and follow the server taking them in. */
+  async add(ids: string[]) {
     try {
-      for (const id of ids) await client.approve(id);
+      await client.add(ids);
+      this.adding = await client.addStatus();
       await this.load(location.hash);
+      this.#poll();
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
     }
+  }
+
+  async startUpdate() {
+    try {
+      this.update = await client.startUpdate();
+      this.#poll();
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  /** Releases added that are not searchable. */
+  get unsearchable(): CollectionRelease[] {
+    return this.releases.filter((r) => r.state === "added" && !r.searchable);
   }
 
   /** The step to take next for the whole collection, or null. */
@@ -111,45 +119,9 @@ export class IngestState {
       files: t.all.files,
       outdated: this.overall?.outdated ?? false,
       candidateFiles: t.candidates.reduce((n, c) => n + c.amount.files, 0),
-      matched: this.releases.filter((r) => r.state === "matched").length,
-      approved: this.releases.filter((r) => r.state === "approved").length,
-      fetched: this.fetch?.releases ?? null,
-      fetchedSinceProject: this.fetchedSinceProject,
+      identified: this.releases.filter((r) => r.state === "identified").length,
+      stuck: this.adding?.running ? 0 : this.unsearchable.length,
     });
-  }
-
-  async startFetch() {
-    await this.#start(async () => (this.fetch = await client.startFetch()));
-  }
-
-  async project() {
-    this.projecting = true;
-    try {
-      this.projected = await client.project();
-      this.fetchedSinceProject = false;
-      this.error = null;
-    } catch (e) {
-      this.error = e instanceof Error ? e.message : String(e);
-    } finally {
-      this.projecting = false;
-    }
-  }
-
-  async startScan() {
-    await this.#start(async () => (this.scan = await client.startScan()));
-  }
-
-  async startMatch() {
-    await this.#start(async () => (this.match = await client.startMatch()));
-  }
-
-  async #start(start: () => Promise<unknown>) {
-    try {
-      await start();
-      this.#poll();
-    } catch (e) {
-      this.error = e instanceof Error ? e.message : String(e);
-    }
   }
 
   #polling = false;
@@ -159,16 +131,11 @@ export class IngestState {
     if (this.#polling) return;
     this.#polling = true;
     try {
-      while (this.scan?.running || this.match?.running || this.fetch?.running) {
+      while (this.update?.running || this.adding?.running) {
         await new Promise((r) => setTimeout(r, POLL_MS));
-        const [scan, match, fetch] = await Promise.all([
-          client.scanStatus(),
-          this.match ? client.matchStatus() : null,
-          this.fetch ? client.fetchStatus() : null,
-        ]);
-        const ended = (this.scan?.running && !scan.running) || (this.match?.running && !match?.running);
-        if (this.fetch?.running && fetch && !fetch.running && !fetch.failure) this.fetchedSinceProject = true;
-        [this.scan, this.match, this.fetch] = [scan, match, fetch];
+        const [update, adding] = await Promise.all([client.updateStatus(), this.adding ? client.addStatus() : null]);
+        const ended = (this.update?.running && !update.running) || (this.adding?.running && !adding?.running);
+        [this.update, this.adding] = [update, adding];
         if (ended) await this.load(location.hash);
       }
     } catch (e) {
