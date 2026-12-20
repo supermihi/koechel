@@ -98,7 +98,7 @@ fn ingest_search_adding_projects_only_the_added_releases() {
     let releases = reference_releases();
     let yaml: String = releases
         .iter()
-        .map(|m| format!("- {{mbid: {m}, title: T, artist: A, state: identified, tracks: []}}\n"))
+        .map(|m| format!("- {{mbid: {m}, state: identified}}\n"))
         .collect();
     let home = home("add", &format!("releases:\n{yaml}"));
     copy(&workspace_root().join("testdata/reference/snapshot"), &home.join("snapshot"));
@@ -126,7 +126,7 @@ fn ingest_search_adding_fetches_what_is_missing() {
         eprintln!("no MusicBrainz mirror: not tested");
         return;
     };
-    let identified = format!("releases:\n- mbid: {KAISER}\n  title: Kaiser\n  artist: Various\n  state: identified\n  tracks: []\n");
+    let identified = format!("releases:\n- mbid: {KAISER}\n  state: identified\n");
     let home = home("fetch", &identified);
     let client = serve(&home, Some(Source::Mirror(url)));
     client.add(&[KAISER.into()]).unwrap();

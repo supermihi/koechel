@@ -160,7 +160,7 @@
             <span class="block text-xs text-muted">Languages, in order of preference</span>
             <input class="{input} w-60 font-mono text-xs" placeholder="de, en" disabled />
           </label>
-          <p class="text-xs text-faint">Not editable here yet: set <code class="font-mono">languages</code> in <code class="font-mono">collection.yaml</code>.</p>
+          <p class="text-xs text-faint">Not editable here yet: set <code class="font-mono">languages</code> in <code class="font-mono">settings.yaml</code>.</p>
         </section>
       </Dialog.Content>
     </Dialog.Positioner>

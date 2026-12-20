@@ -1,10 +1,12 @@
 # Files
 
-How audio files become owned releases (D38). There are three layers: the *inventory*, what is on disk; *candidates*, what it could be; the *review*, what the user decided. The first two are in the collection database `collection.sqlite`, the review in the collection file `collection.yaml` next to it. Files are never written to or moved.
+How audio files become owned releases (D38). There are three layers: the *inventory*, what is on disk; *candidates*, what it could be; the *review*, what the user decided. The first two are in the collection database `collection.sqlite`, the review in the collection file `collection.yaml` next to it, with `settings.yaml`. Files are never written to or moved.
 
 ## The collection file
 
-`collection.yaml` holds the settings of the music database (the `languages` of names), the roots, by name, the parks, and the releases of the collection. A path in it is relative to a root, `<root name>/<rest>`. Köchel reads it at every request, so a hand edit takes effect at once, and writes it whole, without its comments. A database whose version differs is rebuilt empty, and the next scan and match refill it.
+`collection.yaml` holds the parks and the releases of the collection: per release its MBID, its state and its files, each with the MBID of its MB track. A path in it is relative to a root, `<root name>/<rest>`. `settings.yaml` next to it holds the roots, by name, and the settings of the music database (the `languages` of names) (D38). Köchel reads both at every request, so a hand edit takes effect at once, and writes them whole, without their comments. A `collection.yaml` that still holds roots and settings is read as long as there is no `settings.yaml`.
+
+The title and artist of a release come from MB: identifying stores them in the collection database, and a match looks up those missing. A database whose version differs is rebuilt empty, and the next scan and match refill it.
 
 ## Inventory
 
@@ -37,7 +39,7 @@ Matching is a pure function of the inventory and MB, and each match replaces all
 
 A release of the collection is *identified* or *added* (D38).
 
-- Identifying a candidate's files as one of its editions takes that release into the collection, identified, with the candidate's file for each of its MB tracks: MB track ID, disc, position and MB recording ID. A release, and a file, is in the collection once.
+- Identifying a candidate's files as one of its editions takes that release into the collection, identified, with the candidate's file for each of its MB tracks. A release, and a file, is in the collection once.
 - The files of a release are left out of matching, and candidates with one are dropped.
 - Adding a release takes it into the music database: fetch writes what `snapshot/` next to `collection.yaml` lacks of the added releases' subgraph, leaving what is there as it is (D3), and project replaces `kv.sqlite` by the projection of the added releases. A release is *searchable* once it is in `kv.sqlite`. Searches see the new database only when it is complete.
 - Undoing an identification or an addition is editing `collection.yaml`.

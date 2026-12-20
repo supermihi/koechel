@@ -1,4 +1,4 @@
-//! `collection.sqlite` (D38): a projection of `collection.yaml`
+//! `collection.sqlite` (D38): a projection of the decisions
 //! ([`collection_file`]), the audio files and MB, rebuilt when its version
 //! changes (P4). Here: its inventory layer, the scan that fills it (D49) and
 //! the coverage report. Audio files are only ever opened for reading.
@@ -18,21 +18,21 @@ use crate::tags;
 const SCHEMA: &str = include_str!("collection.sql");
 
 /// The version of [`SCHEMA`]; a database of another one is rebuilt.
-const VERSION: usize = 7;
+const VERSION: usize = 8;
 
 /// Files per transaction: what an interrupted scan loses at most.
 const BATCH: usize = 200;
 
 /// A transaction that will write. It takes the lock at once, waiting for it if
 /// necessary: upgrading from a read fails if another connection has written.
-/// It also guards writing `collection.yaml`.
+/// It also guards writing the decisions.
 pub(crate) fn write(conn: &mut Connection) -> rusqlite::Result<Transaction<'_>> {
     conn.transaction_with_behavior(TransactionBehavior::Immediate)
 }
 
 pub struct Collection {
     pub(crate) conn: Connection,
-    /// `collection.yaml`.
+    /// `collection.yaml`, with `settings.yaml` next to it.
     file: PathBuf,
     /// Its contents as of opening, or of the last change made here.
     pub(crate) decisions: Decisions,
@@ -40,7 +40,7 @@ pub struct Collection {
 
 impl Collection {
     /// Open the database, creating or rebuilding it if necessary, and bring
-    /// it in line with `collection.yaml` next to it.
+    /// it in line with the decisions next to it.
     pub fn open(path: &Path) -> Result<Self> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
@@ -130,7 +130,7 @@ impl Collection {
                 .iter()
                 .filter_map(|r| {
                     let parks = d.parks.iter().filter(|p| within(&p.path, &r.path)).count();
-                    let in_root = |rel: &&collection_file::Release| rel.tracks.iter().any(|t| within(&t.file, &r.path));
+                    let in_root = |rel: &&collection_file::Release| rel.files.keys().any(|f| within(f, &r.path));
                     let releases = d.releases.iter().filter(in_root).count();
                     let what: Vec<String> = [(parks, "park", "parks"), (releases, "release", "releases")]
                         .iter()
@@ -149,12 +149,8 @@ impl Collection {
             parks.sort_by(|a, b| a.path.cmp(&b.path));
             let mut releases = vec![];
             for r in &d.releases {
-                let tracks: Option<Vec<_>> = r
-                    .tracks
-                    .iter()
-                    .map(|t| Some(collection_file::Track { file: moved(&t.file)?, ..t.clone() }))
-                    .collect();
-                releases.extend(tracks.map(|tracks| collection_file::Release { tracks, ..r.clone() }));
+                let files: Option<BTreeMap<_, _>> = r.files.iter().map(|(f, t)| Some((moved(f)?, t.clone()))).collect();
+                releases.extend(files.map(|files| collection_file::Release { files, ..r.clone() }));
             }
             d.roots = s.roots.clone();
             d.parks = parks;

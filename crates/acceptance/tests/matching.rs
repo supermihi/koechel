@@ -537,6 +537,7 @@ fn ingest_file_identifying_a_candidate_takes_its_files() {
 
     let r = s.client.identify(argerich, ARGERICH[1]).unwrap();
     assert_eq!((&r.release_id[..], r.state, r.files), (ARGERICH[1], ReleaseState::Identified, 6));
+    assert!(r.title.is_some() && r.artist.is_some(), "{r:?}");
     assert_eq!(s.client.releases().unwrap(), [r]);
     assert!(!s.client.releases().unwrap()[0].searchable);
     // Its files are in no candidate any more, nor matched again.
@@ -565,10 +566,19 @@ fn ingest_file_identifying_a_candidate_takes_its_files() {
     let p = s.client.progress(None).unwrap().total;
     assert_eq!((p.identified.files, p.added.files), (0, 6));
 
+    // Its name is not a decision: lost with the database, a match finds it again.
+    for f in ["collection.sqlite", "collection.sqlite-wal", "collection.sqlite-shm"] {
+        let _ = fs::remove_file(s.dir.join(f));
+    }
+    assert_eq!(s.client.releases().unwrap()[0].title, None);
+    s.scan();
+    s.run_match();
+    assert_eq!(s.client.releases().unwrap(), a);
+
     // The decisions are in collection.yaml, the files relative to their root,
     // which cannot be removed without dropping them.
     let file = fs::read_to_string(s.dir.join("collection.yaml")).unwrap();
-    assert!(file.contains("state: added") && file.contains("file: music/x/1-1.flac"), "{file}");
+    assert!(file.contains("state: added") && file.contains("music/x/1-1.flac: "), "{file}");
     let removing = InventorySettingsChange { roots: vec![], force: false };
     let e = s.client.set_inventory_settings(&removing).unwrap_err();
     assert!(e.to_string().contains("1 release"), "{e}");

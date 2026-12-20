@@ -95,6 +95,27 @@ impl Reader {
         }
     }
 
+    /// Title and artist of releases by MBID; unknown ones are missing.
+    pub fn names(&mut self, mbids: &BTreeSet<String>) -> Result<BTreeMap<String, (String, String)>> {
+        match self {
+            Reader::Mirror(c) => {
+                let ids = load_ids(c, "release", mbids)?;
+                let wanted: Vec<i32> = ids.values().copied().collect();
+                let sql = "SELECT r.id, r.name::text, ac.name::text FROM musicbrainz.release r
+                     JOIN musicbrainz.artist_credit ac ON ac.id = r.artist_credit WHERE r.id = ANY($1)";
+                let by_id: BTreeMap<i32, (String, String)> =
+                    c.query(sql, &[&wanted])?.iter().map(|r| (r.get(0), (r.get(1), r.get(2)))).collect();
+                Ok(ids.into_iter().filter_map(|(m, id)| Some((m, by_id.get(&id)?.clone()))).collect())
+            }
+            Reader::Extract(e) => Ok(e
+                .details
+                .values()
+                .filter(|d| mbids.contains(&d.mbid))
+                .map(|d| (d.mbid.clone(), (d.title.clone(), d.artist.clone())))
+                .collect()),
+        }
+    }
+
     pub fn details(&mut self, releases: &BTreeSet<i32>) -> Result<BTreeMap<i32, Details>> {
         match self {
             Reader::Mirror(c) => load_details(c, releases),

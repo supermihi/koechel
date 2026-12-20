@@ -1113,9 +1113,10 @@ pub enum ReleaseState {
 pub struct CollectionRelease {
     /// Release MBID.
     pub release_id: String,
-    /// As MusicBrainz had them when it was identified.
-    pub title: String,
-    pub artist: String,
+    /// As MusicBrainz has them; unknown until the next match if the release
+    /// was not identified here.
+    pub title: Option<String>,
+    pub artist: Option<String>,
     pub state: ReleaseState,
     /// It is in the music database, so the search finds it.
     pub searchable: bool,

@@ -24,8 +24,8 @@ use koechel_api::{
 /// The options of every `kv` command.
 #[derive(Args)]
 pub struct Global {
-    /// The directory with the user's data: `collection.yaml`, the user's
-    /// decisions, and the databases `kv.sqlite`, served in-process unless
+    /// The directory with the user's data: `collection.yaml` and
+    /// `settings.yaml`, the user's decisions, and the databases `kv.sqlite`, served in-process unless
     /// --server is given, and `collection.sqlite`; default: `koechel` in the
     /// user's data directory.
     #[arg(long, env = "KOECHEL_HOME", global = true)]
@@ -497,7 +497,11 @@ fn release_line(r: &CollectionRelease) -> String {
         ReleaseState::Added if r.searchable => "added",
         ReleaseState::Added => "adding",
     };
-    format!("{state:<10}  {} — {} ({} files)  {}", r.title, r.artist, r.files, r.release_id)
+    let name = match (&r.title, &r.artist) {
+        (Some(t), Some(a)) => format!("{t} — {a}"),
+        _ => "(name unknown until the next match)".into(),
+    };
+    format!("{state:<10}  {name} ({} files)  {}", r.files, r.release_id)
 }
 
 fn release(client: &Client, command: ReleaseCommand, json: bool) -> Result<()> {

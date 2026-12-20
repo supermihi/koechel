@@ -32,6 +32,14 @@ CREATE TABLE tag (
     PRIMARY KEY (file, pos)
 ) WITHOUT ROWID;
 
+-- What MB calls the releases of the collection, for showing them: written
+-- when one is identified, completed by every match.
+CREATE TABLE release_name (
+    mbid   TEXT PRIMARY KEY,
+    title  TEXT NOT NULL,
+    artist TEXT NOT NULL
+) WITHOUT ROWID;
+
 -- Candidates (D43): recomputed as a whole by every match. Nothing may refer
 -- to their IDs across matches.
 

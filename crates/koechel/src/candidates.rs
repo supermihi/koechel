@@ -415,6 +415,9 @@ impl MatchRunner {
         let ids = matching::ids(&files);
         let data: Data = mb.data(&ids)?;
         let all = matching::candidates(&files, &data);
+        // Before the details, which an extract hands over only once.
+        let names = mb.names(&c.unnamed()?.into_iter().collect())?;
+        c.set_names(&names.into_iter().collect())?;
         let releases = all.iter().flat_map(|c| c.editions.iter().map(|e| e.release)).collect();
         c.store(&seen, &all, &mb.details(&releases)?)?;
 

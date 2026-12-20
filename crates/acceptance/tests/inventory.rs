@@ -279,8 +279,9 @@ fn ingest_decisions_can_be_edited_by_hand() {
     fs::create_dir_all(s.dir.join("other")).unwrap();
     s.put("plain.flac", "a/1.flac");
     s.scan();
-    let yaml = format!("roots:\n  music: {}\n  more: {}\npark:\n- path: music/a\n  note: later\n", s.path("music"), s.path("other"));
-    fs::write(s.dir.join("collection.yaml"), yaml).unwrap();
+    let settings = format!("roots:\n  music: {}\n  more: {}\n", s.path("music"), s.path("other"));
+    fs::write(s.dir.join("settings.yaml"), settings).unwrap();
+    fs::write(s.dir.join("collection.yaml"), "park:\n- path: music/a\n  note: later\n").unwrap();
     assert_eq!(s.client.inventory_settings().unwrap().roots, [s.root("more", "other"), s.root("music", "music")]);
     assert_eq!(s.client.parked().unwrap(), [ParkMark { path: s.path("music/a"), note: Some("later".into()) }]);
     assert_eq!(s.parked_files(), (1, 1));

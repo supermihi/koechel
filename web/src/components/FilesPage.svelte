@@ -110,7 +110,7 @@
 
 {#snippet releaseRow(r: CollectionRelease, action: boolean)}
   <li class="flex items-baseline gap-2 py-1.5">
-    <span class="min-w-0 flex-1 truncate"><span class="font-medium">{r.title}</span> <span class="text-muted">{r.artist}</span></span>
+    <span class="min-w-0 flex-1 truncate"><span class="font-medium">{r.title ?? r.release_id}</span> <span class="text-muted">{r.artist ?? ""}</span></span>
     <span class="shrink-0 text-xs text-faint">{files(r.files)}</span>
     {#if action}
       <button class="{button} shrink-0" onclick={() => ing.add([r.release_id])}>Add</button>

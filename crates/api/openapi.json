@@ -2028,15 +2028,16 @@
         "description": "A release of the collection.",
         "required": [
           "release_id",
-          "title",
-          "artist",
           "state",
           "searchable",
           "files"
         ],
         "properties": {
           "artist": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "files": {
             "type": "integer",
@@ -2056,8 +2057,11 @@
             "$ref": "#/components/schemas/ReleaseState"
           },
           "title": {
-            "type": "string",
-            "description": "As MusicBrainz had them when it was identified."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "As MusicBrainz has them; unknown until the next match if the release\nwas not identified here."
           }
         }
       },

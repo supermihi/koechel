@@ -15,4 +15,4 @@ Decisions: [D3](../decisions/D3-ingestion-is-two-stages.md), [D38](../decisions/
 - On a new home, the search starts and finds nothing.
 - Only added releases are in the music database; adding changes what the search finds at once, without restarting the server.
 - What is fetched is not fetched again.
-- Projecting uses the languages of `collection.yaml`.
+- Projecting uses the languages of `settings.yaml`.

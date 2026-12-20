@@ -1,14 +1,14 @@
 //! The releases of the collection (D38), kept in `collection.yaml`:
 //! identified from a candidate, then added to the music database.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use koechel_api::{CollectionRelease, ReleaseState};
 
 use anyhow::Result;
 
 use crate::collection::Collection;
-use crate::collection_file::{Release, Track};
+use crate::collection_file::Release;
 
 /// Why a request about the collection's releases is refused.
 #[derive(Debug)]
@@ -19,21 +19,50 @@ pub enum Refused {
     Conflict(String),
 }
 
-fn summary(r: &Release, searchable: &HashSet<String>) -> CollectionRelease {
+/// Title and artist by release MBID.
+pub(crate) type Names = HashMap<String, (String, String)>;
+
+fn summary(r: &Release, names: &Names, searchable: &HashSet<String>) -> CollectionRelease {
+    let name = names.get(&r.mbid);
     CollectionRelease {
         release_id: r.mbid.clone(),
-        title: r.title.clone(),
-        artist: r.artist.clone(),
+        title: name.map(|n| n.0.clone()),
+        artist: name.map(|n| n.1.clone()),
         state: r.state,
         searchable: searchable.contains(&r.mbid),
-        files: r.tracks.len() as u64,
+        files: r.files.len() as u64,
     }
 }
 
 impl Collection {
+    fn names(&self) -> Result<Names> {
+        let mut stmt = self.conn.prepare("SELECT mbid, title, artist FROM release_name")?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Remember the title and artist of releases.
+    pub(crate) fn set_names(&mut self, names: &Names) -> Result<()> {
+        let tx = crate::collection::write(&mut self.conn)?;
+        {
+            let mut stmt = tx.prepare("INSERT OR REPLACE INTO release_name (mbid, title, artist) VALUES (?1, ?2, ?3)")?;
+            for (mbid, (title, artist)) in names {
+                stmt.execute([mbid, title, artist])?;
+            }
+        }
+        Ok(tx.commit()?)
+    }
+
+    /// The collection's releases whose names are unknown.
+    pub(crate) fn unnamed(&self) -> Result<Vec<String>> {
+        let names = self.names()?;
+        Ok(self.decisions.releases.iter().filter(|r| !names.contains_key(&r.mbid)).map(|r| r.mbid.clone()).collect())
+    }
+
     /// The releases, those in `searchable` marked so.
     pub fn releases(&self, searchable: &HashSet<String>) -> Result<Vec<CollectionRelease>> {
-        Ok(self.decisions.releases.iter().map(|r| summary(r, searchable)).collect())
+        let names = self.names()?;
+        Ok(self.decisions.releases.iter().map(|r| summary(r, &names, searchable)).collect())
     }
 
     /// Link the files of candidate `id` to its edition `release`, as the
@@ -45,28 +74,22 @@ impl Collection {
         let Some(e) = c.editions.into_iter().find(|e| e.release_id == release) else {
             return Ok(Err(Refused::Invalid(format!("release {release} is not an edition of candidate {id}"))));
         };
-        let tracks: Vec<Track> = e
-            .mb_tracks
-            .into_iter()
-            .map(|t| Track {
-                disc: t.disc,
-                position: t.position,
-                mb_track: t.mb_track_id,
-                mb_recording: t.mb_recording_id,
-                file: t.file,
-            })
-            .collect();
-        let new = Release { mbid: e.release_id, title: e.title, artist: e.artist, state: ReleaseState::Identified, tracks };
+        let files = e.mb_tracks.into_iter().map(|t| (t.file, t.mb_track_id)).collect();
+        let new = Release { mbid: e.release_id, state: ReleaseState::Identified, files };
+        let names = Names::from([(new.mbid.clone(), (e.title, e.artist))]);
         let decided = self.decide(|d| {
             if d.releases.iter().any(|r| r.mbid == new.mbid) {
                 return Err(format!("release {} is in the collection already", new.mbid));
             }
-            if let Some((t, r)) = new.tracks.iter().find_map(|t| Some((t, d.release_of(&t.file)?))) {
-                return Err(format!("{} is identified as part of release {} already", t.file, r.mbid));
+            if let Some((f, r)) = new.files.keys().find_map(|f| Some((f, d.release_of(f)?))) {
+                return Err(format!("{f} is identified as part of release {} already", r.mbid));
             }
             d.releases.push(new.clone());
-            Ok(summary(&new, &HashSet::new()))
+            Ok(summary(&new, &names, &HashSet::new()))
         })?;
+        if decided.is_ok() {
+            self.set_names(&names)?;
+        }
         Ok(decided.map_err(Refused::Conflict))
     }
 
@@ -79,12 +102,13 @@ impl Collection {
         if let Some(m) = releases.iter().find(|m| !self.decisions.releases.iter().any(|r| &r.mbid == *m)) {
             return Ok(Err(Refused::NotFound(format!("no release {m} in the collection"))));
         }
+        let names = self.names()?;
         let decided = self.decide(|d| {
             let mut out = vec![];
             for m in releases {
                 let r = d.releases.iter_mut().find(|r| &r.mbid == m).ok_or("a release was removed meanwhile")?;
                 r.state = ReleaseState::Added;
-                out.push(summary(r, searchable));
+                out.push(summary(r, &names, searchable));
             }
             Ok(out)
         })?;

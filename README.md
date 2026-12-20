@@ -40,7 +40,7 @@ cargo testdata covers      # → $KOECHEL_COVERS (with mise: target/covers), els
 
 ### 2. Point `kv` at it
 
-`kv` keeps its data in one directory, the home: `collection.yaml` (your decisions: settings, roots, parks, releases; [files](docs/reference/files.md#the-collection-file)), `snapshot/` (what was fetched from MusicBrainz), `kv.sqlite` (the music database) and `collection.sqlite` (the collection database, rebuilt from the rest). It is given by `--home <dir>` or `KOECHEL_HOME`, default `~/.local/share/koechel`. `mise.toml` sets `KOECHEL_HOME` to the `reference` instance, so that development does not touch your real collection, and with mise there's nothing more to do. Without it:
+`kv` keeps its data in one directory, the home: `collection.yaml` (your decisions: parks, releases; [files](docs/reference/files.md#the-collection-file)), `settings.yaml` (roots, languages), `snapshot/` (what was fetched from MusicBrainz), `kv.sqlite` (the music database) and `collection.sqlite` (the collection database, rebuilt from the rest). It is given by `--home <dir>` or `KOECHEL_HOME`, default `~/.local/share/koechel`. `mise.toml` sets `KOECHEL_HOME` to the `reference` instance, so that development does not touch your real collection, and with mise there's nothing more to do. Without it:
 
 ```sh
 export KOECHEL_HOME=$PWD/target/instances/reference
@@ -77,7 +77,7 @@ cargo kv openapi                               # its OpenAPI spec
 cargo kv --help
 ```
 
-**Inventory** of your audio files (never written to), kept in the collection database; roots and parks go to `collection.yaml`:
+**Inventory** of your audio files (never written to), kept in the collection database; roots go to `settings.yaml`, parks to `collection.yaml`:
 
 ```sh
 cargo kv inventory roots music=~/Music          # replaces the directories to scan, by name; without arguments, shows them
