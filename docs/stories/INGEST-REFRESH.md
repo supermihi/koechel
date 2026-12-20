@@ -2,10 +2,15 @@
 title: Take in what changed in MusicBrainz
 tags: "#projection #ui"
 status: planned
-summary: Re-fetch the releases of my collection on purpose, and review what it changes before it takes effect.
+summary: When MusicBrainz has changed, sync on purpose, and review what it changes in my collection before it takes effect.
 missing:
 ---
 
-Adding a release fetches only what Köchel does not have yet, so my music database does not change behind my back when MusicBrainz does. When I want, e.g. after fixing something in MusicBrainz ([MB-FIX](MB-FIX.md)), I re-fetch: all releases, or some. I see what it would change in the collection, as for adding ([INGEST-DIFF](INGEST-DIFF.md)), and only then does it take effect.
+My music database does not change behind my back when MusicBrainz does. When the MusicBrainz mirror has replicated, Köchel says so, and adds nothing until I sync. If the sync changes nothing in my collection, it takes effect without asking; otherwise I see what it would change, as for adding ([INGEST-DIFF](INGEST-DIFF.md)), and only then does it take effect. After fixing something in MusicBrainz ([MB-FIX](MB-FIX.md)), I sync once the fix has reached the mirror.
 
-Decisions: [D3](../decisions/D3-ingestion-is-two-stages.md), [D44](../decisions/open/D44-what-if-diff.md)
+## Acceptance criteria
+
+- While the mirror is ahead of the music database, adding is refused, and the clients say why.
+- Searching works on the old music database until a sync takes effect.
+
+Decisions: [D3](../decisions/D3-musicbrainz-sources.md), [D44](../decisions/open/D44-what-if-diff.md)
