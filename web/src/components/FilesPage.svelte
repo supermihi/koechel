@@ -12,7 +12,7 @@
   } from "../lib/ingest.ts";
   import { PAGE, type IngestState } from "../lib/ingest.svelte.ts";
   import { settings } from "../lib/settings.svelte.ts";
-  import type { CollectionRelease, Strength } from "../lib/types.ts";
+  import type { CandidateEdition, CollectionRelease, Strength } from "../lib/types.ts";
   import { button, link, primary } from "../lib/ui.ts";
   import Donut from "./Donut.svelte";
   import Icon from "./Icon.svelte";
@@ -95,6 +95,15 @@
 
   /** The row that the next step leads to. */
   const nextRow = $derived(next === "identify" ? "candidates" : next === "add" ? (identified.length > 0 ? "identified" : "added") : null);
+
+  /** What tells an edition apart, each with what it is. */
+  const edition = (e: CandidateEdition) =>
+    [
+      { label: "Release date", value: e.date },
+      { label: "Country", value: e.country },
+      { label: "Format", value: e.format },
+      { label: "Catalogue number", value: e.catalog_number && `cat. no. ${e.catalog_number}` },
+    ].filter((f): f is { label: string; value: string } => !!f.value);
 
   const evidence = { mb_track: "track ID", mb_recording: "recording ID", duration: "position and length" } as const;
 </script>
@@ -281,14 +290,16 @@
             <summary class="flex cursor-pointer flex-wrap items-baseline gap-x-2 px-3 py-2 text-sm">
               <span class="font-medium">{e.title}</span>
               <span class="text-muted">{e.artist}</span>
-              <span class="text-faint">{[e.date, e.country, e.format, e.catalog_number].filter(Boolean).join(" · ")}</span>
+              <span class="text-faint">
+                {#each edition(e) as f, j (f.label)}{#if j > 0}{" · "}{/if}<span title={f.label}>{f.value}</span>{/each}
+              </span>
               <a class="ml-auto text-xs text-faint hover:underline" href="https://musicbrainz.org/release/{e.release_id}" target="_blank" rel="noreferrer">MusicBrainz ↗</a>
               <button
                 class={button}
                 title="These files are this release: identify them as it"
                 onclick={(ev) => {
                   ev.preventDefault();
-                  ing.identify(d.summary.id, e.release_id);
+                  ing.identify(d.summary.id, e.release_id, e.title);
                 }}
               >This is it</button>
               <span class="basis-full text-xs text-muted">Found by {e.grounds.map((g) => GROUND_LABELS[g]).join(", ")}</span>
@@ -316,6 +327,14 @@
       </section>
     {:else}
       <section class="space-y-2" aria-labelledby="cands">
+        {#if ing.justIdentified}
+          {@const j = ing.justIdentified}
+          <p class="flex flex-wrap items-baseline gap-x-2 rounded-md border border-line bg-surface px-3 py-2 text-sm" role="status">
+            <span>Identified <span class="font-medium">{j.title}</span>. It becomes searchable once added.</span>
+            <button class={button} onclick={() => ing.add([j.release_id])}>Add it</button>
+            <button class="{link} text-xs text-muted" onclick={() => ing.go({ show: "identified" })}>All identified</button>
+          </p>
+        {/if}
         <div>
           <h2 id="cands" class="text-sm font-semibold">Candidates</h2>
           <p class="text-xs text-muted">Releases your files could be, strongest evidence first. Open one and pick the edition you own.</p>
@@ -332,7 +351,7 @@
           {/each}
           {#if ing.list}
             <span class="ml-2 text-xs text-faint">
-              {#if ing.list.candidates.length < ing.list.total}{n(ing.list.candidates.length)} of {/if}{n(ing.list.total)} {ing.list.total === 1 ? "candidate" : "candidates"}{#if dir}{" "}in {nameOf(dir)}{/if}{#if ing.list.hidden > 0}, {n(ing.list.hidden)} hidden (files parked or gone){/if}
+              {#if ing.list.candidates.length < ing.list.total}{n(ing.list.candidates.length)} of{" "}{/if}{n(ing.list.total)} {ing.list.total === 1 ? "candidate" : "candidates"}{#if dir}{" "}in {nameOf(dir)}{/if}{#if ing.list.hidden > 0}, {n(ing.list.hidden)} hidden (files parked or gone){/if}
             </span>
           {/if}
         </div>

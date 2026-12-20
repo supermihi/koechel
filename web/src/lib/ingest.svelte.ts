@@ -23,6 +23,8 @@ export class IngestState {
   adding: AddStatus | null = $state(null);
   releases: CollectionRelease[] = $state([]);
   error: string | null = $state(null);
+  /** The release last identified on this page, until it is added or another view is shown. */
+  justIdentified: { release_id: string; title: string } | null = $state(null);
   #loads = 0;
 
   /** Load what `hash` asks for; the settings and job states on the first call. */
@@ -71,14 +73,16 @@ export class IngestState {
 
   /** Show another view: a new history entry, loaded on `hashchange`. */
   go(change: Partial<View>) {
+    this.justIdentified = null;
     location.hash = viewHash({ ...this.view, ...change });
   }
 
-  /** Identify the shown candidate's files as its edition `release`, and go back to the candidates. */
-  async identify(candidate: number, release: string) {
+  /** Identify the shown candidate's files as its edition `release`, and go back to the candidates, which say so. */
+  async identify(candidate: number, release: string, title: string) {
     try {
       await client.identify(candidate, release);
       this.go({ candidate: null });
+      this.justIdentified = { release_id: release, title };
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
     }
@@ -86,6 +90,7 @@ export class IngestState {
 
   /** Add releases to the music database, and follow the server taking them in. */
   async add(ids: string[]) {
+    this.justIdentified = null;
     try {
       await client.add(ids);
       this.adding = await client.addStatus();

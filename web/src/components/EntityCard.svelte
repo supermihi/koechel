@@ -235,12 +235,12 @@
             >
           {/if}
           {#if target.url}
-            <button
-              type="button"
-              class="cursor-pointer rounded-md p-1.5 hover:bg-sunken hover:text-ink"
-              title="Open in MusicBrainz"
-              aria-label="Open in MusicBrainz"
-              onclick={() => window.open(target.url!, "_blank", "noopener")}><Icon name="musicbrainz" class="size-4" /></button
+            <a
+              class="ml-auto self-center rounded-md px-1.5 py-1 text-xs hover:bg-sunken hover:text-ink"
+              href={target.url}
+              target="_blank"
+              rel="noreferrer"
+              title="Open in MusicBrainz">MusicBrainz ↗</a
             >
           {/if}
         </div>

@@ -88,6 +88,7 @@ export function sortLevels(): SortLevel[] {
 
 // Ingestion (INGEST-DASH).
 export type Amount = S["Amount"];
+export type CandidateEdition = S["CandidateEdition"];
 export type CandidateDetail = S["CandidateDetail"];
 export type CandidateList = S["CandidateList"];
 export type CandidateSummary = S["CandidateSummary"];

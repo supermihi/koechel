@@ -3,7 +3,7 @@
      is the tooltip and what screen readers say. A composer and a performer
      (as counted, not as a role on a row) are a person with a pen or a note, a work is a staff with the same pen. -->
 <script lang="ts" module>
-  export type IconName = "artist" | "composer" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "keyboard" | "grip" | "chevron" | "sort" | "sort-asc" | "sort-desc" | "list" | "cog" | "search" | "folder" | "musicbrainz";
+  export type IconName = "artist" | "composer" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "keyboard" | "grip" | "chevron" | "sort" | "sort-asc" | "sort-desc" | "list" | "cog" | "search" | "folder";
 </script>
 
 <script lang="ts">
@@ -57,9 +57,6 @@
     <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
   {:else if name === "folder"}
     <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
-  {:else if name === "musicbrainz"}
-    <!-- The MusicBrainz logo's two halves in outline (assets/musicbrainz_outline.svg), scaled onto the grid. -->
-    <g transform="translate(2.104 0.779) scale(0.1558)" stroke-width="8"><g transform="matrix(.99083878 0 0 .97959271 .017679 1.238465)"><g transform="matrix(.98480464 0 0 1 1.929811 0)"><path d="m70 0v144l61-35v-74z"/><path d="m57 0-61 35v74l61 35z"/></g></g></g>
   {:else if name === "chevron"}
     <path d="m9 18 6-6-6-6" />
   {:else if name === "grip"}
