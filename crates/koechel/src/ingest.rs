@@ -172,13 +172,17 @@ impl AddRunner {
         let mut client = self.mirror.as_deref().map(crate::fetch::connect).transpose()?;
         let (_, fetched) = crate::fetch::fetch_missing(client.as_mut(), &owned, &snapshot)?;
         let mut status = AddStatus { fetched: fetched as u64, ..AddStatus::default() };
+        self.update(|(s, _)| s.phase = Some(AddPhase::Projecting));
+        {
+            let _projecting = self.projecting.lock().unwrap_or_else(|e| e.into_inner());
+            status.projected = project(&self.collection, &self.db)?;
+        }
+        // Searchable before the images, which the server delivers from the cache once there.
         if let Some(dir) = self.covers.as_ref().filter(|_| fetched > 0) {
+            self.update(|(s, _)| (s.phase, s.fetched, s.projected) = (Some(AddPhase::Covers), status.fetched, status.projected.clone()));
             let c = crate::covers::download(&snapshot, dir, false)?;
             (status.covers_new, status.covers_failed) = (c.new as u64, c.failed as u64);
         }
-        self.update(|(s, _)| s.phase = Some(AddPhase::Projecting));
-        let _projecting = self.projecting.lock().unwrap_or_else(|e| e.into_inner());
-        status.projected = project(&self.collection, &self.db)?;
         Ok(status)
     }
 }

@@ -1494,7 +1494,8 @@
         "description": "What adding to the music database is doing.",
         "enum": [
           "fetching",
-          "projecting"
+          "projecting",
+          "covers"
         ]
       },
       "AddRequest": {
@@ -1562,7 +1563,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/ProjectStatus",
-                "description": "The music database it built; null while running or if it failed."
+                "description": "The music database it built; null until it is built, or if that failed."
               },
               {
                 "type": "null"

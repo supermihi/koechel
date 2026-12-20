@@ -1141,6 +1141,8 @@ pub enum AddPhase {
     Fetching,
     /// Rebuilding the music database.
     Projecting,
+    /// Downloading the cover images of what was fetched; the releases are searchable.
+    Covers,
 }
 
 /// The running addition to the music database or, if none runs, the last one
@@ -1157,7 +1159,7 @@ pub struct AddStatus {
     /// Cover images downloaded, and not downloadable.
     pub covers_new: u64,
     pub covers_failed: u64,
-    /// The music database it built; null while running or if it failed.
+    /// The music database it built; null until it is built, or if that failed.
     pub projected: Option<ProjectStatus>,
 }
 
