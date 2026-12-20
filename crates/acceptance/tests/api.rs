@@ -1,4 +1,4 @@
-//! The HTTP API (decisions D27) against the `mvp` test instance: what is
+//! The HTTP API (decisions D27) against the `reference` test instance: what is
 //! specific to HTTP (error statuses) and the
 //! committed OpenAPI spec (D27). The walkthroughs over HTTP are in
 //! `walkthroughs.rs`.
@@ -12,10 +12,10 @@ use koechel_api::{Entity, GroupKey, Node, Query, Sort, SortField, SortLevel};
 const RACHMANINOV: &str = "44b16e44-da77-4580-b851-0d765904573e";
 const RACH_PC3: &str = "21b5596b-5b70-320c-bf3f-c7285f770783";
 
-/// The base URL of one server on the `mvp` instance, started once per test run.
+/// The base URL of one server on the `reference` instance, started once per test run.
 fn url() -> &'static str {
     static URL: OnceLock<String> = OnceLock::new();
-    URL.get_or_init(|| acceptance::serve_mvp("mvp-api-test"))
+    URL.get_or_init(|| acceptance::serve_reference("reference-api-test"))
 }
 
 fn client() -> Client {

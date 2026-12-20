@@ -1,5 +1,5 @@
 //! The TUI (decision D27) driven by key events against an in-process
-//! server on the `mvp` instance, rendered to a test backend. Asserts the
+//! server on the `reference` instance, rendered to a test backend. Asserts the
 //! keyboard model and what is on screen, not layout details.
 
 use std::sync::OnceLock;
@@ -20,7 +20,7 @@ const ARGERICH: &str = "3bb8b89e-5700-4d7a-aa0b-d48f8706831d";
 
 fn client() -> Client {
     static URL: OnceLock<String> = OnceLock::new();
-    Client::new(URL.get_or_init(|| acceptance::serve_mvp("mvp-tui-test")))
+    Client::new(URL.get_or_init(|| acceptance::serve_reference("reference-tui-test")))
 }
 
 fn app() -> App {

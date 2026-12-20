@@ -736,7 +736,7 @@ pub fn connect(server: Option<String>, dbs: &Databases) -> Result<Client> {
     let url = match server {
         Some(url) => url,
         None if dbs.db.is_none() && dbs.collection.is_none() => {
-            anyhow::bail!("no data: pass --server <url>, or --db <path> (or set KOECHEL_DB)")
+            anyhow::bail!("no data: pass --server <url>, or --home <directory> (or set KOECHEL_HOME)")
         }
         None => format!("http://{}", spawn(dbs, "127.0.0.1:0".parse()?)?),
     };

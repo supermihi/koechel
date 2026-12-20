@@ -3,7 +3,7 @@ name = "acceptance"
 version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
-description = "The acceptance tests, over HTTP against the mvp test instance"
+description = "The acceptance tests, over HTTP against the reference test instance"
 
 [dependencies]
 koechel = { path = "../koechel" }

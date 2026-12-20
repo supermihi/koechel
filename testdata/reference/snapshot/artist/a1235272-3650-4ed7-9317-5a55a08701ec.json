@@ -1,0 +1,56 @@
+{
+  "mbid": "a1235272-3650-4ed7-9317-5a55a08701ec",
+  "name": "Lee Morgan",
+  "sort_name": "Morgan, Lee",
+  "comment": "jazz trumpeter / composer",
+  "type": "Person",
+  "gender": "Male",
+  "area": "United States",
+  "begin": "1938-07-10",
+  "end": "1972-02-19",
+  "ended": true,
+  "aliases": [
+    {
+      "name": "リー・モーガン",
+      "sort_name": "リー・モーガン",
+      "locale": "ja",
+      "primary": true,
+      "type": "Artist name",
+      "ended": false
+    }
+  ],
+  "relationships": [
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "1828646b-445f-4380-9278-9a2b70ecb5c9",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "2b0c23ca-e451-484c-8c89-b490b9c3c565",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "7ef9b12c-c68d-41c1-9f42-d6d98358b3d7",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "906e0ad9-cf42-4c75-a170-5759c27a5bba",
+      "attributes": [],
+      "ended": false
+    }
+  ]
+}

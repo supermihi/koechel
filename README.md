@@ -24,10 +24,10 @@ You need a Rust toolchain (edition 2024, Rust ≥ 1.85). [mise](https://mise.jdx
 
 ### 1. Build a database
 
-The test collection `mvp` (`testdata/mvp/instance.yaml`) comes with a committed MusicBrainz snapshot, so you don't need a MusicBrainz mirror:
+The test collection `reference` (`testdata/reference/instance.yaml`) comes with a committed MusicBrainz snapshot, so you don't need a MusicBrainz mirror:
 
 ```sh
-cargo testdata rebuild     # → target/instances/mvp/kv.sqlite
+cargo testdata rebuild     # → target/instances/reference/kv.sqlite
 ```
 
 Run it again after schema changes. A stale database fails with SQL errors such as `no such column`.
@@ -40,13 +40,13 @@ cargo testdata covers      # → $KOECHEL_COVERS (with mise: target/covers), els
 
 ### 2. Point `kv` at it
 
-`kv` reads the database from `--db <path>` or the `KOECHEL_DB` environment variable. `mise.toml` sets `KOECHEL_DB` to the `mvp` database, so with mise there's nothing more to do. Without it:
+`kv` keeps its data in one directory, the home: `kv.sqlite` (the music database) and `collection.sqlite` (the collection database). It is given by `--home <dir>` or `KOECHEL_HOME`, default `~/.local/share/koechel`. `mise.toml` sets `KOECHEL_HOME` to the `reference` instance, so that development does not touch your real collection, and with mise there's nothing more to do. Without it:
 
 ```sh
-export KOECHEL_DB=$PWD/target/instances/mvp/kv.sqlite
+export KOECHEL_HOME=$PWD/target/instances/reference
 ```
 
-For local overrides, such as another instance, create an untracked `mise.local.toml`.
+To work on your own collection, unset the variable, which selects the default home `~/.local/share/koechel`: `env -u KOECHEL_HOME deno task serve` (fish: `set -e KOECHEL_HOME` lasts only until mise's next prompt hook). For other local overrides, create an untracked `mise.local.toml`.
 
 ### 3. Run
 
@@ -94,9 +94,9 @@ cargo kv match list ~/Music --tier A,B         # best evidence first; D: several
 cargo kv match show 17                         # releases that fit, and which file is which track
 ```
 
-The collection database is given by `--collection` or `KOECHEL_COLLECTION`. `mise.toml` sets it to a file in `target/`, so that development does not touch your real one, `~/.local/share/koechel/collection.sqlite`.
+The collection database is `collection.sqlite` in the home (see above).
 
-To try something on a real collection, use a throwaway database: `KOECHEL_COLLECTION=<temporary path> cargo kv inventory …` (likewise `kv match`). `kv serve` and the search commands fail if `KOECHEL_DB` names a missing file; `kv inventory` ignores it.
+To try something on a real collection, use a throwaway home: `KOECHEL_HOME=<temporary dir> cargo kv inventory …` (likewise `kv match`). `kv serve` and the search commands fail if the home has no `kv.sqlite`; `kv inventory` does not need it.
 
 `kv` and its `repl` and `tui` are [clients of the HTTP API](docs/reference/architecture.md#clients). `--server <url>` uses a running server, e.g. `cargo kv --server http://127.0.0.1:7878 results`.
 
@@ -133,4 +133,4 @@ cargo testdata fetch        # re-fetch the snapshot from a local MusicBrainz mir
                             # (needs MUSICBRAINZ_DATABASE_URL, e.g. in mise.local.toml; only on purpose)
 ```
 
-`cargo testdata` takes `--instance <name>` for test instances other than `mvp` (`testdata/<name>/`).
+`cargo testdata` takes `--instance <name>` for test instances other than `reference` (`testdata/<name>/`).

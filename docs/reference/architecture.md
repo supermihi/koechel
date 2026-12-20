@@ -20,7 +20,7 @@ Independent of that, **scan** records the user's audio files and their tags in t
 | `api` | wire types and the blocking client |
 | `term` | the terminal clients, API clients only: the query, `inventory` and `match` commands of `kv`, `kv repl`, `kv tui` (keyboard model in `tui/app.rs`), and the outline of results they print |
 | `testdata` | test instances; `cargo testdata fetch\|rebuild` |
-| `acceptance` | all acceptance tests, against the `mvp` instance |
+| `acceptance` | all acceptance tests, against the `reference` instance |
 
 ## API
 
@@ -34,6 +34,6 @@ The search API is stateless: every request carries the whole selection state and
 
 A test instance is a collection whose owned releases are written by hand and whose snapshot is committed. `testdata/<name>/instance.yaml` lists owned releases and settings; each entry's `why` states what it exercises (D6). `media:` trims a release in the snapshot and does not affect ownership (D38).
 
-The `testdata` crate supplies an instance's owned releases and settings to the two ingestion stages: `fetch` writes `testdata/<name>/snapshot/`, `rebuild` projects it into `target/instances/<name>/kv.sqlite`. The acceptance tests rebuild `mvp` into a database of their own and serve it over HTTP.
+The `testdata` crate supplies an instance's owned releases and settings to the two ingestion stages: `fetch` writes `testdata/<name>/snapshot/`, `rebuild` projects it into `target/instances/<name>/kv.sqlite`. The acceptance tests rebuild `reference` into a database of their own and serve it over HTTP.
 
 `testdata/audio/` holds tiny audio files for the inventory tests, which give every test its own collection database. `testdata/matching/extract.json` is what the matching tests know of MB, recorded by `cargo testdata extract`.

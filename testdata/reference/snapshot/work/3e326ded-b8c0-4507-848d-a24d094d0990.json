@@ -1,0 +1,195 @@
+{
+  "mbid": "3e326ded-b8c0-4507-848d-a24d094d0990",
+  "name": "The Truman Show",
+  "type": "Soundtrack",
+  "languages": [],
+  "attributes": [],
+  "iswcs": [],
+  "aliases": [],
+  "relationships": [
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "5ae54dee-4dba-49c0-802a-a3b3b3adfe9b",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "c755c612-184b-4aeb-b281-0970eb19ea40",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "00f0656d-bdfd-3493-a30f-3cbe15e3971e",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "0126e087-a07b-43aa-a8ac-281259bf772c",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "0da5b107-be63-4b92-a425-2e3cd239bf99",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "20aaa6ec-d109-49db-af6c-f10d056cd2e8",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "4a29e6d3-01de-4fe2-bf1e-6b0f6b2be4dc",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "55a20ed3-a2cf-49fc-8096-4363abc152e6",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "55de674f-cbcf-44eb-b52c-ca0394733cbc",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "69807f86-b4a1-4a8b-8cdd-2dac92f43bf6",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "7222e7ad-a582-45b2-882b-bd841dc68b93",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "7b5a1ee0-31f8-492d-bbf8-71467aa0c6dc",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "7bd38442-4059-4a34-b530-9423c9fc468a",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "8573c7aa-5bc3-4abd-a163-343a3368bbab",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "b83dd216-468b-4998-ad10-a9e819413126",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "bafbe7ba-7fa5-49f1-8938-18e31945c974",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "c430d39d-7644-47bf-a95c-022f49756cea",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "cf4b8bad-2c19-4f7f-8d73-39e4b38d707b",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "d055a2a0-6c11-42aa-9bb9-cbe7ee908e17",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "e84bb55d-522e-3ec1-890a-ae64fe417f53",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "ee75834c-37ec-4d55-bde1-6028774a10b1",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "ef53f306-c891-48c9-a6a7-bc5b04445f13",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "ffbbe1f5-f47f-4859-b8e6-4c8c2fa863a8",
+      "attributes": [],
+      "ended": false
+    }
+  ]
+}

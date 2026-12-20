@@ -24,10 +24,12 @@ use koechel_api::{
 /// The options of every `kv` command.
 #[derive(Args)]
 pub struct Global {
-    /// Köchel database, served in-process unless --server is given.
-    #[arg(long, env = "KOECHEL_DB", global = true)]
-    pub db: Option<PathBuf>,
-    /// Base URL of a running `kv serve` to use instead of --db,
+    /// The directory with the user's data: `kv.sqlite`, the music database
+    /// served in-process unless --server is given, and `collection.sqlite`;
+    /// default: `koechel` in the user's data directory.
+    #[arg(long, env = "KOECHEL_HOME", global = true)]
+    pub home: Option<PathBuf>,
+    /// Base URL of a running `kv serve` to use instead of --home,
     /// e.g. http://127.0.0.1:7878.
     #[arg(long, global = true)]
     pub server: Option<String>,

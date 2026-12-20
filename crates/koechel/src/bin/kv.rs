@@ -14,10 +14,6 @@ use koechel_term::cli;
 struct Cli {
     #[command(flatten)]
     global: cli::Global,
-    /// Collection database, for `inventory`, `match` and `serve`; default:
-    /// `koechel/collection.sqlite` in the user's data directory.
-    #[arg(long, env = "KOECHEL_COLLECTION", global = true)]
-    collection: Option<PathBuf>,
     /// MusicBrainz database, for `match run` and `serve`.
     #[arg(long, env = "MUSICBRAINZ_DATABASE_URL", global = true, hide_env_values = true)]
     mb: Option<String>,
@@ -29,7 +25,7 @@ struct Cli {
 enum Command {
     #[command(flatten)]
     Client(cli::Command),
-    /// Serve the HTTP API on --db and --collection (spec: `kv openapi`).
+    /// Serve the HTTP API on the databases in --home (spec: `kv openapi`).
     Serve {
         /// Address to listen on.
         #[arg(long, default_value = "127.0.0.1:7878")]
@@ -48,8 +44,10 @@ enum Command {
 }
 
 fn main() -> Result<()> {
-    let Cli { global, collection, mb, command } = Cli::parse();
-    let collection = collection.or_else(default_collection);
+    let Cli { global, mb, command } = Cli::parse();
+    let home = global.home.or_else(default_home);
+    let db = home.as_ref().map(|h| h.join("kv.sqlite"));
+    let collection = home.as_ref().map(|h| h.join("collection.sqlite"));
     let mb = mb.filter(|u| !u.is_empty()).map(Source::Mirror);
     match command {
         Command::Client(command) => {
@@ -58,13 +56,13 @@ fn main() -> Result<()> {
             let dbs = match command {
                 cli::Command::Inventory { .. } => Databases { collection, ..Default::default() },
                 cli::Command::Match { .. } => Databases { collection, mb, ..Default::default() },
-                _ => Databases { db: global.db, ..Default::default() },
+                _ => Databases { db, ..Default::default() },
             };
             cli::run(command, global.json, || serve::connect(global.server, &dbs))
         }
         Command::Serve { addr, web, covers } => {
             let covers = covers.or_else(koechel::covers::default_dir);
-            let dbs = Databases { db: global.db, collection, mb, covers };
+            let dbs = Databases { db, collection, mb, covers };
             serve::serve(&dbs, addr, web.as_deref())
         }
         Command::Openapi => {
@@ -74,10 +72,10 @@ fn main() -> Result<()> {
     }
 }
 
-fn default_collection() -> Option<PathBuf> {
+fn default_home() -> Option<PathBuf> {
     let data = match std::env::var_os("XDG_DATA_HOME").filter(|d| !d.is_empty()) {
         Some(d) => PathBuf::from(d),
         None => PathBuf::from(std::env::var_os("HOME")?).join(".local/share"),
     };
-    Some(data.join("koechel/collection.sqlite"))
+    Some(data.join("koechel"))
 }

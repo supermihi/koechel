@@ -1,5 +1,5 @@
 //! The stories (docs/stories/) as acceptance tests against the
-//! `mvp` test instance, through the HTTP API: every use case must be
+//! `reference` test instance, through the HTTP API: every use case must be
 //! fulfilled by the API (D27).
 //!
 //! Assert only what the story guarantees and what should survive
@@ -39,7 +39,7 @@ const PHILIPS_ALBUM: &str = "a298c867-56c2-30d3-a7d8-3957db844a38";
 /// test run.
 fn client() -> Client {
     static URL: OnceLock<String> = OnceLock::new();
-    Client::new(URL.get_or_init(|| acceptance::serve_mvp("mvp-test")))
+    Client::new(URL.get_or_init(|| acceptance::serve_reference("reference-test")))
 }
 
 fn query(pills: &[Pill]) -> Query {

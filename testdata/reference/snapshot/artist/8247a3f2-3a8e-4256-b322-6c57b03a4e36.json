@@ -1,0 +1,101 @@
+{
+  "mbid": "8247a3f2-3a8e-4256-b322-6c57b03a4e36",
+  "name": "Bill Evans",
+  "sort_name": "Evans, Bill",
+  "comment": "pianist",
+  "type": "Person",
+  "gender": "Male",
+  "area": "United States",
+  "begin": "1929-08-16",
+  "end": "1980-09-15",
+  "ended": true,
+  "aliases": [
+    {
+      "name": "ビル・エヴァンス",
+      "sort_name": "ビル・エヴァンス",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "Bill Evans & Tony Bennett",
+      "sort_name": "Duo",
+      "primary": false,
+      "ended": false
+    },
+    {
+      "name": "Evans, Bill",
+      "sort_name": "Evans, Bill",
+      "primary": false,
+      "ended": false
+    },
+    {
+      "name": "William John Evans",
+      "sort_name": "Evans, William John",
+      "primary": false,
+      "type": "Legal name",
+      "ended": false
+    }
+  ],
+  "relationships": [
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "b95bf3ce-6736-465a-be70-339692bae6a7",
+      "attributes": [
+        {
+          "name": "eponymous"
+        }
+      ],
+      "ended": false
+    },
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "d0630a08-3b40-4cb4-9f48-7d525262c1f6",
+      "attributes": [
+        {
+          "name": "eponymous"
+        },
+        {
+          "name": "original"
+        },
+        {
+          "name": "piano"
+        }
+      ],
+      "begin": "1959",
+      "end": "1980-09-15",
+      "ended": true
+    },
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "f137837b-fa55-48d1-8c85-f13961b3ac77",
+      "attributes": [
+        {
+          "name": "piano"
+        }
+      ],
+      "begin": "1958-04",
+      "end": "1959-08-17",
+      "ended": true
+    },
+    {
+      "type": "member of band",
+      "direction": "forward",
+      "target_type": "artist",
+      "target": "f3b0ddec-da41-442f-8b89-4f150e834d4c",
+      "attributes": [
+        {
+          "name": "piano"
+        }
+      ],
+      "ended": false
+    }
+  ]
+}

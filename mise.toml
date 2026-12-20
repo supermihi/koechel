@@ -1,4 +1,4 @@
-# Tools and environment. Personal settings (e.g. another KOECHEL_DB) go into
+# Tools and environment. Personal settings (e.g. another KOECHEL_HOME) go into
 # mise.local.toml, which is not tracked.
 min_version = "2026.12.0"
 
@@ -9,11 +9,9 @@ deno = "2.9"
 [env]
 # The `mb` inspection tool.
 _.path = ["{{config_root}}/tools/musicbrainz/target/release"]
-# Database for `cargo kv` and `cargo tui`: the mvp test instance,
-# built by `cargo testdata rebuild`.
-KOECHEL_DB = "{{config_root}}/target/instances/mvp/kv.sqlite"
-# Collection database: not the personal one, which holds irreplaceable data.
-KOECHEL_COLLECTION = "{{config_root}}/target/collection.sqlite"
-# Downloaded cover images.
+# Home of `cargo kv` and `cargo tui`: the reference test instance, built by
+# `cargo testdata rebuild`; not the personal one, which holds irreplaceable data.
+KOECHEL_HOME = "{{config_root}}/target/instances/reference"
+# Downloaded cover images, shared by all instances.
 KOECHEL_COVERS = "{{config_root}}/target/covers"
 DENO_DIR = "{{config_root}}/target/deno"

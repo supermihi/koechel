@@ -8,7 +8,7 @@ use testdata::Instance;
 #[derive(Parser)]
 struct Cli {
     /// Instance name (directory under testdata/).
-    #[arg(long, short, default_value = "mvp", global = true)]
+    #[arg(long, short, default_value = "reference", global = true)]
     instance: String,
     #[command(subcommand)]
     command: Command,

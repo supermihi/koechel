@@ -1,0 +1,23 @@
+{
+  "owned_releases": [
+    "356e4651-4cfd-4b22-a130-eb17154be7f8",
+    "3b1206b6-2173-406f-bb92-213e2fcef63b",
+    "62fce4a5-bb8f-4980-a800-b72314819cc5",
+    "9537cf50-756f-4cd8-91fe-48cc5f491cdc",
+    "9e53c190-5621-3848-8ae4-39ad9f7d9ace",
+    "a0bd7f76-f9c3-4ad0-a0c0-00d3ece8bac7",
+    "b2ae1470-5e36-4ca6-9844-99190d986791",
+    "b3203db0-659b-47ca-a463-d4101029f1eb",
+    "b9a2e7d4-f1e4-4d18-a730-d98ccb43c12a",
+    "d74365b0-288d-3b85-b344-7f9f603378b6",
+    "db669850-294d-496e-8e85-28c43f5faa71",
+    "e77099b5-521b-432b-8ac7-b81350e9f1ae"
+  ],
+  "mb_replication_sequence": 191346,
+  "counts": {
+    "artist": 237,
+    "recording": 357,
+    "release": 12,
+    "work": 369
+  }
+}

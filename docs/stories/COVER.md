@@ -10,7 +10,7 @@ I recognize my albums by their covers, and want to see them when I search and br
 
 Inside _Abbey Road_ I don't want to see the Abbey Road cover on every song: the album has said it. A recording that is also on another album shows only that one's cover.
 
-**Related data**: the recordings of WP-ALL; for an album whose owned release has no front cover, _Kind of Blue_ in `mvp`.
+**Related data**: the recordings of WP-ALL; for an album whose owned release has no front cover, _Kind of Blue_ in `reference`.
 
 ## Acceptance criteria
 
