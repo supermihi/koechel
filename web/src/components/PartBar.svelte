@@ -5,6 +5,8 @@
 
   /** The fill of a part; parked is hatched, not told by colour alone. */
   export const FILL: Record<PartKey, string> = {
+    approved: "bg-owned",
+    matched: "bg-owned/50",
     A: "bg-tier-a",
     B: "bg-tier-b",
     C: "bg-tier-c",

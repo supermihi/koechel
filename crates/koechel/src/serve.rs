@@ -22,7 +22,7 @@ use axum::routing::get;
 use axum::Router;
 use koechel_api::client::Client;
 use koechel_api::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Query, Results, ScanRequest,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, CollectionRelease, ConfirmRequest, Coverage, ErrorBody, FetchStatus, ProjectStatus, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Query, Results, ScanRequest,
     ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
 };
 use tokio::net::TcpListener;
@@ -34,6 +34,8 @@ use utoipa_axum::routes;
 use crate::candidates::MatchRunner;
 use crate::collection::{self, Collection, Scanner};
 use crate::covers;
+use crate::ingest::{self, FetchRunner};
+use crate::releases::Refused;
 use crate::mbdata;
 use crate::query::Engine;
 
@@ -58,6 +60,9 @@ struct App {
     covers: Option<Arc<PathBuf>>,
     scanner: Option<Scanner>,
     matcher: Option<MatchRunner>,
+    fetcher: Option<FetchRunner>,
+    /// Held while projecting.
+    projecting: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl App {
@@ -68,7 +73,20 @@ impl App {
             covers: dbs.covers.clone().map(Arc::new),
             scanner: dbs.collection.as_deref().map(Scanner::new),
             matcher: dbs.collection.as_deref().zip(dbs.mb.as_ref()).map(|(c, mb)| MatchRunner::new(c, mb)),
+            fetcher: match (&dbs.collection, &dbs.mb) {
+                (Some(c), Some(mbdata::Source::Mirror(url))) => Some(FetchRunner::new(c, url, dbs.covers.as_deref())),
+                _ => None,
+            },
+            projecting: Arc::default(),
         }
+    }
+
+    fn fetcher(&self) -> std::result::Result<FetchRunner, ApiError> {
+        let missing = match self.collection {
+            Some(_) => ApiError(StatusCode::SERVICE_UNAVAILABLE, "the server has no MusicBrainz mirror".into()),
+            None => no_collection(),
+        };
+        self.fetcher.clone().ok_or(missing)
     }
 
     fn matcher(&self) -> std::result::Result<MatchRunner, ApiError> {
@@ -649,6 +667,139 @@ async fn candidate(State(app): State<App>, UrlPath(id): UrlPath<i64>) -> ApiResu
     found("candidate", &id.to_string(), with_collection(app, move |c| c.candidate(id)).await?)
 }
 
+impl From<Refused> for ApiError {
+    fn from(r: Refused) -> Self {
+        match r {
+            Refused::NotFound(e) => ApiError(StatusCode::NOT_FOUND, e),
+            Refused::Invalid(e) => ApiError(StatusCode::BAD_REQUEST, e),
+            Refused::Conflict(e) => ApiError(StatusCode::CONFLICT, e),
+        }
+    }
+}
+
+/// Take the files of a candidate as one of its releases.
+///
+/// The release becomes part of the collection, matched: each of its MB tracks
+/// with the candidate's file for it. Its files are no longer matched, nor in
+/// other candidates.
+#[utoipa::path(
+    post,
+    path = "/api/candidates/{id}/confirm",
+    params(("id" = i64, Path, description = "Candidate id, as listed")),
+    request_body = ConfirmRequest,
+    responses(
+        (status = 200, body = CollectionRelease),
+        (status = 404, description = "No such candidate, or it is hidden", body = ErrorBody),
+        (status = 409, description = "The release, or one of the files, is in the collection already", body = ErrorBody),
+        (status = "4XX", description = "Malformed request, or a release that is not one of the candidate's", body = ErrorBody),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn confirm(
+    State(app): State<App>,
+    UrlPath(id): UrlPath<i64>,
+    body: std::result::Result<Json<ConfirmRequest>, JsonRejection>,
+) -> ApiResult<CollectionRelease> {
+    let Json(request) = body?;
+    Ok(Json(with_collection(app, move |c| c.confirm(id, &request.release_id)).await??))
+}
+
+/// The releases of the collection, in the order they were matched.
+#[utoipa::path(
+    get,
+    path = "/api/releases",
+    responses(
+        (status = 200, body = Vec<CollectionRelease>),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn releases(State(app): State<App>) -> ApiResult<Vec<CollectionRelease>> {
+    Ok(Json(with_collection(app, |c| c.releases()).await?))
+}
+
+/// Approve a release of the collection.
+///
+/// The next fetch and projection take it into the music database. Approving
+/// an approved release changes nothing.
+#[utoipa::path(
+    post,
+    path = "/api/releases/{id}/approve",
+    params(("id" = String, Path, description = "Release MBID")),
+    responses(
+        (status = 200, body = CollectionRelease),
+        (status = 404, description = "The release is not in the collection", body = ErrorBody),
+        (status = 503, description = "The server has no collection database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn approve(State(app): State<App>, UrlPath(id): UrlPath<String>) -> ApiResult<CollectionRelease> {
+    Ok(Json(with_collection(app, move |c| c.approve(&id)).await??))
+}
+
+/// Start fetching the approved releases from MusicBrainz.
+///
+/// It runs in the background and replaces what was fetched before. It takes
+/// what the music database is made of, and downloads the cover images that
+/// are missing. The music database changes only with the next projection.
+#[utoipa::path(
+    post,
+    path = "/api/fetch",
+    responses(
+        (status = 202, description = "Started", body = FetchStatus),
+        (status = 409, description = "A fetch is running", body = ErrorBody),
+        (status = 503, description = "The server has no collection database or no MusicBrainz mirror", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn start_fetch(State(app): State<App>) -> std::result::Result<(StatusCode, Json<FetchStatus>), ApiError> {
+    let runner = app.fetcher()?;
+    if !runner.start() {
+        return Err(ApiError(StatusCode::CONFLICT, "a fetch is running".into()));
+    }
+    Ok((StatusCode::ACCEPTED, Json(runner.status())))
+}
+
+/// The progress or outcome of the fetch.
+#[utoipa::path(
+    get,
+    path = "/api/fetch",
+    responses(
+        (status = 200, body = FetchStatus),
+        (status = 503, description = "The server has no collection database or no MusicBrainz mirror", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn fetch_status(State(app): State<App>) -> ApiResult<FetchStatus> {
+    Ok(Json(app.fetcher()?.status()))
+}
+
+/// Rebuild the music database from what was last fetched.
+///
+/// Searches see the new database once it is complete.
+#[utoipa::path(
+    post,
+    path = "/api/project",
+    responses(
+        (status = 200, body = ProjectStatus),
+        (status = 409, description = "Nothing is fetched yet, or a fetch or projection is running", body = ErrorBody),
+        (status = 503, description = "The server has no collection database or no music database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn project(State(app): State<App>) -> ApiResult<ProjectStatus> {
+    let collection = app.collection.clone().ok_or_else(no_collection)?;
+    let db = app.db.clone().ok_or_else(|| ApiError(StatusCode::SERVICE_UNAVAILABLE, "the server has no music database".into()))?;
+    let busy = |what: &str| ApiError(StatusCode::CONFLICT, format!("a {what} is running"));
+    let _projecting = app.projecting.try_lock().map_err(|_| busy("projection"))?;
+    if app.fetcher.as_ref().is_some_and(|f| f.status().running) {
+        return Err(busy("fetch"));
+    }
+    let status = blocking(move || ingest::project(&collection, &db)).await?;
+    status.map(Json).ok_or_else(|| ApiError(StatusCode::CONFLICT, "nothing is fetched yet".into()))
+}
+
 /// The API's router and spec, from the same route list.
 fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
@@ -669,6 +820,11 @@ fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
         .routes(routes!(start_match, match_status))
         .routes(routes!(candidates))
         .routes(routes!(candidate))
+        .routes(routes!(confirm))
+        .routes(routes!(releases))
+        .routes(routes!(approve))
+        .routes(routes!(start_fetch, fetch_status))
+        .routes(routes!(project))
         .split_for_parts()
 }
 

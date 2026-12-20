@@ -137,7 +137,7 @@ fn entity_details_artist_and_work() {
 /// A server on a home without `kv.sqlite` starts on an empty collection,
 /// and creates the database.
 #[test]
-fn a_missing_database_is_an_empty_collection() {
+fn ingest_search_a_missing_database_is_an_empty_collection() {
     let dir = workspace_root().join("target/instances/empty-home-api-test");
     let _ = std::fs::remove_dir_all(&dir);
     let db = dir.join("kv.sqlite");

@@ -2,15 +2,15 @@
 
 ## Data flow
 
-Owned releases + MB mirror → **fetch** → snapshot (raw JSON, one file per entity) → **project** → SQLite → query engine → HTTP API → clients.
+Approved releases + MB mirror → **fetch** → snapshot (raw JSON, one file per entity) → **project** → `kv.sqlite` → query engine → HTTP API → clients.
 
-Only fetch and match need the mirror (D3). It includes owned releases, their tracks, linked works with all `parts` ancestors, and all referenced artists with aliases and band memberships; other relationships stay references. All model logic is in project.
+For a home, fetch and project are separate API calls (`ingest.rs`); the approved releases and settings come from `collection.yaml`, the snapshot is `snapshot/` next to it (D38). Only fetch and match need the mirror (D3). It includes owned releases, their tracks, linked works with all `parts` ancestors, and all referenced artists with aliases and band memberships; other relationships stay references. All model logic is in project.
 
 Fetch also downloads the albums' cover images from the Cover Art Archive (D55, `covers.rs`) into a cache directory that is no part of the snapshot or the database. The server delivers them from there; a missing image is not an error for anything else.
 
 Independent of that, **scan** records the user's audio files and their tags in `collection.sqlite` (D38, D49): table definitions in `collection.sql`, scan and coverage report in `collection.rs`, tag reading in `tags.rs`. Roots and parks come from `collection.yaml` (`collection_file.rs`); parked paths (D51, `parking.rs`) are scanned like all others. Scanning needs neither MB nor `kv.sqlite`.
 
-**match** compares the inventory with the MB mirror and stores *candidates* in `collection.sqlite`, releases that sets of files could belong to ([files](files.md), D43): the rules in `matching.rs`, what is read from MB in `mbdata.rs`, running and storing in `candidates.rs`. Viewing candidates does not need the mirror.
+**match** compares the inventory with the MB mirror and stores *candidates* in `collection.sqlite`, releases that sets of files could belong to ([files](files.md), D43): the rules in `matching.rs`, what is read from MB in `mbdata.rs`, running and storing in `candidates.rs`. Viewing candidates does not need the mirror. Confirming one adds its release to `collection.yaml`; it is approved there for fetch (`releases.rs`).
 
 ## Crates
 
@@ -18,13 +18,13 @@ Independent of that, **scan** records the user's audio files and their tags in `
 |---|---|
 | `koechel` | inventory, matching, fetch, projection, query engine, server (`kv serve`); the binary `kv`, which connects the terminal clients to it |
 | `api` | wire types and the blocking client |
-| `term` | the terminal clients, API clients only: the query, `inventory` and `match` commands of `kv`, `kv repl`, `kv tui` (keyboard model in `tui/app.rs`), and the outline of results they print |
+| `term` | the terminal clients, API clients only: the query, `inventory`, `match`, `release`, `fetch` and `project` commands of `kv`, `kv repl`, `kv tui` (keyboard model in `tui/app.rs`), and the outline of results they print |
 | `testdata` | test instances; `cargo testdata fetch\|rebuild` |
 | `acceptance` | all acceptance tests, against the `reference` instance |
 
 ## API
 
-The search API is stateless: every request carries the whole selection state and gets complete results, without pagination. Queries are `POST`, entities `GET` by kind and id (D27). Reads take path and query parameters; writes take one JSON body, options included; responses are JSON, errors an `ErrorBody`. A *row* is a result's summary addressing an entity. The inventory API (`/api/inventory`) changes durable state; a scan is started, then polled. So is a match (`/api/match`), whose outcome is at `/api/candidates`. The reference is the generated spec, `crates/api/openapi.json` (D27).
+The search API is stateless: every request carries the whole selection state and gets complete results, without pagination. Queries are `POST`, entities `GET` by kind and id (D27). Reads take path and query parameters; writes take one JSON body, options included; responses are JSON, errors an `ErrorBody`. A *row* is a result's summary addressing an entity. The inventory API (`/api/inventory`) changes durable state; a scan is started, then polled. So are a match (`/api/match`), whose outcome is at `/api/candidates`, and a fetch (`/api/fetch`); a projection (`/api/project`) answers when done. The reference is the generated spec, `crates/api/openapi.json` (D27).
 
 ## Clients
 

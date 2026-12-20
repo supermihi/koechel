@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use anyhow::{Context, Result, bail};
 use koechel_api::{
     Amount, CandidateDetail, CandidateEdition, CandidateList, CandidateSummary, CandidateMbTrack, DirectoryProgress,
-    Evidence, MatchStatus, Progress, ProgressCounts, Tier, TierAmount,
+    Evidence, MatchStatus, Progress, ProgressCounts, ReleaseState, Tier, TierAmount,
 };
 use rusqlite::params;
 
@@ -46,7 +46,8 @@ fn number(s: &str) -> Option<i32> {
 }
 
 impl Collection {
-    /// The files that can be matched: readable, there, in scope, not parked.
+    /// The files that can be matched: readable, there, in scope, neither
+    /// parked nor matched.
     fn open_files(&self) -> Result<Vec<(Seen, String, Option<i64>)>> {
         let (settings, marks) = (self.settings()?, self.marks()?);
         let mut stmt = self.conn.prepare(
@@ -56,7 +57,15 @@ impl Collection {
         let all = stmt
             .query_map([], |r| Ok(((r.get(0)?, r.get(1)?, r.get(2)?), r.get(3)?, r.get(4)?)))?
             .collect::<rusqlite::Result<Vec<(Seen, String, Option<i64>)>>>()?;
-        Ok(all.into_iter().filter(|(_, p, _)| in_scope(&settings, p) && !marks.parked(p)).collect())
+        let open = |p: &String| in_scope(&settings, p) && !marks.parked(p) && self.decisions.release_of(p).is_none();
+        Ok(all.into_iter().filter(|(_, p, _)| open(p)).collect())
+    }
+
+    /// The ids of the files of the collection's releases.
+    fn matched_files(&self) -> Result<HashSet<i64>> {
+        let mut stmt = self.conn.prepare("SELECT id, path FROM file")?;
+        let all = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<Vec<(i64, String)>>>()?;
+        Ok(all.into_iter().filter(|(_, p)| self.decisions.release_of(p).is_some()).map(|(id, _)| id).collect())
     }
 
     fn match_input(&self) -> Result<(Vec<Seen>, Vec<File>)> {
@@ -139,9 +148,11 @@ impl Collection {
     }
 
     /// The candidates of these tiers (all if empty) with a file in `path`.
-    /// Those with a file that cannot be matched any more are hidden.
+    /// Those with a matched file are left out, those with another file that
+    /// cannot be matched any more are hidden.
     pub fn candidates(&self, tiers: &[Tier], path: Option<&str>) -> Result<CandidateList> {
         let path: Option<String> = path.map(normal);
+        let matched = self.matched_files()?;
         let open: HashMap<i64, (Seen, String)> = self.open_files()?.into_iter().map(|(s, p, _)| (s.0, (s, p))).collect();
         let outdated = self.outdated(open.values().map(|(s, _)| s))?;
 
@@ -163,6 +174,9 @@ impl Collection {
             let files = mb_tracks
                 .query_map([r.get::<_, i64>(2)?], |r| Ok((r.get(0)?, r.get(1)?)))?
                 .collect::<rusqlite::Result<Vec<(i64, bool)>>>()?;
+            if files.iter().any(|(f, _)| matched.contains(f)) {
+                continue;
+            }
             let paths: Option<Vec<String>> = files.iter().map(|(f, _)| open.get(f).map(|o| o.1.clone())).collect();
             let Some(mut paths) = paths else {
                 hidden += 1;
@@ -255,7 +269,12 @@ impl Collection {
             let child = child.map(|c| children.entry(c).or_insert_with(empty));
             for c in [Some(&mut total), child].into_iter().flatten() {
                 c.all.add(amount);
-                let part = if marks.parked(&file) {
+                let release = self.decisions.release_of(&file).map(|r| r.state);
+                let part = if release == Some(ReleaseState::Approved) {
+                    &mut c.approved
+                } else if release == Some(ReleaseState::Matched) {
+                    &mut c.matched
+                } else if marks.parked(&file) {
                     &mut c.parked
                 } else if error {
                     &mut c.unreadable

@@ -1,6 +1,7 @@
 <!-- The ingestion page (INGEST-DASH): where the files stand, by directory,
-     and the candidates to work on, best evidence first. Its view lives in
-     the URL's fragment. -->
+     the candidates to work on, best evidence first, and the releases of the
+     collection on their way into the music database. Its view lives in the
+     URL's fragment. -->
 <script lang="ts">
   import { onMount } from "svelte";
   import { duration, totalLength } from "../lib/display.ts";
@@ -45,6 +46,7 @@
   });
 
   const total = $derived(ing.progress?.total ?? null);
+  const matched = $derived(ing.releases.filter((r) => r.state === "matched"));
   const dir = $derived(ing.progress?.path ?? null);
 
   function toggle(t: Tier) {
@@ -137,6 +139,57 @@
     {#if ing.error}<span class="text-danger">{ing.error}</span>{/if}
   </section>
 
+  <!-- The releases of the collection, and the way into the music database. -->
+  <section class="space-y-2 text-sm" aria-labelledby="collection">
+    <h2 id="collection" class="font-semibold">Collection</h2>
+    {#if ing.releases.length === 0}
+      <p class="text-muted">No releases yet: open a candidate and confirm the release its files are.</p>
+    {:else}
+      <ul class="divide-y divide-line">
+        {#each ing.releases as r (r.release_id)}
+          <li class="flex items-baseline gap-2 py-1">
+            <span class="min-w-0 flex-1 truncate"><span class="font-medium">{r.title}</span> <span class="text-muted">{r.artist}</span></span>
+            <span class="shrink-0 text-xs text-faint">{r.files} files</span>
+            {#if r.state === "approved"}
+              <span class="w-20 shrink-0 text-right text-xs text-faint">approved</span>
+            {:else}
+              <button class="{button} w-20 shrink-0" onclick={() => ing.approve([r.release_id])}>Approve</button>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+      {#if matched.length > 1}
+        <button class={button} onclick={() => ing.approve(matched.map((r) => r.release_id))}>Approve all {matched.length}</button>
+      {/if}
+      <span class="flex items-center gap-2">
+        <button class={button} disabled={!ing.fetch || ing.fetch.running} title="Take the approved releases from MusicBrainz" onclick={() => ing.startFetch()}>Fetch</button>
+        <span class="text-faint">
+          {#if !ing.fetch}
+            no MusicBrainz mirror on the server
+          {:else if ing.fetch.running}
+            fetching…
+          {:else if ing.fetch.failure}
+            <span class="text-danger">{ing.fetch.failure}</span>
+          {:else if ing.fetch.releases > 0}
+            {ing.fetch.releases} releases fetched
+          {/if}
+        </span>
+      </span>
+      <span class="flex items-center gap-2">
+        <button class={button} disabled={ing.projecting || ing.fetch?.running} title="Rebuild the music database from what was fetched" onclick={() => ing.project()}>Project</button>
+        <span class="text-faint">
+          {#if ing.projecting}
+            projecting…
+          {:else if ing.projected}
+            {ing.projected.releases} releases: {ing.projected.albums} albums, {ing.projected.recordings} recordings{#if ing.projected.unfetched > 0}; {ing.projected.unfetched} approved releases not fetched yet{/if}
+          {/if}
+        </span>
+      </span>
+    </div>
+  </section>
+
 
   {#if total}
     <!-- Where the files stand: the bar, and its numbers as a table. -->
@@ -223,6 +276,14 @@
                 <span class="text-muted">{e.artist}</span>
                 <span class="text-faint">{[e.date, e.country, e.format, e.catalog_number].filter(Boolean).join(" · ")}</span>
                 <a class="ml-auto text-xs text-faint hover:underline" href="https://musicbrainz.org/release/{e.release_id}" target="_blank" rel="noreferrer">MusicBrainz ↗</a>
+                <button
+                  class={button}
+                  title="These files are this release: add it to the collection, matched"
+                  onclick={(ev) => {
+                    ev.preventDefault();
+                    ing.confirm(d.summary.id, e.release_id);
+                  }}
+                >This is it</button>
               </summary>
               <table class="w-full table-fixed text-xs">
                 <thead class="text-left text-faint">

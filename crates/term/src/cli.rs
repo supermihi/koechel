@@ -17,7 +17,7 @@ use koechel_api::client::Client;
 use crate::display::{around_title, by, names, title};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
 use koechel_api::{
-    CandidateDetail, CandidateList, CoverageCounts, Evidence, GroupKey, InventorySettingsChange, ParkChange, ParkMark,
+    CandidateDetail, CandidateList, CollectionRelease, CoverageCounts, ReleaseState, Evidence, GroupKey, InventorySettingsChange, ParkChange, ParkMark,
     ParkRequest, Pill, Query, RecordingRow, Root, ScanRequest, Tier, UnparkRequest,
 };
 
@@ -84,6 +84,26 @@ pub enum Command {
         #[command(subcommand)]
         command: MatchCommand,
     },
+    /// The releases of your collection.
+    Release {
+        #[command(subcommand)]
+        command: ReleaseCommand,
+    },
+    /// Fetch the approved releases from MusicBrainz, and wait for the end.
+    Fetch,
+    /// Rebuild the music database from what was fetched.
+    Project,
+}
+
+#[derive(Subcommand)]
+pub enum ReleaseCommand {
+    /// The releases of the collection.
+    List,
+    /// Approve releases, by MBID, for the next fetch and projection.
+    Approve {
+        #[arg(required = true)]
+        ids: Vec<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -149,6 +169,13 @@ pub enum MatchCommand {
         /// List the tracks of all editions, not only those of the first.
         #[arg(long)]
         all: bool,
+    },
+    /// Take a candidate's files as one of its releases.
+    Confirm {
+        id: i64,
+        /// Release MBID; needed if the candidate has several editions.
+        #[arg(long)]
+        release: Option<String>,
     },
 }
 
@@ -265,6 +292,31 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
         Command::Tui { start } => crate::tui::run(connect()?, start.into()),
         Command::Inventory { command } => inventory(&connect()?, command, json),
         Command::Match { command } => matching(&connect()?, command, json),
+        Command::Release { command } => release(&connect()?, command, json),
+        Command::Fetch => {
+            let client = connect()?;
+            let mut status = client.start_fetch()?;
+            while status.running {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                status = client.fetch_status()?;
+            }
+            if let Some(f) = status.failure {
+                anyhow::bail!("{f}");
+            }
+            emit(json, &status, |s| {
+                vec![format!(
+                    "fetched {} releases, {} entities; covers: {} downloaded, {} already there, {} failed",
+                    s.releases, s.entities, s.covers_new, s.covers_present, s.covers_failed
+                )]
+            })
+        }
+        Command::Project => emit(json, &connect()?.project()?, |s| {
+            let mut lines = vec![format!("{} releases: {} albums, {} recordings", s.releases, s.albums, s.recordings)];
+            if s.unfetched > 0 {
+                lines.push(format!("{} approved releases are not fetched yet: `kv fetch`", s.unfetched));
+            }
+            lines
+        }),
     }
 }
 
@@ -398,6 +450,37 @@ fn matching(client: &Client, command: MatchCommand, json: bool) -> Result<()> {
             emit(json, &client.candidates(&tiers, path.as_deref())?, candidate_lines)
         }
         MatchCommand::Show { id, all } => emit(json, &client.candidate(id)?, |c| candidate_detail_lines(c, all)),
+        MatchCommand::Confirm { id, release } => {
+            let release = match release {
+                Some(r) => r,
+                None => {
+                    let c = client.candidate(id)?;
+                    match c.editions.as_slice() {
+                        [e] => e.release_id.clone(),
+                        _ => anyhow::bail!("candidate {id} has {} editions: choose one with --release", c.editions.len()),
+                    }
+                }
+            };
+            emit(json, &client.confirm(id, &release)?, |r| vec![release_line(r)])
+        }
+    }
+}
+
+fn release_line(r: &CollectionRelease) -> String {
+    let state = match r.state {
+        ReleaseState::Matched => "matched ",
+        ReleaseState::Approved => "approved",
+    };
+    format!("{state}  {} — {} ({} files)  {}", r.title, r.artist, r.files, r.release_id)
+}
+
+fn release(client: &Client, command: ReleaseCommand, json: bool) -> Result<()> {
+    match command {
+        ReleaseCommand::List => emit(json, &client.releases()?, |all| all.iter().map(release_line).collect()),
+        ReleaseCommand::Approve { ids } => {
+            let approved = ids.iter().map(|id| client.approve(id)).collect::<Result<Vec<_>, _>>()?;
+            emit(json, &approved, |all| all.iter().map(release_line).collect())
+        }
     }
 }
 

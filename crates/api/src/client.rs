@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, Coverage, ErrorBody, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Pill, Query, Results,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, CollectionRelease, ConfirmRequest, Coverage, FetchStatus, ProjectStatus, ErrorBody, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Pill, Query, Results,
     ScanRequest, ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
 };
 
@@ -147,6 +147,34 @@ impl Client {
 
     pub fn candidate(&self, id: i64) -> Result<CandidateDetail> {
         self.get(&format!("candidates/{id}"))
+    }
+
+    /// Take a candidate's files as the release `release_id`, one of its editions.
+    pub fn confirm(&self, candidate: i64, release_id: &str) -> Result<CollectionRelease> {
+        self.post(&format!("candidates/{candidate}/confirm"), &ConfirmRequest { release_id: release_id.into() })
+    }
+
+    /// The releases of the collection.
+    pub fn releases(&self) -> Result<Vec<CollectionRelease>> {
+        self.get("releases")
+    }
+
+    pub fn approve(&self, release_id: &str) -> Result<CollectionRelease> {
+        read(self.agent.post(self.url(&format!("releases/{release_id}/approve"))).send_empty()?)
+    }
+
+    /// Start fetching the approved releases; status 409 if a fetch is running.
+    pub fn start_fetch(&self) -> Result<FetchStatus> {
+        read(self.agent.post(self.url("fetch")).send_empty()?)
+    }
+
+    pub fn fetch_status(&self) -> Result<FetchStatus> {
+        self.get("fetch")
+    }
+
+    /// Rebuild the music database from what was fetched.
+    pub fn project(&self) -> Result<ProjectStatus> {
+        read(self.agent.post(self.url("project")).send_empty()?)
     }
 
     /// Display name of a pill's entity; `None` if there is no such entity.

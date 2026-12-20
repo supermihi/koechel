@@ -112,33 +112,53 @@ impl Collection {
     }
 
     /// Replace the settings by those [`canonical`] made of the user's. A root
-    /// of a known name with another path is moved: its files and parks follow.
-    /// A removed root's files are forgotten, and so are its parks if `force`;
-    /// the inner error says which roots hold parks otherwise.
+    /// of a known name with another path is moved: its files, parks and
+    /// matched releases follow. A removed root's files are forgotten, and so
+    /// are its parks and the releases with a file in it if `force`; the inner
+    /// error says which roots hold them otherwise.
     pub fn set_settings(&mut self, s: &InventorySettings, force: bool) -> Result<std::result::Result<(), String>> {
         self.decide(|d| {
+            // A path in its root of the new settings, if that is kept.
+            let moved = |path: &str| -> Option<String> {
+                let old = d.roots.iter().find(|r| within(path, &r.path))?;
+                let new = s.roots.iter().find(|r| r.name == old.name)?;
+                let rest = Path::new(path).strip_prefix(&old.path).ok()?;
+                Some(normal(&Path::new(&new.path).join(rest).to_string_lossy()))
+            };
             let removed: Vec<&Root> = d.roots.iter().filter(|r| !s.roots.iter().any(|n| n.name == r.name)).collect();
             let held: Vec<String> = removed
                 .iter()
                 .filter_map(|r| {
-                    let n = d.parks.iter().filter(|p| within(&p.path, &r.path)).count();
-                    (n > 0).then(|| format!("{} holds {n} parks", r.name))
+                    let parks = d.parks.iter().filter(|p| within(&p.path, &r.path)).count();
+                    let in_root = |rel: &&collection_file::Release| rel.tracks.iter().any(|t| within(&t.file, &r.path));
+                    let releases = d.releases.iter().filter(in_root).count();
+                    let what: Vec<String> = [(parks, "parks"), (releases, "matched releases")]
+                        .iter()
+                        .filter(|(n, _)| *n > 0)
+                        .map(|(n, w)| format!("{n} {w}"))
+                        .collect();
+                    (!what.is_empty()).then(|| format!("{} holds {}", r.name, what.join(" and ")))
                 })
                 .collect();
             if !held.is_empty() && !force {
                 return Err(format!("{}; removing it drops them", held.join(", ")));
             }
-            // Parks are kept relative to their roots.
-            let mut parks = vec![];
-            for p in &d.parks {
-                let Some(old) = d.roots.iter().find(|r| within(&p.path, &r.path)) else { continue };
-                let Some(new) = s.roots.iter().find(|r| r.name == old.name) else { continue };
-                let rest = Path::new(&p.path).strip_prefix(&old.path).map_err(|e| e.to_string())?;
-                parks.push(Park { path: normal(&Path::new(&new.path).join(rest).to_string_lossy()), note: p.note.clone() });
-            }
+            // Parks and releases are kept relative to their roots.
+            let mut parks: Vec<Park> =
+                d.parks.iter().filter_map(|p| Some(Park { path: moved(&p.path)?, note: p.note.clone() })).collect();
             parks.sort_by(|a, b| a.path.cmp(&b.path));
+            let mut releases = vec![];
+            for r in &d.releases {
+                let tracks: Option<Vec<_>> = r
+                    .tracks
+                    .iter()
+                    .map(|t| Some(collection_file::Track { file: moved(&t.file)?, ..t.clone() }))
+                    .collect();
+                releases.extend(tracks.map(|tracks| collection_file::Release { tracks, ..r.clone() }));
+            }
             d.roots = s.roots.clone();
             d.parks = parks;
+            d.releases = releases;
             Ok(())
         })
     }

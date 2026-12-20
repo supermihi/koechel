@@ -4,11 +4,11 @@ How audio files become owned releases (D38). There are three layers: the *invent
 
 ## The collection file
 
-`collection.yaml` holds the roots, by name, and the parks. A path in it is relative to a root, `<root name>/<rest>`. Köchel reads it at every request, so a hand edit takes effect at once, and writes it whole, without its comments. A database whose version differs is rebuilt empty, and the next scan and match refill it.
+`collection.yaml` holds the settings of the music database (the `languages` of names), the roots, by name, the parks, and the releases of the collection. A path in it is relative to a root, `<root name>/<rest>`. Köchel reads it at every request, so a hand edit takes effect at once, and writes it whole, without its comments. A database whose version differs is rebuilt empty, and the next scan and match refill it.
 
 ## Inventory
 
-- The inventory covers *roots*: directories with a fixed name (D38). A root given a new directory is moved there; its files and parks follow, and the next scan finds them unchanged. A removed root's files are forgotten; one holding parks is removed only when forced, which drops them.
+- The inventory covers *roots*: directories with a fixed name (D38). A root given a new directory is moved there; its files, parks and releases follow, and the next scan finds them unchanged. A removed root's files are forgotten; one holding parks or files of releases is removed only when forced, which drops them, a release as a whole.
 - A file is identified by its path (D49). A retagged file stays the same, a moved one becomes a missing and a new one.
 - All textual tags are stored as they are in the file; which IDs they contain is derived when reading. Formats that cannot be read are recorded as unreadable.
 - A scan reads a file again only if its size or modification time changed, or on request. Files that vanish are marked missing, never deleted. A root that is unavailable or suddenly empty fails the scan.
@@ -30,6 +30,15 @@ The *tier* is the kind of evidence. It is shown to the user and orders the queue
 | E | incomplete coverage, or text / AcoustID only |
 
 Matching is a pure function of the inventory and MB, and each match replaces all candidates, so nothing may refer to their IDs. What is shown of MB is copied, so viewing candidates needs no mirror.
+
+## Releases
+
+A release of the collection is *matched* or *approved* (D38).
+
+- Confirming a candidate for one of its editions adds that release, matched, with the candidate's file for each of its MB tracks: MB track ID, disc, position and MB recording ID. A release, and a file, is in the collection once.
+- Matched files are left out of matching, and candidates with one are dropped.
+- Approving a release makes it part of the next fetch. Fetch writes the approved releases' subgraph to `snapshot/` next to `collection.yaml`, project replaces `kv.sqlite` by its projection (D3). Searches see the new database only when it is complete.
+- Undoing a match or an approval is editing `collection.yaml`.
 
 ## Parking
 

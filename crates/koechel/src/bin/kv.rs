@@ -14,9 +14,13 @@ use koechel_term::cli;
 struct Cli {
     #[command(flatten)]
     global: cli::Global,
-    /// MusicBrainz database, for `match run` and `serve`.
+    /// MusicBrainz database, for `match run`, `fetch` and `serve`.
     #[arg(long, env = "MUSICBRAINZ_DATABASE_URL", global = true, hide_env_values = true)]
     mb: Option<String>,
+    /// Directory of the cover images, for `fetch` and `serve`; default:
+    /// `koechel/covers` in the user's cache directory.
+    #[arg(long, env = "KOECHEL_COVERS", global = true)]
+    covers: Option<PathBuf>,
     #[command(subcommand)]
     command: Command,
 }
@@ -33,10 +37,6 @@ enum Command {
         /// Directory of a built web frontend to serve as well.
         #[arg(long)]
         web: Option<PathBuf>,
-        /// Directory of the cover images; default: `koechel/covers` in the
-        /// user's cache directory.
-        #[arg(long, env = "KOECHEL_COVERS")]
-        covers: Option<PathBuf>,
     },
     /// Print the OpenAPI spec of the HTTP API (as committed in
     /// crates/api/openapi.json).
@@ -44,7 +44,8 @@ enum Command {
 }
 
 fn main() -> Result<()> {
-    let Cli { global, mb, command } = Cli::parse();
+    let Cli { global, mb, covers, command } = Cli::parse();
+    let covers = covers.or_else(koechel::covers::default_dir);
     let home = global.home.or_else(default_home);
     let db = home.as_ref().map(|h| h.join("kv.sqlite"));
     let collection = home.as_ref().map(|h| h.join("collection.sqlite"));
@@ -56,12 +57,14 @@ fn main() -> Result<()> {
             let dbs = match command {
                 cli::Command::Inventory { .. } => Databases { collection, ..Default::default() },
                 cli::Command::Match { .. } => Databases { collection, mb, ..Default::default() },
+                cli::Command::Release { .. } => Databases { collection, ..Default::default() },
+                cli::Command::Fetch => Databases { collection, mb, covers, ..Default::default() },
+                cli::Command::Project => Databases { db, collection, ..Default::default() },
                 _ => Databases { db, ..Default::default() },
             };
             cli::run(command, global.json, || serve::connect(global.server, &dbs))
         }
-        Command::Serve { addr, web, covers } => {
-            let covers = covers.or_else(koechel::covers::default_dir);
+        Command::Serve { addr, web } => {
             let dbs = Databases { db, collection, mb, covers };
             serve::serve(&dbs, addr, web.as_deref())
         }

@@ -3,8 +3,8 @@
 import createClient from "openapi-fetch";
 import type { paths } from "./api.d.ts";
 import type {
-  AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, InventorySettings, InventorySettingsChange, MatchStatus,
-  Pill, Progress, Query,
+  AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, CollectionRelease, FetchStatus, InventorySettings, InventorySettingsChange, MatchStatus,
+  Pill, Progress, ProjectStatus, Query,
   RecordingDetail, Results, ScanStatus, Suggestion, Tier, WorkDetail,
 } from "./types.ts";
 
@@ -88,6 +88,32 @@ export async function candidates(tiers: Tier[], path: string | null): Promise<Ca
 
 export async function candidate(id: number): Promise<CandidateDetail> {
   return ok(await api.GET("/api/candidates/{id}", { params: { path: { id } } }));
+}
+
+/** Take a candidate's files as `release_id`, one of its editions. */
+export async function confirm(candidate: number, release_id: string): Promise<CollectionRelease> {
+  return ok(await api.POST("/api/candidates/{id}/confirm", { params: { path: { id: candidate } }, body: { release_id } }));
+}
+
+export async function releases(): Promise<CollectionRelease[]> {
+  return ok(await api.GET("/api/releases"));
+}
+
+export async function approve(id: string): Promise<CollectionRelease> {
+  return ok(await api.POST("/api/releases/{id}/approve", { params: { path: { id } } }));
+}
+
+export async function fetchStatus(): Promise<FetchStatus> {
+  return ok(await api.GET("/api/fetch"));
+}
+
+export async function startFetch(): Promise<FetchStatus> {
+  return ok(await api.POST("/api/fetch"));
+}
+
+/** Rebuild the music database from what was fetched. */
+export async function project(): Promise<ProjectStatus> {
+  return ok(await api.POST("/api/project"));
 }
 
 /** A request the server refused because it would drop the user's decisions; `force` overrides it. */

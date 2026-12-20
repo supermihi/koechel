@@ -3,7 +3,7 @@ title: Take stock of my audio files
 tags: "#files"
 status: partial
 summary: Scan directories into an inventory and report how much of it is identified.
-missing: moved files are not recognized (D49); WMA and WAV are not read; nothing can be matched yet (INGEST-FILE)
+missing: moved files are not recognized (D49); WMA and WAV are not read
 ---
 
 I point Köchel at my music directory. It records what is there and shows me, per directory, how many files carry which identification (release, MB track, MB recording, disc ID) and how many are matched.

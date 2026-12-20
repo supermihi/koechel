@@ -18,7 +18,8 @@ use crate::mb::{self, SPECIAL_ARTISTS};
 use crate::snapshot::{KINDS, Manifest, Snapshot};
 
 /// Projection parameters that are user preferences rather than data.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Settings {
     /// Ranked alias locales for names, e.g. `["de", "en"]`.
     #[serde(default)]

@@ -1,9 +1,11 @@
 // The state of the ingestion page (INGEST-DASH): what the URL's fragment
-// asks for, and what the API says about it. Scans and matches run on the
-// server; the page polls their status while they run.
+// asks for, and what the API says about it. Scans, matches and fetches run on
+// the server; the page polls their status while they run.
 import * as client from "./client.ts";
 import { parseView, viewHash, type View } from "./ingest.ts";
-import type { CandidateDetail, CandidateList, MatchStatus, Progress, Root, ScanStatus } from "./types.ts";
+import type {
+  CandidateDetail, CandidateList, CollectionRelease, FetchStatus, MatchStatus, Progress, ProjectStatus, Root, ScanStatus,
+} from "./types.ts";
 
 const POLL_MS = 500;
 
@@ -16,6 +18,11 @@ export class IngestState {
   scan: ScanStatus | null = $state(null);
   /** Null if the server cannot match (no MusicBrainz). */
   match: MatchStatus | null = $state(null);
+  releases: CollectionRelease[] = $state([]);
+  /** Null if the server cannot fetch (no MusicBrainz mirror). */
+  fetch: FetchStatus | null = $state(null);
+  projected: ProjectStatus | null = $state(null);
+  projecting = $state(false);
   error: string | null = $state(null);
   #loads = 0;
 
@@ -25,22 +32,23 @@ export class IngestState {
     const load = ++this.#loads;
     try {
       if (first) {
-        [this.roots, this.scan, this.match] = await Promise.all([
+        [this.roots, this.scan, this.match, this.fetch] = await Promise.all([
           client.inventorySettings().then((s) => s.roots),
           client.scanStatus(),
           client.matchStatus().catch(() => null),
+          client.fetchStatus().catch(() => null),
         ]);
-        if (this.scan.running) this.#poll();
-        if (this.match?.running) this.#poll();
+        if (this.scan.running || this.match?.running || this.fetch?.running) this.#poll();
       }
       const { dir, tiers, candidate } = this.view;
-      const [progress, list, detail] = await Promise.all([
+      const [progress, list, detail, releases] = await Promise.all([
         client.progress(dir),
         client.candidates(tiers, dir),
         candidate === null ? null : client.candidate(candidate).catch(() => null),
+        client.releases(),
       ]);
       if (load !== this.#loads) return; // a later load wins
-      [this.progress, this.list, this.detail] = [progress, list, detail];
+      [this.progress, this.list, this.detail, this.releases] = [progress, list, detail, releases];
       this.error = null;
     } catch (e) {
       if (load === this.#loads) this.error = e instanceof Error ? e.message : String(e);
@@ -71,6 +79,41 @@ export class IngestState {
     return null;
   }
 
+  /** Take the shown candidate's files as its edition `release`, and go back to the candidates. */
+  async confirm(candidate: number, release: string) {
+    try {
+      await client.confirm(candidate, release);
+      this.go({ candidate: null });
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async approve(ids: string[]) {
+    try {
+      for (const id of ids) await client.approve(id);
+      await this.load(location.hash);
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async startFetch() {
+    await this.#start(async () => (this.fetch = await client.startFetch()));
+  }
+
+  async project() {
+    this.projecting = true;
+    try {
+      this.projected = await client.project();
+      this.error = null;
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : String(e);
+    } finally {
+      this.projecting = false;
+    }
+  }
+
   async startScan() {
     await this.#start(async () => (this.scan = await client.startScan()));
   }
@@ -95,11 +138,15 @@ export class IngestState {
     if (this.#polling) return;
     this.#polling = true;
     try {
-      while (this.scan?.running || this.match?.running) {
+      while (this.scan?.running || this.match?.running || this.fetch?.running) {
         await new Promise((r) => setTimeout(r, POLL_MS));
-        const [scan, match] = await Promise.all([client.scanStatus(), this.match ? client.matchStatus() : null]);
+        const [scan, match, fetch] = await Promise.all([
+          client.scanStatus(),
+          this.match ? client.matchStatus() : null,
+          this.fetch ? client.fetchStatus() : null,
+        ]);
         const ended = (this.scan?.running && !scan.running) || (this.match?.running && !match?.running);
-        [this.scan, this.match] = [scan, match];
+        [this.scan, this.match, this.fetch] = [scan, match, fetch];
         if (ended) await this.load(location.hash);
       }
     } catch (e) {

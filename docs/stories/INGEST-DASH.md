@@ -3,7 +3,7 @@ title: See where my ingestion stands
 tags: "#files #ui #web"
 status: partial
 summary: A page next to search shows how much is left to match and approve, where it is, and what to do next.
-missing: matched and approved files (nothing can be matched yet, INGEST-FILE); going to the next matched release; no acceptance test of the web app itself
+missing: going to the next matched release; no acceptance test of the web app itself
 ---
 
 I open the ingestion page beside the search page. It shows how many files are candidates by tier, matched but not approved, approved and parked, each with their number, total length and size. A tree of my directories shows for each how much below it is not matched yet. From a tier, a directory or the matched releases I go straight to the next one to work on ([INGEST-QUEUE](INGEST-QUEUE.md), [INGEST-FILE](INGEST-FILE.md), [INGEST-DIFF](INGEST-DIFF.md)). I start a scan from here.

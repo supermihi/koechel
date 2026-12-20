@@ -12,7 +12,7 @@ use koechel::mbdata::Source;
 use koechel::serve::{Databases, spawn};
 use koechel_api::client::{Client, Error};
 use koechel_api::{
-    Amount, CandidateDetail, CandidateList, Evidence, InventorySettingsChange, MatchStatus, Root, ParkRequest, ProgressCounts,
+    Amount, CandidateDetail, CandidateList, Evidence, InventorySettingsChange, MatchStatus, Root, ParkRequest, ProgressCounts, ReleaseState,
     ScanRequest, ScanStatus, Tier, UnparkRequest,
 };
 use serde_json::Value;
@@ -486,4 +486,61 @@ fn matching_without_musicbrainz_is_503() {
     assert_eq!(c.candidates(&[], None).unwrap().candidates, []);
     let none = Client::new(format!("http://{}", spawn(&Databases::default(), "127.0.0.1:0".parse().unwrap()).unwrap()));
     assert!(matches!(none.candidates(&[], None), Err(Error::Api { status: 503, .. })));
+}
+
+#[test]
+fn ingest_file_confirming_a_candidate_matches_its_files() {
+    let s = Setup::new("confirm");
+    let by_track = |_: usize, t: &MbTrack| Tags {
+        release: Some(ARGERICH[1].into()),
+        mb_track: Some(t.id.clone()),
+        ..Tags::default()
+    };
+    s.put_release(ARGERICH[1], "x", by_track);
+    s.put_release(KAISER, "k", |_, t| by_mb_recording(t));
+    s.scan();
+    s.run_match();
+    let of = |release: &str| {
+        let ids = s.list().candidates.into_iter().map(|c| c.id);
+        ids.into_iter().find(|id| s.client.candidate(*id).unwrap().editions[0].release_id == release).unwrap()
+    };
+    let argerich = of(ARGERICH[1]);
+    let status = |r: Result<_, Error>| match r {
+        Err(Error::Api { status, .. }) => status,
+        r => panic!("{r:?}"),
+    };
+    assert_eq!(status(s.client.confirm(argerich, KAISER)), 400, "not an edition of the candidate");
+
+    let r = s.client.confirm(argerich, ARGERICH[1]).unwrap();
+    assert_eq!((&r.release_id[..], r.state, r.files), (ARGERICH[1], ReleaseState::Matched, 6));
+    assert_eq!(s.client.releases().unwrap(), [r]);
+    // Its files are in no candidate any more, nor matched again.
+    let left = |s: &Setup| s.list().candidates.iter().map(|c| c.id).collect::<Vec<_>>();
+    assert_eq!(left(&s), [of(KAISER)]);
+    s.run_match();
+    assert_eq!(left(&s), [of(KAISER)]);
+    assert!(!s.list().outdated);
+    let p = s.client.progress(None).unwrap().total;
+    assert_eq!((p.matched.files, p.approved.files, p.unproposed.files), (6, 0, 0));
+
+    // A release is in the collection once.
+    s.put_release(ARGERICH[1], "copy", by_track);
+    s.scan();
+    s.run_match();
+    assert_eq!(status(s.client.confirm(of(ARGERICH[1]), ARGERICH[1])), 409);
+
+    let a = s.client.approve(ARGERICH[1]).unwrap();
+    assert_eq!(a.state, ReleaseState::Approved);
+    assert_eq!(s.client.approve(ARGERICH[1]).unwrap(), a);
+    assert_eq!(status(s.client.approve(KAISER)), 404, "not in the collection");
+    let p = s.client.progress(None).unwrap().total;
+    assert_eq!((p.matched.files, p.approved.files), (0, 6));
+
+    // The decisions are in collection.yaml, the files relative to their root,
+    // which cannot be removed without dropping them.
+    let file = fs::read_to_string(s.dir.join("collection.yaml")).unwrap();
+    assert!(file.contains("state: approved") && file.contains("file: music/x/1-1.flac"), "{file}");
+    let removing = InventorySettingsChange { roots: vec![], force: false };
+    let e = s.client.set_inventory_settings(&removing).unwrap_err();
+    assert!(e.to_string().contains("1 matched releases"), "{e}");
 }

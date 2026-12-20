@@ -234,6 +234,96 @@
         }
       }
     },
+    "/api/candidates/{id}/confirm": {
+      "post": {
+        "summary": "Take the files of a candidate as one of its releases.",
+        "description": "The release becomes part of the collection, matched: each of its MB tracks\nwith the candidate's file for it. Its files are no longer matched, nor in\nother candidates.",
+        "operationId": "confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Candidate id, as listed",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionRelease"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such candidate, or it is hidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The release, or one of the files, is in the collection already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Malformed request, or a release that is not one of the candidate's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/covers/{id}": {
       "get": {
         "summary": "A front cover image.",
@@ -300,6 +390,90 @@
           },
           "500": {
             "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fetch": {
+      "get": {
+        "summary": "The progress or outcome of the fetch.",
+        "operationId": "fetch_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FetchStatus"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database or no MusicBrainz mirror",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start fetching the approved releases from MusicBrainz.",
+        "description": "It runs in the background and replaces what was fetched before. It takes\nwhat the music database is made of, and downloads the cover images that\nare missing. The music database changes only with the next projection.",
+        "operationId": "start_fetch",
+        "responses": {
+          "202": {
+            "description": "Started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FetchStatus"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A fetch is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database or no MusicBrainz mirror",
             "content": {
               "application/json": {
                 "schema": {
@@ -878,6 +1052,54 @@
         }
       }
     },
+    "/api/project": {
+      "post": {
+        "summary": "Rebuild the music database from what was last fetched.",
+        "description": "Searches see the new database once it is complete.",
+        "operationId": "project",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectStatus"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing is fetched yet, or a fetch or projection is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database or no music database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recordings/{id}": {
       "get": {
         "summary": "A recording by id.",
@@ -916,6 +1138,105 @@
           },
           "500": {
             "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/releases": {
+      "get": {
+        "summary": "The releases of the collection, in the order they were matched.",
+        "operationId": "releases",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CollectionRelease"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/releases/{id}/approve": {
+      "post": {
+        "summary": "Approve a release of the collection.",
+        "description": "The next fetch and projection take it into the music database. Approving\nan approved release changes nothing.",
+        "operationId": "approve",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Release MBID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionRelease"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The release is not in the collection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database",
             "content": {
               "application/json": {
                 "schema": {
@@ -1518,6 +1839,53 @@
           }
         }
       },
+      "CollectionRelease": {
+        "type": "object",
+        "description": "A release of the collection.",
+        "required": [
+          "release_id",
+          "title",
+          "artist",
+          "state",
+          "files"
+        ],
+        "properties": {
+          "artist": {
+            "type": "string"
+          },
+          "files": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of its MB tracks that have a file.",
+            "minimum": 0
+          },
+          "release_id": {
+            "type": "string",
+            "description": "Release MBID."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ReleaseState"
+          },
+          "title": {
+            "type": "string",
+            "description": "As MusicBrainz had them when it was matched."
+          }
+        }
+      },
+      "ConfirmRequest": {
+        "type": "object",
+        "description": "Which release of a candidate its files are.",
+        "required": [
+          "release_id"
+        ],
+        "properties": {
+          "release_id": {
+            "type": "string",
+            "description": "Release MBID: one of the candidate's editions."
+          }
+        },
+        "additionalProperties": false
+      },
       "Counts": {
         "type": "object",
         "description": "What the results hold, each counted once however often it is listed.",
@@ -1800,6 +2168,58 @@
           "mb_recording",
           "duration"
         ]
+      },
+      "FetchStatus": {
+        "type": "object",
+        "description": "What the last fetch took from MusicBrainz.",
+        "required": [
+          "running",
+          "releases",
+          "entities",
+          "covers_new",
+          "covers_present",
+          "covers_failed"
+        ],
+        "properties": {
+          "covers_failed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "covers_new": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Cover images downloaded, already there, and not downloadable.",
+            "minimum": 0
+          },
+          "covers_present": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "entities": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Entities fetched, the releases included.",
+            "minimum": 0
+          },
+          "failure": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the fetch failed."
+          },
+          "releases": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Approved releases fetched.",
+            "minimum": 0
+          },
+          "running": {
+            "type": "boolean"
+          }
+        }
       },
       "Group": {
         "type": "object",
@@ -2155,6 +2575,8 @@
         "description": "Where the files of a directory, including its subdirectories, stand in\ningestion. Every file counts in exactly one of the parts, so they add up\nto `all`.",
         "required": [
           "all",
+          "matched",
+          "approved",
           "candidates",
           "unproposed",
           "parked",
@@ -2164,6 +2586,10 @@
           "all": {
             "$ref": "#/components/schemas/Amount"
           },
+          "approved": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Files of an approved release."
+          },
           "candidates": {
             "type": "array",
             "items": {
@@ -2171,16 +2597,54 @@
             },
             "description": "Files in a candidate of the last match, by the best tier of their\ncandidates; every tier is listed."
           },
+          "matched": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Files of a matched release that is not approved."
+          },
           "parked": {
             "$ref": "#/components/schemas/Amount"
           },
           "unproposed": {
             "$ref": "#/components/schemas/Amount",
-            "description": "Readable, unparked files in no candidate."
+            "description": "Readable, unparked, unmatched files in no candidate."
           },
           "unreadable": {
             "$ref": "#/components/schemas/Amount",
             "description": "Unparked files that could not be read."
+          }
+        }
+      },
+      "ProjectStatus": {
+        "type": "object",
+        "description": "What the music database was rebuilt from.",
+        "required": [
+          "releases",
+          "albums",
+          "recordings",
+          "unfetched"
+        ],
+        "properties": {
+          "albums": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "recordings": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "releases": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Releases in the music database.",
+            "minimum": 0
+          },
+          "unfetched": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Approved releases that are not fetched yet, and so missing.",
+            "minimum": 0
           }
         }
       },
@@ -2348,6 +2812,14 @@
             "description": "The works it is a performance of."
           }
         }
+      },
+      "ReleaseState": {
+        "type": "string",
+        "description": "How far a release of the collection is.",
+        "enum": [
+          "matched",
+          "approved"
+        ]
       },
       "ResultNode": {
         "type": "object",

@@ -5,19 +5,21 @@ import type { ProgressCounts } from "./types.ts";
 const a = (files: number) => ({ files, duration_ms: files * 1000, bytes: files * 10 });
 
 const counts: ProgressCounts = {
-  all: a(10),
+  all: a(13),
+  approved: a(2),
+  matched: a(1),
   candidates: [{ tier: "B", amount: a(3) }, { tier: "A", amount: a(2) }, { tier: "C", amount: a(0) }, { tier: "D", amount: a(0) }],
   unproposed: a(2),
   parked: a(2),
   unreadable: a(1),
 };
 
-Deno.test("parts: tiers in order, then the rest; they add up", () => {
+Deno.test("parts: the collection's, tiers in order, then the rest; they add up", () => {
   const p = parts(counts);
-  eq(p.map((x) => x.key), ["A", "B", "C", "D", "unproposed", "parked", "unreadable"]);
-  eq(p.map((x) => x.amount.files), [2, 3, 0, 0, 2, 2, 1]);
+  eq(p.map((x) => x.key), ["approved", "matched", "A", "B", "C", "D", "unproposed", "parked", "unreadable"]);
+  eq(p.map((x) => x.amount.files), [2, 1, 2, 3, 0, 0, 2, 2, 1]);
   eq(p.reduce((s, x) => s + x.amount.files, 0), counts.all.files);
-  eq(left(counts), 8);
+  eq(left(counts), 9);
 });
 
 Deno.test("size: decimal units, three significant digits", () => {
