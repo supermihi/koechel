@@ -24,10 +24,10 @@ You need a Rust toolchain (edition 2024, Rust ≥ 1.85). [mise](https://mise.jdx
 
 ### 1. Build a database
 
-The test collection `reference` (`testdata/reference/instance.yaml`) comes with a committed MusicBrainz extract, so you don't need a MusicBrainz mirror:
+The test collection `reference` (`testdata/reference/`: `collection.yaml`, `settings.yaml`) comes with a committed MusicBrainz extract, so you don't need a MusicBrainz mirror:
 
 ```sh
-cargo testdata rebuild     # → target/instances/reference/kv.sqlite
+cargo testdata rebuild     # → the home target/instances/reference/
 ```
 
 Run it again after schema changes. A stale database fails with SQL errors such as `no such column`.

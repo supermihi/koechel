@@ -1,0 +1,196 @@
+{
+  "mbid": "70b5c89a-374b-46d7-8171-3d2f935129e3",
+  "name": "Legacy Vol. 7",
+  "barcode": "723724607422",
+  "front_cover": 19495774235,
+  "artist_credit": [
+    {
+      "artist": "44b16e44-da77-4580-b851-0d765904573e",
+      "name": "Rachmaninoff",
+      "join_phrase": "; "
+    },
+    {
+      "artist": "88b4ad33-63ba-4923-947e-26a720631156",
+      "name": "Emil Gilels",
+      "join_phrase": ""
+    }
+  ],
+  "release_group": {
+    "mbid": "2a34ea9d-ae71-40dc-a901-b07a0591ade7",
+    "name": "Legacy Vol. 7",
+    "secondary_types": [],
+    "first_release_date": "2003",
+    "cover": {
+      "release": "70b5c89a-374b-46d7-8171-3d2f935129e3",
+      "id": 19495774235
+    },
+    "artist_credit": [
+      {
+        "artist": "44b16e44-da77-4580-b851-0d765904573e",
+        "name": "Rachmaninoff",
+        "join_phrase": "; "
+      },
+      {
+        "artist": "88b4ad33-63ba-4923-947e-26a720631156",
+        "name": "Emil Gilels",
+        "join_phrase": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "date": "2003"
+    }
+  ],
+  "labels": [
+    {
+      "label": "DOREMI",
+      "catalog_number": "DHR 7815"
+    }
+  ],
+  "medium_count": 1,
+  "relationships": [],
+  "media": [
+    {
+      "position": 1,
+      "format": "CD",
+      "tracks": [
+        {
+          "mbid": "dd4e296e-b612-490b-8dab-3b15c9fe490d",
+          "position": 1,
+          "number": "1",
+          "name": "Piano concerto no. 3 in D minor, op. 30: Allegro Ma Non Tanto",
+          "length_ms": 908000,
+          "artist_credit": [
+            {
+              "artist": "44b16e44-da77-4580-b851-0d765904573e",
+              "name": "Сергей Васильевич Рахманинов",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "18671197-f63e-48a4-8788-499142e98c24"
+        },
+        {
+          "mbid": "8a03b976-fefb-4834-b6e0-ccc2963d01d1",
+          "position": 2,
+          "number": "2",
+          "name": "Piano concerto no. 3 in D minor, op. 30: Intermezzo: Adagio",
+          "length_ms": 629000,
+          "artist_credit": [
+            {
+              "artist": "44b16e44-da77-4580-b851-0d765904573e",
+              "name": "Сергей Васильевич Рахманинов",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "f7d053c8-ae5a-4c23-8290-86bbb2a80f9f"
+        },
+        {
+          "mbid": "35a96d68-c924-4b84-9c1c-8cfc05041a11",
+          "position": 3,
+          "number": "3",
+          "name": "Piano concerto no. 3 in D minor, op. 30: Finale: Alla Breve",
+          "length_ms": 863000,
+          "artist_credit": [
+            {
+              "artist": "44b16e44-da77-4580-b851-0d765904573e",
+              "name": "Сергей Васильевич Рахманинов",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "5ae0bef2-03b0-420f-a73f-9bb5464a04ad"
+        },
+        {
+          "mbid": "bd0840ce-4e86-47cc-bb9a-3ccfebc8fb77",
+          "position": 4,
+          "number": "4",
+          "name": "Piano Concerto no. 4 in G minor, op. 40: Largo",
+          "length_ms": 344000,
+          "artist_credit": [
+            {
+              "artist": "44b16e44-da77-4580-b851-0d765904573e",
+              "name": "Сергей Васильевич Рахманинов",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "b43bd168-f795-4686-b84c-469627bd30d7"
+        },
+        {
+          "mbid": "06a2e12a-ee0e-4dcc-a9a3-2e57d4798e5b",
+          "position": 5,
+          "number": "5",
+          "name": "Piano Concerto no. 4 in G minor, op. 40: Allegro Vivace",
+          "length_ms": 525000,
+          "artist_credit": [
+            {
+              "artist": "44b16e44-da77-4580-b851-0d765904573e",
+              "name": "Сергей Васильевич Рахманинов",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "99d5a7b7-ec9b-4286-b7b4-e506067fb2eb"
+        },
+        {
+          "mbid": "c881c999-812f-472a-8db1-eea557880779",
+          "position": 6,
+          "number": "6",
+          "name": "Daisies, Op. 38 No. 3",
+          "length_ms": 143000,
+          "artist_credit": [
+            {
+              "artist": "44b16e44-da77-4580-b851-0d765904573e",
+              "name": "Сергей Васильевич Рахманинов",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "4cbcd345-30b8-4ce9-bdd5-f48e5db75224"
+        },
+        {
+          "mbid": "ffe5ebb3-8ec8-431e-a277-70487812aacd",
+          "position": 7,
+          "number": "7",
+          "name": "Étude Tableau In C Minor, Op. 39 No. 1",
+          "length_ms": 167000,
+          "artist_credit": [
+            {
+              "artist": "44b16e44-da77-4580-b851-0d765904573e",
+              "name": "Сергей Васильевич Рахманинов",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "2fec134c-ac41-454d-83be-61a572d1701f"
+        },
+        {
+          "mbid": "9b5aed0b-26a2-4dbf-8fde-e29128e99034",
+          "position": 8,
+          "number": "8",
+          "name": "Étude Tableau In E Flat Minor, Op. 39 No. 5",
+          "length_ms": 283000,
+          "artist_credit": [
+            {
+              "artist": "44b16e44-da77-4580-b851-0d765904573e",
+              "name": "Сергей Васильевич Рахманинов",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "a8db3393-0ae1-43c1-b596-5dcebc669556"
+        },
+        {
+          "mbid": "3299386a-24d0-40aa-a155-6a141757e73e",
+          "position": 9,
+          "number": "9",
+          "name": "Prelude In G Minor, Op. 23 No. 5",
+          "length_ms": 191000,
+          "artist_credit": [
+            {
+              "artist": "44b16e44-da77-4580-b851-0d765904573e",
+              "name": "Сергей Васильевич Рахманинов",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "df59fae2-f81d-4917-afa6-be748920acbf"
+        }
+      ]
+    }
+  ]
+}

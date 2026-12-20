@@ -11,6 +11,28 @@
   "ended": true,
   "aliases": [
     {
+      "name": "クララ・シューマン",
+      "sort_name": "シューマン, クララ",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "シューマン",
+      "sort_name": "シューマン",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "Clara Schumann-Wieck",
+      "sort_name": "Clara Schumann-Wieck",
+      "primary": false,
+      "ended": false
+    },
+    {
       "name": "Clara Wieck",
       "sort_name": "Wieck, Clara",
       "primary": false,

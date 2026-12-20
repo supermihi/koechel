@@ -20,6 +20,14 @@
       "primary": false,
       "type": "Work name",
       "ended": false
+    },
+    {
+      "name": "ピアノ協奏曲第9番",
+      "sort_name": "ピアノ協奏曲第9番",
+      "locale": "ja",
+      "primary": true,
+      "type": "Work name",
+      "ended": false
     }
   ],
   "relationships": [

@@ -1,0 +1,40 @@
+{
+  "mbid": "df59fae2-f81d-4917-afa6-be748920acbf",
+  "name": "Prelude In G Minor, Op. 23 No. 5",
+  "length_ms": 191000,
+  "video": false,
+  "artist_credit": [
+    {
+      "artist": "88b4ad33-63ba-4923-947e-26a720631156",
+      "name": "Emil Gilels",
+      "join_phrase": ""
+    }
+  ],
+  "relationships": [
+    {
+      "type": "instrument",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "88b4ad33-63ba-4923-947e-26a720631156",
+      "target_credit": "Emil Gilels",
+      "attributes": [
+        {
+          "name": "piano"
+        }
+      ],
+      "begin": "1937",
+      "end": "1937",
+      "ended": true
+    },
+    {
+      "type": "performance",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "aecd9670-5296-3ac9-9eef-a808bb8d29a3",
+      "attributes": [],
+      "begin": "1937",
+      "end": "1937",
+      "ended": true
+    }
+  ]
+}

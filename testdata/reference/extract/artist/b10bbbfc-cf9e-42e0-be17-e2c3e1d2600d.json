@@ -146,6 +146,14 @@
       "ended": false
     },
     {
+      "name": "ビートルズ",
+      "sort_name": "ビートルズ",
+      "locale": "ja",
+      "primary": true,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "ბითლზი",
       "sort_name": "ბითლზი",
       "locale": "ka",

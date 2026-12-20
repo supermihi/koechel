@@ -1,0 +1,121 @@
+{
+  "mbid": "42f2a0b3-16cf-4045-a8f5-843d1ba8f635",
+  "name": "Piano Concerto no. 4 in G minor, op. 40",
+  "type": "Concerto",
+  "languages": [
+    "zxx"
+  ],
+  "attributes": [
+    {
+      "type": "Key",
+      "value": "G minor"
+    }
+  ],
+  "iswcs": [],
+  "aliases": [
+    {
+      "name": "ピアノ協奏曲第4番",
+      "sort_name": "ピアノ協奏曲第4番",
+      "locale": "ja",
+      "primary": true,
+      "type": "Work name",
+      "ended": false
+    }
+  ],
+  "relationships": [
+    {
+      "type": "arrangement",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "ae5c8fc9-20d6-4fec-92fc-318eefecd791",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "44b16e44-da77-4580-b851-0d765904573e",
+      "attributes": [],
+      "end": "1941",
+      "ended": true
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "28357a3e-e9ec-3494-988b-4ae5fd78c4a9",
+      "attributes": [
+        {
+          "name": "movement"
+        }
+      ],
+      "ended": false,
+      "link_order": 2
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "5888724e-8731-3618-bc05-81dc8bb77ea4",
+      "attributes": [
+        {
+          "name": "movement"
+        }
+      ],
+      "ended": false,
+      "link_order": 1
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "756782f7-f78d-3fd8-9137-0d0c8fd12c86",
+      "attributes": [
+        {
+          "name": "movement"
+        }
+      ],
+      "ended": false,
+      "link_order": 3
+    },
+    {
+      "type": "premiere",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "44b16e44-da77-4580-b851-0d765904573e",
+      "attributes": [],
+      "begin": "1927-03-18",
+      "end": "1927-03-18",
+      "ended": true
+    },
+    {
+      "type": "premiere",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "cf446851-7c71-4822-a3b9-333b87ff2b60",
+      "attributes": [],
+      "begin": "1927-03-18",
+      "end": "1927-03-18",
+      "ended": true
+    },
+    {
+      "type": "premiere",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "ff3fcff7-6c85-49d6-b954-ed7011a44e5a",
+      "attributes": [],
+      "begin": "1927-03-18",
+      "end": "1927-03-18",
+      "ended": true
+    },
+    {
+      "type": "revision of",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "53a49680-c861-4b9b-a8cb-6b8b3502321d",
+      "attributes": [],
+      "ended": false
+    }
+  ]
+}

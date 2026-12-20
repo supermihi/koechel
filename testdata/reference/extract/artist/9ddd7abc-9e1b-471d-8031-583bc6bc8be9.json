@@ -150,15 +150,15 @@
       "name": "チャイコフスキー",
       "sort_name": "チャイコフスキー",
       "locale": "ja",
-      "primary": true,
+      "primary": false,
       "type": "Artist name",
       "ended": false
     },
     {
       "name": "ピョートル・チャイコフスキー",
-      "sort_name": "チャイコフスキー ピョートル",
+      "sort_name": "ピョートル・チャイコフスキー",
       "locale": "ja",
-      "primary": false,
+      "primary": true,
       "type": "Artist name",
       "ended": false
     },

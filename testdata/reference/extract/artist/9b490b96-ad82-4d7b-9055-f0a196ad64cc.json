@@ -12,9 +12,10 @@
   "aliases": [
     {
       "name": "Arnold Schönberg",
-      "sort_name": "Arnold Schönberg",
+      "sort_name": "Schönberg, Arnold",
       "locale": "de",
       "primary": true,
+      "type": "Legal name",
       "ended": false
     },
     {
@@ -22,6 +23,22 @@
       "sort_name": "Schoenberg, Arnold",
       "locale": "en",
       "primary": true,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "アルノルト・シェーンベルク",
+      "sort_name": "アルノルト・シェーンベルク",
+      "locale": "ja",
+      "primary": true,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "シェーンベルク",
+      "sort_name": "シェーンベルク",
+      "locale": "ja",
+      "primary": false,
       "type": "Artist name",
       "ended": false
     },

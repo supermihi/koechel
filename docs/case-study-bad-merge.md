@@ -38,4 +38,4 @@ After replication, `cargo testdata fetch` and the test passes again.
 
 ## Test data
 
-The broken state is in the mirror only until the fix replicates. A test instance that keeps it (disc 12 of `b3203db0`, trimmed with `media:`, D38) must be fetched before step 1.
+The broken state is in the mirror only until the fix replicates. A test instance that keeps it (`testdata/bad-merge`, whose extract holds only disc 12 of `b3203db0`) must be fetched before step 1 and not again.

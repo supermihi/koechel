@@ -47,6 +47,12 @@
       "primary": false,
       "type": "Artist name",
       "ended": false
+    },
+    {
+      "name": "Julian “Cannonball” Adderley",
+      "sort_name": "Julian “Cannonball” Adderley",
+      "primary": false,
+      "ended": false
     }
   ],
   "relationships": [

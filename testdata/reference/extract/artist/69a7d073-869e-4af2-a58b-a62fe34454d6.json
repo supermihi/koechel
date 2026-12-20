@@ -11,6 +11,22 @@
   "ended": true,
   "aliases": [
     {
+      "name": "チャールズ・マッケラス",
+      "sort_name": "マッケラス, チャールズ",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "マッケラス",
+      "sort_name": "マッケラス",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "Charles Mackeras",
       "sort_name": "Charles Mackeras",
       "primary": false,

@@ -11,6 +11,22 @@
   "ended": true,
   "aliases": [
     {
+      "name": "エーリヒ・ラインスドルフ",
+      "sort_name": "ラインスドルフ, エーリヒ",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "ラインスドルフ",
+      "sort_name": "ラインスドルフ",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "Eric Leinsdorf",
       "sort_name": "Eric Leinsdorf",
       "primary": false,

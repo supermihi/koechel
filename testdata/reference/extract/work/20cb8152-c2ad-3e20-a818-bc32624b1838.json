@@ -7,7 +7,16 @@
   ],
   "attributes": [],
   "iswcs": [],
-  "aliases": [],
+  "aliases": [
+    {
+      "name": "謝肉祭",
+      "sort_name": "謝肉祭",
+      "locale": "ja",
+      "primary": true,
+      "type": "Work name",
+      "ended": false
+    }
+  ],
   "relationships": [
     {
       "type": "arrangement",

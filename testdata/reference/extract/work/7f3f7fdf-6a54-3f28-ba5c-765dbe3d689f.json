@@ -14,6 +14,14 @@
   "iswcs": [],
   "aliases": [
     {
+      "name": "ピアノ・ソナタ第2番",
+      "sort_name": "ピアノ・ソナタ第2番",
+      "locale": "ja",
+      "primary": false,
+      "type": "Work name",
+      "ended": false
+    },
+    {
       "name": "Piano Sonata No. 2",
       "sort_name": "Piano Sonata No. 2",
       "primary": false,

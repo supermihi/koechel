@@ -2626,9 +2626,7 @@ dependencies = [
  "anyhow",
  "clap",
  "koechel",
- "postgres",
- "serde",
- "serde_yaml",
+ "koechel-api",
 ]
 
 [[package]]

@@ -193,6 +193,15 @@
       "type": "medley",
       "direction": "backward",
       "target_type": "work",
+      "target": "ae83951b-8820-4060-9387-9f051dfd672c",
+      "attributes": [],
+      "ended": false,
+      "link_order": 3
+    },
+    {
+      "type": "medley",
+      "direction": "backward",
+      "target_type": "work",
       "target": "ea6254f7-4c50-4e74-9255-25ebcc460cf0",
       "attributes": [],
       "ended": false,
@@ -218,6 +227,18 @@
       "attributes": [
         {
           "name": "translated"
+        }
+      ],
+      "ended": false
+    },
+    {
+      "type": "other version",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "8cab931e-0e75-4e4d-81ff-f1250ceec626",
+      "attributes": [
+        {
+          "name": "parody"
         }
       ],
       "ended": false

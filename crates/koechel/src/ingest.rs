@@ -13,7 +13,7 @@ use crate::candidates::MatchRunner;
 use crate::collection::Scanner;
 use crate::collection_file::{self, Decisions};
 use crate::project;
-use crate::subgraph::{OwnedRelease, Source, Subgraph};
+use crate::subgraph::{Source, Subgraph};
 
 fn added(d: &Decisions) -> impl Iterator<Item = &str> {
     d.releases.iter().filter(|r| r.state == ReleaseState::Added).map(|r| r.mbid.as_str())
@@ -32,8 +32,8 @@ impl std::fmt::Display for NoMirror {
 impl std::error::Error for NoMirror {}
 
 /// The subgraph of the added releases of `d`, from `source`.
-pub(crate) fn read(d: &Decisions, source: Option<&Source>) -> Result<Subgraph> {
-    let owned: Vec<OwnedRelease> = added(d).map(OwnedRelease::whole).collect();
+pub fn read(d: &Decisions, source: Option<&Source>) -> Result<Subgraph> {
+    let owned: Vec<&str> = added(d).collect();
     match source {
         Some(s) => s.read(&owned),
         None if owned.is_empty() => Ok(Subgraph::default()),
@@ -203,7 +203,7 @@ impl AddRunner {
 
 /// Replace `db` by the projection of `subgraph`, so that searches see it only
 /// when it is complete.
-pub(crate) fn replace(subgraph: &Subgraph, d: &Decisions, db: &Path) -> Result<ProjectStatus> {
+pub fn replace(subgraph: &Subgraph, d: &Decisions, db: &Path) -> Result<ProjectStatus> {
     let tmp = db.with_extension("sqlite.tmp");
     let status = project_into(subgraph, d, &tmp)?;
     std::fs::rename(&tmp, db).with_context(|| format!("replacing {}", db.display()))?;

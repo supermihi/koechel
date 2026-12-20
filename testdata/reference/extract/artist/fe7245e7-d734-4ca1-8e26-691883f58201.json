@@ -10,6 +10,14 @@
   "ended": true,
   "aliases": [
     {
+      "name": "マイルス・デイヴィス・クインテット",
+      "sort_name": "マイルス・デイヴィス・クインテット",
+      "locale": "ja",
+      "primary": true,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "Miles Davis Quintets",
       "sort_name": "Miles Davis Quintet",
       "primary": false,

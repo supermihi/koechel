@@ -14,6 +14,14 @@
   "iswcs": [],
   "aliases": [
     {
+      "name": "ピアノ・ソナタ第3番",
+      "sort_name": "ピアノ・ソナタ第3番",
+      "locale": "ja",
+      "primary": false,
+      "type": "Work name",
+      "ended": false
+    },
+    {
       "name": "Klaviersonate Nr. 3 h-moll, op. 58",
       "sort_name": "Klaviersonate Nr. 3 h-moll, op. 58",
       "primary": false,
@@ -52,7 +60,11 @@
       "direction": "forward",
       "target_type": "work",
       "target": "030cc835-f320-3385-8fb3-2a16c86ee31c",
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "movement"
+        }
+      ],
       "ended": false,
       "link_order": 2
     },
@@ -61,7 +73,11 @@
       "direction": "forward",
       "target_type": "work",
       "target": "156d62b0-be01-38ab-ada4-fd459feb9fba",
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "movement"
+        }
+      ],
       "ended": false,
       "link_order": 1
     },
@@ -70,7 +86,11 @@
       "direction": "forward",
       "target_type": "work",
       "target": "29ca5ba8-1b59-38ba-9f1a-d6d1ec94bc57",
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "movement"
+        }
+      ],
       "ended": false,
       "link_order": 4
     },
@@ -79,7 +99,11 @@
       "direction": "forward",
       "target_type": "work",
       "target": "2c3023bb-cb98-3550-8e93-d67f25602059",
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "movement"
+        }
+      ],
       "ended": false,
       "link_order": 3
     }

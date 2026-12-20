@@ -9,6 +9,13 @@
   "begin": "1920-05-31",
   "end": "2012-09-22",
   "ended": true,
-  "aliases": [],
+  "aliases": [
+    {
+      "name": "Howard Hillison Scott",
+      "sort_name": "Scott, Howard Hillison",
+      "primary": false,
+      "ended": false
+    }
+  ],
   "relationships": []
 }

@@ -600,6 +600,13 @@
       "ended": false
     },
     {
+      "name": "他",
+      "sort_name": "hoka",
+      "locale": "ja",
+      "primary": false,
+      "ended": false
+    },
+    {
       "name": "여러 아티스트",
       "sort_name": "여러 아티스트",
       "locale": "ko",
@@ -1032,6 +1039,12 @@
       "ended": false
     },
     {
+      "name": "Grand Theft Auto VI",
+      "sort_name": "VI, Grand Theft Auto",
+      "primary": false,
+      "ended": false
+    },
+    {
       "name": "Hazbin Hotel",
       "sort_name": "Hazbin Hotel",
       "primary": false,
@@ -1046,6 +1059,12 @@
     {
       "name": "Hitradio Ö3",
       "sort_name": "Hitradio Ö3",
+      "primary": false,
+      "ended": false
+    },
+    {
+      "name": "Hver gang vi møtes",
+      "sort_name": "Hver gang vi møtes",
       "primary": false,
       "ended": false
     },
@@ -1082,6 +1101,12 @@
     {
       "name": "La Historia de la Fania",
       "sort_name": "Historia de la Fania, La",
+      "primary": false,
+      "ended": false
+    },
+    {
+      "name": "Le Vrai Rap Français",
+      "sort_name": "Le Vrai Rap Français",
       "primary": false,
       "ended": false
     },
@@ -1138,6 +1163,12 @@
       "ended": false
     },
     {
+      "name": "Reggae Gold",
+      "sort_name": "Reggae Gold",
+      "primary": false,
+      "ended": false
+    },
+    {
       "name": "Reinelex Records",
       "sort_name": "Records, Reinelex",
       "primary": false,
@@ -1158,6 +1189,18 @@
     {
       "name": "Skratch 'N Sniff",
       "sort_name": "Skratch 'N Sniff",
+      "primary": false,
+      "ended": false
+    },
+    {
+      "name": "Soca Gold",
+      "sort_name": "Soca Gold",
+      "primary": false,
+      "ended": false
+    },
+    {
+      "name": "Strictly The Best",
+      "sort_name": "Strictly The Best",
       "primary": false,
       "ended": false
     },

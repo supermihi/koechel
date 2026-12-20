@@ -6,21 +6,22 @@
   ],
   "attributes": [],
   "iswcs": [],
-  "aliases": [],
+  "aliases": [
+    {
+      "name": "巡礼の年",
+      "sort_name": "巡礼の年",
+      "locale": "ja",
+      "primary": true,
+      "type": "Work name",
+      "ended": false
+    }
+  ],
   "relationships": [
     {
       "type": "composer",
       "direction": "backward",
       "target_type": "artist",
       "target": "2cd475bb-1abd-40c4-9904-6d4b691c752c",
-      "attributes": [],
-      "ended": false
-    },
-    {
-      "type": "parts",
-      "direction": "forward",
-      "target_type": "work",
-      "target": "3a47f337-9e3b-44d0-b36d-2d59293b633f",
       "attributes": [],
       "ended": false
     },
@@ -41,22 +42,6 @@
       "attributes": [],
       "ended": false,
       "link_order": 4
-    },
-    {
-      "type": "parts",
-      "direction": "forward",
-      "target_type": "work",
-      "target": "67bb0266-41c3-4a0a-86ff-9735b608bfa2",
-      "attributes": [],
-      "ended": false
-    },
-    {
-      "type": "parts",
-      "direction": "forward",
-      "target_type": "work",
-      "target": "6ed7e1b0-d7ff-35ed-be6c-561041de97b5",
-      "attributes": [],
-      "ended": false
     },
     {
       "type": "parts",

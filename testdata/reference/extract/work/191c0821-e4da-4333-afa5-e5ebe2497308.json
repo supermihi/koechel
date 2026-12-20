@@ -16,7 +16,16 @@
     }
   ],
   "iswcs": [],
-  "aliases": [],
+  "aliases": [
+    {
+      "name": "ピアノ協奏曲",
+      "sort_name": "ピアノ協奏曲",
+      "locale": "ja",
+      "primary": true,
+      "type": "Work name",
+      "ended": false
+    }
+  ],
   "relationships": [
     {
       "type": "based on",

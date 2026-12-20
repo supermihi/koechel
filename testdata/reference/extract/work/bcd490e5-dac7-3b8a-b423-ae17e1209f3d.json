@@ -165,6 +165,14 @@
       "ended": false
     },
     {
+      "type": "lyrical quotation",
+      "direction": "backward",
+      "target_type": "work",
+      "target": "17681cdf-33fe-4fe9-b2c4-8753f83d8d4a",
+      "attributes": [],
+      "ended": false
+    },
+    {
       "type": "medley",
       "direction": "backward",
       "target_type": "work",

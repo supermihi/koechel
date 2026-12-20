@@ -158,6 +158,14 @@
       "link_order": 25
     },
     {
+      "type": "named after work",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "41ca93d2-54d9-411f-adf9-42b113d74bc2",
+      "attributes": [],
+      "ended": false
+    },
+    {
       "type": "other version",
       "direction": "forward",
       "target_type": "work",

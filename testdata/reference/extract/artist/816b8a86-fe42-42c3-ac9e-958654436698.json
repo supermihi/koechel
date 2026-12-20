@@ -11,6 +11,22 @@
   "ended": true,
   "aliases": [
     {
+      "name": "フルトヴェングラー",
+      "sort_name": "フルトヴェングラー",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "ヴィルヘルム・フルトヴェングラー",
+      "sort_name": "フルトヴェングラー, ヴィルヘルム",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "FurtWangler, Wilhelm",
       "sort_name": "FurtWangler, Wilhelm",
       "primary": false,

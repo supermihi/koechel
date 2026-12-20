@@ -84,6 +84,14 @@
       "ended": true
     },
     {
+      "name": "ロシア国立交響楽団",
+      "sort_name": "ロシア国立交響楽団",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "Academisch Symfonieorkest van de Russische Federatie",
       "sort_name": "Academisch Symfonieorkest van de Russische Federatie",
       "locale": "nl",

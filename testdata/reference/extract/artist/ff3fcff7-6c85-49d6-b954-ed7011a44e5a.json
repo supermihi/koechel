@@ -1,0 +1,47 @@
+{
+  "mbid": "ff3fcff7-6c85-49d6-b954-ed7011a44e5a",
+  "name": "The Philadelphia Orchestra",
+  "sort_name": "Philadelphia Orchestra, The",
+  "type": "Orchestra",
+  "area": "United States",
+  "begin": "1900",
+  "ended": false,
+  "aliases": [
+    {
+      "name": "The Philadelphia Orchestra",
+      "sort_name": "Philadelphia Orchestra, The",
+      "locale": "en",
+      "primary": true,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "Orquesta de Filadelfia",
+      "sort_name": "Filadelfia, Orquesta de",
+      "locale": "es",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "フィラデルフィア管弦楽団",
+      "sort_name": "フィラデルフィアかんげんがくだん",
+      "locale": "ja",
+      "primary": true,
+      "ended": false
+    },
+    {
+      "name": "Members of the Philadelphia Orchestra",
+      "sort_name": "Members of the Philadelphia Orchestra",
+      "primary": false,
+      "ended": false
+    },
+    {
+      "name": "Philadelphia Symphony Orchestra",
+      "sort_name": "Philadelphia Symphony Orchestra",
+      "primary": false,
+      "ended": false
+    }
+  ],
+  "relationships": []
+}

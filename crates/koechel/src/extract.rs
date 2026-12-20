@@ -20,7 +20,7 @@ use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::subgraph::{KINDS, OwnedRelease, Subgraph};
+use crate::subgraph::{KINDS, Subgraph};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Manifest {
@@ -70,20 +70,19 @@ impl Extract {
         Ok(manifest)
     }
 
-    /// The subgraph of `owned`, each of which it must have. Its releases are
-    /// those of `owned` (media trims are the recorded ones), the other
-    /// entities all it has.
-    pub fn read(&self, owned: &[OwnedRelease]) -> Result<Subgraph> {
+    /// The subgraph of the releases `owned`, by MBID, each of which it must
+    /// have. Its releases are those of `owned`, the other entities all it has.
+    pub fn read(&self, owned: &[&str]) -> Result<Subgraph> {
         let manifest = self.manifest()?;
         let mut entities = BTreeMap::new();
         for kind in KINDS {
             entities.insert(kind, self.entities(kind)?);
         }
         let releases = entities.get_mut("release").unwrap();
-        if let Some(r) = owned.iter().find(|r| !releases.contains_key(&r.mbid)) {
-            bail!("release {} is not in the extract {}", r.mbid, self.dir.display());
+        if let Some(r) = owned.iter().find(|r| !releases.contains_key(**r)) {
+            bail!("release {r} is not in the extract {}", self.dir.display());
         }
-        releases.retain(|id, _| owned.iter().any(|r| &r.mbid == id));
+        releases.retain(|id, _| owned.contains(&id.as_str()));
         Ok(Subgraph { entities, mb_replication_sequence: manifest.mb_replication_sequence })
     }
 

@@ -3,12 +3,10 @@ name = "testdata"
 version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
-description = "Test instances: their owned-release lists, and the CLI that fetches their MB extracts and rebuilds their databases"
+description = "Test instances: homes written by hand, and the CLI that fetches their MB extracts and builds them"
 
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
 koechel = { path = "../koechel" }
-postgres.workspace = true
-serde.workspace = true
-serde_yaml.workspace = true
+koechel-api = { path = "../api" }

@@ -35,6 +35,14 @@
       "ended": false
     },
     {
+      "name": "スクリャービン",
+      "sort_name": "スクリャービン",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "Aleksandr Skrjabin",
       "sort_name": "Skrjabin, Aleksandr",
       "locale": "nl",

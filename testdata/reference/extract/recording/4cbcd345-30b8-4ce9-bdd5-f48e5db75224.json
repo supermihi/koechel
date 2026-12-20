@@ -1,0 +1,40 @@
+{
+  "mbid": "4cbcd345-30b8-4ce9-bdd5-f48e5db75224",
+  "name": "Daisies, Op. 38 No. 3",
+  "length_ms": 143000,
+  "video": false,
+  "artist_credit": [
+    {
+      "artist": "88b4ad33-63ba-4923-947e-26a720631156",
+      "name": "Emil Gilels",
+      "join_phrase": ""
+    }
+  ],
+  "relationships": [
+    {
+      "type": "instrument",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "88b4ad33-63ba-4923-947e-26a720631156",
+      "target_credit": "Emil Gilels",
+      "attributes": [
+        {
+          "name": "piano"
+        }
+      ],
+      "begin": "1945",
+      "end": "1945",
+      "ended": true
+    },
+    {
+      "type": "performance",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "36918f17-c55b-35a1-947c-07bf28e17a54",
+      "attributes": [],
+      "begin": "1945",
+      "end": "1945",
+      "ended": true
+    }
+  ]
+}

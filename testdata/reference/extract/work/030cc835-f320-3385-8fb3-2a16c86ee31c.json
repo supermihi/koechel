@@ -8,6 +8,22 @@
   "iswcs": [],
   "aliases": [
     {
+      "name": "ピアノソナタ第3番",
+      "sort_name": "ピアノソナタ第3番",
+      "locale": "ja",
+      "primary": false,
+      "type": "Work name",
+      "ended": false
+    },
+    {
+      "name": "ピアノソナタ第3番",
+      "sort_name": "ピアノソナタ第3番",
+      "locale": "ja",
+      "primary": false,
+      "type": "Work name",
+      "ended": false
+    },
+    {
       "name": "Piano Sonata No. 3 in B minor, Op. 58: II. Molto vivace",
       "sort_name": "Piano Sonata No. 3 in B minor, Op. 58: II. Molto vivace",
       "primary": false,
@@ -143,7 +159,11 @@
       "direction": "backward",
       "target_type": "work",
       "target": "2eeca1e5-6ef5-4725-af55-fba234f34528",
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "movement"
+        }
+      ],
       "ended": false,
       "link_order": 2
     }

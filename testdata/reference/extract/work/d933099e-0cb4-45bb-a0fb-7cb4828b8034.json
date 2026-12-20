@@ -1,0 +1,64 @@
+{
+  "mbid": "d933099e-0cb4-45bb-a0fb-7cb4828b8034",
+  "name": "Études-tableaux, op. 33: No. 6 in E-flat major: Allegro con fuoco",
+  "comment": "sometimes no. 4 or no. 7",
+  "languages": [
+    "zxx"
+  ],
+  "attributes": [],
+  "iswcs": [],
+  "aliases": [
+    {
+      "name": "Études-Tableaux - E-Flat Major, Op. 33",
+      "sort_name": "Études-Tableaux - E-Flat Major, Op. 33",
+      "primary": false,
+      "ended": false
+    }
+  ],
+  "relationships": [
+    {
+      "type": "arrangement",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "b1b2ab55-8ce1-40a0-ac3f-e7d2346c4b22",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "arrangement",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "f68c4f25-1262-4b0c-a83d-4f61f5064dc8",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "44b16e44-da77-4580-b851-0d765904573e",
+      "target_credit": "Sergei Rachmaninoff",
+      "attributes": [],
+      "begin": "1911-08",
+      "end": "1911-09",
+      "ended": true
+    },
+    {
+      "type": "orchestration",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "bc619433-2f87-3ca5-abd1-a1cbdeb76e11",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "backward",
+      "target_type": "work",
+      "target": "b54c2649-c9a3-4b09-8505-c07bd7552b28",
+      "attributes": [],
+      "ended": false,
+      "link_order": 6
+    }
+  ]
+}

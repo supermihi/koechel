@@ -96,7 +96,11 @@
       "direction": "backward",
       "target_type": "work",
       "target": "2eeca1e5-6ef5-4725-af55-fba234f34528",
-      "attributes": [],
+      "attributes": [
+        {
+          "name": "movement"
+        }
+      ],
       "ended": false,
       "link_order": 1
     }

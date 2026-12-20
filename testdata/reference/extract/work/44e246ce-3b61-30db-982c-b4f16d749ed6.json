@@ -13,6 +13,14 @@
   "iswcs": [],
   "aliases": [
     {
+      "name": "ピアノ協奏曲第1番ニ短調",
+      "sort_name": "ピアノ協奏曲第1番ニ短調",
+      "locale": "ja",
+      "primary": false,
+      "type": "Work name",
+      "ended": false
+    },
+    {
       "name": "Concerto No. 1 for Piano and Orchestra in D minor, Op. 15: III. Rondo. Allegro non troppo",
       "sort_name": "Concerto No. 1 for Piano and Orchestra in D minor, Op. 15: III. Rondo. Allegro non troppo",
       "primary": false,

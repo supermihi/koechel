@@ -1,0 +1,69 @@
+{
+  "mbid": "06650d99-c3f3-4e72-82f0-d91063ebde78",
+  "name": "Государственный cимфонический оркестр Министерства культуры СССР",
+  "sort_name": "State Symphony Orchestra of the Ministry of Culture of the USSR",
+  "type": "Orchestra",
+  "area": "Soviet Union",
+  "begin": "1957",
+  "end": "1991",
+  "ended": true,
+  "aliases": [
+    {
+      "name": "Opera-Symphony Orchestra of All-Union Radio",
+      "sort_name": "Opera-Symphony Orchestra of All-Union Radio",
+      "locale": "en",
+      "primary": false,
+      "type": "Artist name",
+      "begin": "1957",
+      "end": "1964",
+      "ended": true
+    },
+    {
+      "name": "State Symphony Orchestra of the Ministry of Culture of the USSR",
+      "sort_name": "State Symphony Orchestra of the Ministry of Culture of the USSR",
+      "locale": "en",
+      "primary": false,
+      "type": "Artist name",
+      "begin": "1964",
+      "end": "1991",
+      "ended": true
+    },
+    {
+      "name": "State Symphony Orchestra of the USSR Ministry of Culture",
+      "sort_name": "State Symphony Orchestra of the USSR Ministry of Culture",
+      "locale": "en",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "USSR Ministry of Culture Symphony Orchestra",
+      "sort_name": "USSR Ministry of Culture Symphony Orchestra",
+      "locale": "en",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "Государственный симфонический оркестр Министерства культуры СССР",
+      "sort_name": "Государственный симфонический оркестр Министерства культуры СССР",
+      "locale": "ru",
+      "primary": false,
+      "type": "Artist name",
+      "begin": "1964",
+      "end": "1991",
+      "ended": true
+    },
+    {
+      "name": "Оперно-симфонический оркестр Всесоюзного радио",
+      "sort_name": "Оперно-симфонический оркестр Всесоюзного радио",
+      "locale": "ru",
+      "primary": false,
+      "type": "Artist name",
+      "begin": "1957",
+      "end": "1964",
+      "ended": true
+    }
+  ],
+  "relationships": []
+}

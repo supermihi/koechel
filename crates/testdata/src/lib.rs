@@ -1,44 +1,29 @@
-//! Test instances: the source of owned releases and settings for test data.
-//! An instance is a directory `testdata/<name>/` with
+//! Test instances: homes whose collection is written by hand and whose MB
+//! extract is committed. An instance is a directory `testdata/<name>/` with
 //!
-//! - `instance.yaml`: the user truth (owned releases) + projection settings
-//! - `extract/`: its MB subgraph (committed, re-fetched from the mirror by
+//! - `collection.yaml` and `settings.yaml`: as in a home, the owned releases
+//!   added without files
+//! - `extract/`: their MB subgraph (committed, re-fetched from the mirror by
 //!   `fetch` only on purpose; D3)
 //!
-//! The database built from it lives in `target/instances/<name>/kv.sqlite`.
+//! Its home is built in `target/instances/<name>/`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
+use koechel::collection_file::{self, Decisions};
 use koechel::extract::{Extract, Manifest};
-use koechel::project::{self, Settings};
-use koechel::subgraph::OwnedRelease;
-use serde::Deserialize;
-
-#[derive(Debug, Deserialize)]
-pub struct InstanceFile {
-    pub releases: Vec<ReleaseEntry>,
-    #[serde(default)]
-    pub settings: Settings,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct ReleaseEntry {
-    pub mbid: String,
-    #[serde(default)]
-    pub title: Option<String>,
-    #[serde(default)]
-    pub why: Option<String>,
-    /// Test-data trim: only these discs are written to the extract; the
-    /// release is still owned as a whole (decisions D38).
-    #[serde(default)]
-    pub media: Option<Vec<i32>>,
-}
+use koechel::ingest;
+use koechel::subgraph::{Source, Subgraph};
+use koechel_api::ProjectStatus;
 
 pub fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
 }
+
+/// The files of a home that an instance holds.
+const HOME_FILES: [&str; 2] = ["collection.yaml", "settings.yaml"];
 
 pub struct Instance {
     pub name: String,
@@ -50,33 +35,38 @@ impl Instance {
         Self { name: name.to_string(), dir: workspace_root().join("testdata").join(name) }
     }
 
-    pub fn file(&self) -> Result<InstanceFile> {
-        let p = self.dir.join("instance.yaml");
-        let text = fs::read_to_string(&p).with_context(|| format!("reading {}", p.display()))?;
-        serde_yaml::from_str(&text).with_context(|| format!("parsing {}", p.display()))
+    /// The decisions of the instance's `collection.yaml` and `settings.yaml`.
+    pub fn decisions(&self) -> Result<Decisions> {
+        collection_file::load(&self.dir.join("collection.yaml"))
     }
 
     pub fn extract(&self) -> Extract {
         Extract::new(self.dir.join("extract"))
     }
 
-    /// The owned releases of `instance.yaml`.
-    pub fn owned(&self) -> Result<Vec<OwnedRelease>> {
-        Ok(self.file()?.releases.iter().map(|e| OwnedRelease { mbid: e.mbid.clone(), media: e.media.clone() }).collect())
+    /// The subgraph of the instance's releases, from its extract.
+    pub fn subgraph(&self) -> Result<Subgraph> {
+        ingest::read(&self.decisions()?, Some(&Source::Extract(self.extract().dir().to_path_buf())))
     }
 
     pub fn default_db(&self) -> PathBuf {
         workspace_root().join("target/instances").join(&self.name).join("kv.sqlite")
     }
 
-    /// Fetch the extract of the instance's owned releases from the mirror.
+    /// Fetch the extract of the instance's releases from the mirror.
     pub fn fetch(&self, database_url: &str) -> Result<Manifest> {
-        self.extract().write(&koechel::mirror::read(database_url, &self.owned()?)?)
+        self.extract().write(&ingest::read(&self.decisions()?, Some(&Source::Mirror(database_url.to_string())))?)
     }
 
-    /// Rebuild the database from scratch from the committed extract.
-    pub fn rebuild(&self, db: &Path) -> Result<project::Stats> {
-        let subgraph = self.extract().read(&self.owned()?)?;
-        project::project(&subgraph, &self.file()?.settings, db)
+    /// Make the directory of `db` the instance's home: copy its collection
+    /// and settings there and project the extract into `db`, from scratch.
+    pub fn rebuild(&self, db: &Path) -> Result<ProjectStatus> {
+        let home = db.parent().context("the database has no directory")?;
+        fs::create_dir_all(home).with_context(|| format!("creating {}", home.display()))?;
+        for f in HOME_FILES {
+            fs::copy(self.dir.join(f), home.join(f)).with_context(|| format!("copying {f} of {}", self.name))?;
+        }
+        let d = collection_file::load(&home.join("collection.yaml"))?;
+        ingest::replace(&self.subgraph()?, &d, db)
     }
 }

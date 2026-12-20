@@ -1,0 +1,41 @@
+{
+  "mbid": "c7b168ab-0c17-42dc-ba66-3a564c560e6e",
+  "name": "Études-tableaux, op. 39: No. 6 in A minor: Allegro",
+  "comment": "originally op. 33 no. 4",
+  "languages": [
+    "zxx"
+  ],
+  "attributes": [],
+  "iswcs": [],
+  "aliases": [],
+  "relationships": [
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "44b16e44-da77-4580-b851-0d765904573e",
+      "target_credit": "Sergei Rachmaninoff",
+      "attributes": [],
+      "begin": "1916",
+      "end": "1917",
+      "ended": true
+    },
+    {
+      "type": "orchestration",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "9bab988e-d86d-32e7-85b5-ebb107eb35f0",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "parts",
+      "direction": "backward",
+      "target_type": "work",
+      "target": "e17caba7-83fd-489f-b612-c1521ccfa025",
+      "attributes": [],
+      "ended": false,
+      "link_order": 6
+    }
+  ]
+}

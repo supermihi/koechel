@@ -10,6 +10,14 @@
   "ended": true,
   "aliases": [
     {
+      "name": "ビリー・プレストン",
+      "sort_name": "ビリー・プレストン",
+      "locale": "ja",
+      "primary": true,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "Билли Престон",
       "sort_name": "Престон, Билли",
       "locale": "ru",

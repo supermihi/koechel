@@ -1,7 +1,7 @@
 {
-  "mbid": "b4cbbfa5-9d5c-4cd2-8eb8-d8b6f9be3a17",
-  "name": "Piano Concerto no. 1 in B-flat minor, op. 23: III. Allegro con fuoco",
-  "length_ms": 393000,
+  "mbid": "99d5a7b7-ec9b-4286-b7b4-e506067fb2eb",
+  "name": "Piano Concerto no. 4 in G minor, op. 40: Allegro Vivace",
+  "length_ms": 520000,
   "video": false,
   "artist_credit": [
     {
@@ -10,13 +10,13 @@
       "join_phrase": ", "
     },
     {
-      "artist": "67e5938c-3953-4dfe-9d63-860bef0d8475",
-      "name": "USSR State Symphony Orchestra",
+      "artist": "06650d99-c3f3-4e72-82f0-d91063ebde78",
+      "name": "USSR State Orchestra",
       "join_phrase": ", "
     },
     {
       "artist": "ca668bdc-b289-4ca9-b4d2-5a20ff057fb5",
-      "name": "Kyrill Kondrashin",
+      "name": "Kirill Kondrashin",
       "join_phrase": ""
     }
   ],
@@ -26,10 +26,10 @@
       "direction": "backward",
       "target_type": "artist",
       "target": "ca668bdc-b289-4ca9-b4d2-5a20ff057fb5",
-      "target_credit": "Kyrill Kondrashin",
+      "target_credit": "Kirill Kondrashin",
       "attributes": [],
-      "begin": "1949-03-17",
-      "end": "1949-03-17",
+      "begin": "1951-01-23",
+      "end": "1951-01-23",
       "ended": true
     },
     {
@@ -43,29 +43,33 @@
           "name": "piano"
         }
       ],
-      "begin": "1949-03-17",
-      "end": "1949-03-17",
+      "begin": "1951-01-23",
+      "end": "1951-01-23",
       "ended": true
     },
     {
       "type": "performance",
       "direction": "forward",
       "target_type": "work",
-      "target": "3e046f64-34e4-378f-be9b-fd298902cddb",
-      "attributes": [],
-      "begin": "1949-03-17",
-      "end": "1949-03-17",
+      "target": "756782f7-f78d-3fd8-9137-0d0c8fd12c86",
+      "attributes": [
+        {
+          "name": "live"
+        }
+      ],
+      "begin": "1951-01-23",
+      "end": "1951-01-23",
       "ended": true
     },
     {
       "type": "performing orchestra",
       "direction": "backward",
       "target_type": "artist",
-      "target": "67e5938c-3953-4dfe-9d63-860bef0d8475",
-      "target_credit": "USSR State Symphony Orchestra",
+      "target": "06650d99-c3f3-4e72-82f0-d91063ebde78",
+      "target_credit": "USSR State Orchestra",
       "attributes": [],
-      "begin": "1949-03-17",
-      "end": "1949-03-17",
+      "begin": "1951-01-23",
+      "end": "1951-01-23",
       "ended": true
     }
   ]

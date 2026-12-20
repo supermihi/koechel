@@ -1,12 +1,12 @@
 {
-  "mbid": "6bae442a-c392-4e5d-b738-5aebbbaa793b",
-  "name": "Lieder ohne Worte Auswahl aus Op. 38: Nr. 6 As-dur \"Duetto\"",
-  "length_ms": 133000,
+  "mbid": "2fec134c-ac41-454d-83be-61a572d1701f",
+  "name": "Étude Tableau In C Minor, Op. 39 No. 1",
+  "length_ms": 167000,
   "video": false,
   "artist_credit": [
     {
-      "artist": "fac566b2-7a0e-4977-ad92-533f43420975",
-      "name": "Daniel Barenboim",
+      "artist": "88b4ad33-63ba-4923-947e-26a720631156",
+      "name": "Emil Gilels",
       "join_phrase": ""
     }
   ],
@@ -15,24 +15,25 @@
       "type": "instrument",
       "direction": "backward",
       "target_type": "artist",
-      "target": "fac566b2-7a0e-4977-ad92-533f43420975",
+      "target": "88b4ad33-63ba-4923-947e-26a720631156",
+      "target_credit": "Emil Gilels",
       "attributes": [
         {
           "name": "piano"
         }
       ],
-      "begin": "1974",
-      "end": "1974",
+      "begin": "1940",
+      "end": "1940",
       "ended": true
     },
     {
       "type": "performance",
       "direction": "forward",
       "target_type": "work",
-      "target": "d6512c4c-c6d2-33ad-af2e-02961ef6b42a",
+      "target": "c7b168ab-0c17-42dc-ba66-3a564c560e6e",
       "attributes": [],
-      "begin": "1974",
-      "end": "1974",
+      "begin": "1940",
+      "end": "1940",
       "ended": true
     }
   ]

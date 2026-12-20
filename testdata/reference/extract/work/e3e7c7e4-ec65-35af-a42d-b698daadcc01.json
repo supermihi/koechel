@@ -192,6 +192,14 @@
       "ended": false
     },
     {
+      "type": "arrangement",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "cae2192d-5697-4b39-aac3-1527e04237ee",
+      "attributes": [],
+      "ended": false
+    },
+    {
       "type": "composer",
       "direction": "backward",
       "target_type": "artist",

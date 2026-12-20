@@ -13,21 +13,6 @@ pub const KINDS: [&str; 4] = ["release", "recording", "work", "artist"];
 /// Entities by kind, then MBID.
 pub type Entities = BTreeMap<&'static str, BTreeMap<String, Value>>;
 
-/// An owned release to read.
-#[derive(Debug, Clone)]
-pub struct OwnedRelease {
-    pub mbid: String,
-    /// Test-data trim: only these media (by position). The release is still
-    /// owned as a whole; the other media are simply absent.
-    pub media: Option<Vec<i32>>,
-}
-
-impl OwnedRelease {
-    pub fn whole(mbid: &str) -> Self {
-        Self { mbid: mbid.to_string(), media: None }
-    }
-}
-
 /// The subgraph of some owned releases, in one state of MB.
 #[derive(Debug, Default)]
 pub struct Subgraph {
@@ -54,9 +39,9 @@ pub enum Source {
 }
 
 impl Source {
-    /// The subgraph of `owned`; an empty one without reading anything if
+    /// The subgraph of the owned releases `owned`, by MBID; an empty one without reading anything if
     /// there are none.
-    pub fn read(&self, owned: &[OwnedRelease]) -> Result<Subgraph> {
+    pub fn read(&self, owned: &[&str]) -> Result<Subgraph> {
         if owned.is_empty() {
             return Ok(Subgraph::default());
         }

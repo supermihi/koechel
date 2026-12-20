@@ -14,6 +14,14 @@
   "iswcs": [],
   "aliases": [
     {
+      "name": "ピアノ協奏曲",
+      "sort_name": "ピアノ協奏曲",
+      "locale": "ja",
+      "primary": true,
+      "type": "Work name",
+      "ended": false
+    },
+    {
       "name": "Concerto pour piano et orchestre en la mineur, Op. 54",
       "sort_name": "Concerto pour piano et orchestre en la mineur, Op. 54",
       "primary": false,

@@ -34,18 +34,26 @@
       "ended": false
     },
     {
+      "name": "ベートーベン",
+      "sort_name": "ベートーベン",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "ベートーヴェン",
       "sort_name": "ベートーヴェン",
       "locale": "ja",
-      "primary": true,
+      "primary": false,
       "type": "Artist name",
       "ended": false
     },
     {
       "name": "ルートヴィヒ・ヴァン・ベートーヴェン",
-      "sort_name": "ベートーヴェン ルートヴィヒヴァン",
+      "sort_name": "ルートヴィヒ・ヴァン・ベートーヴェン",
       "locale": "ja",
-      "primary": false,
+      "primary": true,
       "type": "Artist name",
       "ended": false
     },

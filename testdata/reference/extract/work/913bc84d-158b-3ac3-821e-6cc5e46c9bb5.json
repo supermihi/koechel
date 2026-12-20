@@ -13,6 +13,30 @@
   "iswcs": [],
   "aliases": [
     {
+      "name": "ピアノ協奏曲第5番≪皇帝≫",
+      "sort_name": "ピアノ協奏曲第5番≪皇帝≫",
+      "locale": "ja",
+      "primary": false,
+      "type": "Work name",
+      "ended": false
+    },
+    {
+      "name": "ピアノ協奏曲第5番《皇帝》",
+      "sort_name": "ピアノ協奏曲第5番《皇帝》",
+      "locale": "ja",
+      "primary": false,
+      "type": "Work name",
+      "ended": false
+    },
+    {
+      "name": "ピアノ協奏曲第5番変ホ長調「皇帝」",
+      "sort_name": "ピアノ協奏曲第5番変ホ長調「皇帝」",
+      "locale": "ja",
+      "primary": false,
+      "type": "Work name",
+      "ended": false
+    },
+    {
       "name": "Allegro (1.Satz) 'Kaiserkonzert' aus Konzert für Klavier und Orchester No. 5 Es-Dur, Op. 73",
       "sort_name": "Allegro (1.Satz) 'Kaiserkonzert' aus Konzert für Klavier und Orchester No. 5 Es-Dur, Op. 73",
       "primary": false,

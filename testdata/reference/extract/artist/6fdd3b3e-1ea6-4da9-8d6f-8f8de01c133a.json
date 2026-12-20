@@ -35,9 +35,9 @@
     },
     {
       "name": "モーリス・ラヴェル",
-      "sort_name": "ラヴェル モーリス",
+      "sort_name": "モーリス・ラヴェル",
       "locale": "ja",
-      "primary": false,
+      "primary": true,
       "type": "Artist name",
       "ended": false
     },
@@ -45,7 +45,7 @@
       "name": "ラヴェル",
       "sort_name": "ラヴェル",
       "locale": "ja",
-      "primary": true,
+      "primary": false,
       "type": "Artist name",
       "ended": false
     },

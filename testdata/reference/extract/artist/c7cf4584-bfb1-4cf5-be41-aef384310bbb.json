@@ -9,6 +9,12 @@
   "ended": false,
   "aliases": [
     {
+      "name": "Cliff Richard & The Shadows",
+      "sort_name": "Cliff Richard & The Shadows",
+      "primary": false,
+      "ended": false
+    },
+    {
       "name": "Shades of Grey",
       "sort_name": "Shades of Grey",
       "primary": false,

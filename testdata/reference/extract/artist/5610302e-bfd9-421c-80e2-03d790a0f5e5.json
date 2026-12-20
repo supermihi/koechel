@@ -77,10 +77,11 @@
       "ended": false
     },
     {
-      "name": "Philharmonia Orchestra",
+      "name": "フィルハーモニア管弦楽団",
       "sort_name": "フィルハーモニア管弦楽団",
-      "locale": "ja_JP",
+      "locale": "ja",
       "primary": true,
+      "type": "Artist name",
       "ended": false
     },
     {

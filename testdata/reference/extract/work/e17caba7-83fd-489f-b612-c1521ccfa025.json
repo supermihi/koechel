@@ -1,0 +1,103 @@
+{
+  "mbid": "e17caba7-83fd-489f-b612-c1521ccfa025",
+  "name": "Études-tableaux, op. 39",
+  "languages": [],
+  "attributes": [],
+  "iswcs": [
+    "T-003.009.297-7"
+  ],
+  "aliases": [],
+  "relationships": [
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "44b16e44-da77-4580-b851-0d765904573e",
+      "attributes": [],
+      "begin": "1916",
+      "end": "1917",
+      "ended": true
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "24693797-d043-357a-9949-d9693ae3dfeb",
+      "attributes": [],
+      "ended": false,
+      "link_order": 1
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "432ea29b-0971-3ad5-b4d0-b5d228c295de",
+      "attributes": [],
+      "ended": false,
+      "link_order": 5
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "66f59083-0d1e-48fd-99d8-dfa226cbd616",
+      "attributes": [],
+      "ended": false,
+      "link_order": 2
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "75aa347a-34bb-3b3f-8cc8-40f80fdc5789",
+      "attributes": [],
+      "ended": false,
+      "link_order": 3
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "7c600898-941d-35a8-82a1-29cc57ec5506",
+      "attributes": [],
+      "ended": false,
+      "link_order": 4
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "c7b168ab-0c17-42dc-ba66-3a564c560e6e",
+      "attributes": [],
+      "ended": false,
+      "link_order": 6
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "cf121643-da83-32b3-8e59-fe1ecb919acf",
+      "attributes": [],
+      "ended": false,
+      "link_order": 8
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "d9b8759e-cb5c-3b55-836d-a4c49c54ba6a",
+      "attributes": [],
+      "ended": false,
+      "link_order": 9
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "dc81fce1-2f20-432a-bfd9-9b0320037bcb",
+      "attributes": [],
+      "ended": false,
+      "link_order": 7
+    }
+  ]
+}

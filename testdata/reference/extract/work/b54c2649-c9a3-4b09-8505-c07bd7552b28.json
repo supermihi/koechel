@@ -1,0 +1,96 @@
+{
+  "mbid": "b54c2649-c9a3-4b09-8505-c07bd7552b28",
+  "name": "Études-tableaux, op. 33",
+  "languages": [
+    "zxx"
+  ],
+  "attributes": [],
+  "iswcs": [
+    "T-003.028.807-3"
+  ],
+  "aliases": [],
+  "relationships": [
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "44b16e44-da77-4580-b851-0d765904573e",
+      "attributes": [],
+      "begin": "1911-08",
+      "end": "1911-09",
+      "ended": true
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "00f72c3d-cad4-4d68-a3ca-a89520f6ee03",
+      "attributes": [],
+      "ended": false,
+      "link_order": 8
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "24043f88-b948-4988-aebc-dbae0297624f",
+      "attributes": [],
+      "ended": false,
+      "link_order": 2
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "6ded84c4-b22c-4dfb-acb6-6fe249d4fc93",
+      "attributes": [],
+      "ended": false,
+      "link_order": 7
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "7f84a847-e12b-369b-9595-1e629b04e218",
+      "attributes": [],
+      "ended": false,
+      "link_order": 1
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "8dc0f9ba-c8de-4c94-8458-efbd0b4d0505",
+      "attributes": [],
+      "ended": false,
+      "link_order": 5
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "97d724e5-812e-3c90-b63b-fe58801acb4d",
+      "attributes": [],
+      "ended": false,
+      "link_order": 4
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "b0a0210a-fb15-455f-8d63-1b8746990457",
+      "attributes": [],
+      "ended": false,
+      "link_order": 3
+    },
+    {
+      "type": "parts",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "d933099e-0cb4-45bb-a0fb-7cb4828b8034",
+      "attributes": [],
+      "ended": false,
+      "link_order": 6
+    }
+  ]
+}

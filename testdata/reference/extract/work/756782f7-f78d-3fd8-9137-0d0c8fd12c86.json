@@ -1,0 +1,58 @@
+{
+  "mbid": "756782f7-f78d-3fd8-9137-0d0c8fd12c86",
+  "name": "Piano Concerto no. 4 in G minor, op. 40: III. Allegro vivace",
+  "comment": "standard 1941 version",
+  "languages": [],
+  "attributes": [],
+  "iswcs": [],
+  "aliases": [
+    {
+      "name": "Piano Concerto No. 4 in G minor, Op. 40: III. Allegro vivace (1941 version)",
+      "sort_name": "Piano Concerto No. 4 in G minor, Op. 40: III. Allegro vivace (1941 version)",
+      "primary": false,
+      "ended": false
+    }
+  ],
+  "relationships": [
+    {
+      "type": "arrangement",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "8a52fc5a-4b3c-4271-b0c0-2c74e4d6ec73",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "44b16e44-da77-4580-b851-0d765904573e",
+      "target_credit": "Sergei Rachmaninoff",
+      "attributes": [],
+      "begin": "1914",
+      "end": "1941",
+      "ended": true
+    },
+    {
+      "type": "parts",
+      "direction": "backward",
+      "target_type": "work",
+      "target": "42f2a0b3-16cf-4045-a8f5-843d1ba8f635",
+      "attributes": [
+        {
+          "name": "movement"
+        }
+      ],
+      "ended": false,
+      "link_order": 3
+    },
+    {
+      "type": "revision of",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "36adffa9-a15f-4001-bbb2-a3cf8e764d52",
+      "attributes": [],
+      "ended": false
+    }
+  ]
+}

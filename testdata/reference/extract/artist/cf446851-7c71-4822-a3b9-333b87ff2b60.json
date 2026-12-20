@@ -1,0 +1,31 @@
+{
+  "mbid": "cf446851-7c71-4822-a3b9-333b87ff2b60",
+  "name": "Leopold Stokowski",
+  "sort_name": "Stokowski, Leopold",
+  "comment": "conductor",
+  "type": "Person",
+  "gender": "Male",
+  "area": "United Kingdom",
+  "begin": "1882-04-18",
+  "end": "1977-09-13",
+  "ended": true,
+  "aliases": [
+    {
+      "name": "ストコフスキー",
+      "sort_name": "ストコフスキー",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "レオポルド・ストコフスキー",
+      "sort_name": "ストコフスキー, レオポルド",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    }
+  ],
+  "relationships": []
+}

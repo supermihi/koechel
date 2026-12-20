@@ -43,8 +43,16 @@
       "ended": false
     },
     {
-      "name": "フレデリック ショパン",
-      "sort_name": "Chopin, Frederic",
+      "name": "ショパン",
+      "sort_name": "ショパン",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "フレデリック・ショパン",
+      "sort_name": "フレデリック・ショパン",
       "locale": "ja",
       "primary": true,
       "type": "Artist name",
@@ -70,6 +78,14 @@
       "name": "Frederiks Šopēns",
       "sort_name": "Šopēns, Frederiks",
       "locale": "lv",
+      "primary": true,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "Frédéric Chopin",
+      "sort_name": "Chopin, Frédéric",
+      "locale": "nl",
       "primary": true,
       "type": "Artist name",
       "ended": false

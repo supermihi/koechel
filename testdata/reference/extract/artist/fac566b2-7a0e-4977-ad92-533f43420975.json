@@ -16,6 +16,14 @@
       "primary": true,
       "type": "Artist name",
       "ended": false
+    },
+    {
+      "name": "バレンボイム",
+      "sort_name": "バレンボイム",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
     }
   ],
   "relationships": []

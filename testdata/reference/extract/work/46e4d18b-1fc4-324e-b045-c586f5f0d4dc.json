@@ -13,6 +13,14 @@
   "iswcs": [],
   "aliases": [
     {
+      "name": "ポロネーズ第6番",
+      "sort_name": "ポロネーズ第6番",
+      "locale": "ja",
+      "primary": true,
+      "type": "Work name",
+      "ended": false
+    },
+    {
       "name": "Chopin, Polonaise \"Héroïque\" n° 6 op. 53",
       "sort_name": "Chopin, Polonaise \"Héroïque\" n° 6 op. 53",
       "primary": false,

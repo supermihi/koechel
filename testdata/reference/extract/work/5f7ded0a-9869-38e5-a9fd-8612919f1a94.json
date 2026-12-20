@@ -42,6 +42,14 @@
       "ended": false
     },
     {
+      "name": "ピアノ協奏曲第1番",
+      "sort_name": "ピアノ協奏曲第1番",
+      "locale": "ja",
+      "primary": false,
+      "type": "Work name",
+      "ended": false
+    },
+    {
       "name": "I Koncert fortepianowy e-moll op. 11",
       "sort_name": "I Koncert fortepianowy e-moll op. 11",
       "locale": "pl",
@@ -85,6 +93,14 @@
       "direction": "forward",
       "target_type": "work",
       "target": "366c68b8-6d8c-493b-a2a6-473ad884a1a9",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "arrangement",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "850c489f-346a-438a-8377-160a0196b737",
       "attributes": [],
       "ended": false
     },

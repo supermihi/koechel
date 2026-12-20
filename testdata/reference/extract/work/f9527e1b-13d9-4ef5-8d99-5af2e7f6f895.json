@@ -6,7 +6,16 @@
   ],
   "attributes": [],
   "iswcs": [],
-  "aliases": [],
+  "aliases": [
+    {
+      "name": "3つの演奏会用練習曲",
+      "sort_name": "3つの演奏会用練習曲",
+      "locale": "ja",
+      "primary": true,
+      "type": "Work name",
+      "ended": false
+    }
+  ],
   "relationships": [
     {
       "type": "composer",

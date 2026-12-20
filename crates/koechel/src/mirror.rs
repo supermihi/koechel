@@ -4,8 +4,7 @@
 //!
 //! Scope of the walk (deliberately broad and raw; filtering is the
 //! projection's job):
-//! - the owned releases, optionally trimmed to some media (test data only),
-//!   with the ids of their front cover and their release group's (D55)
+//! - the owned releases, with the ids of their front cover and their release group's (D55)
 //! - MB recordings of their MB tracks
 //! - works linked to those MB recordings, plus all their `parts` ancestors
 //! - every artist referenced from any of the above (credits and
@@ -21,14 +20,14 @@ use anyhow::{Context, Result, bail};
 use postgres::{Client, GenericClient, IsolationLevel};
 use serde_json::Value;
 
-use crate::subgraph::{Entities, OwnedRelease, Subgraph};
+use crate::subgraph::{Entities, Subgraph};
 
 pub fn connect(url: &str) -> Result<Client> {
     Client::connect(url, postgres::NoTls).context("connecting to the MusicBrainz database")
 }
 
-/// The subgraph of `owned` in the mirror at `url`.
-pub fn read(url: &str, owned: &[OwnedRelease]) -> Result<Subgraph> {
+/// The subgraph of the releases `owned`, by MBID, in the mirror at `url`.
+pub fn read(url: &str, owned: &[&str]) -> Result<Subgraph> {
     let mut client = connect(url)?;
     let mut tx = client.build_transaction().isolation_level(IsolationLevel::RepeatableRead).read_only(true).start()?;
     let mb_replication_sequence = replication_sequence(&mut tx);
@@ -51,22 +50,13 @@ fn replication_sequence(client: &mut impl GenericClient) -> Option<i32> {
 }
 
 /// The subgraph of `owned` by kind.
-fn walk(client: &mut impl GenericClient, owned: &[OwnedRelease]) -> Result<Entities> {
+fn walk(client: &mut impl GenericClient, owned: &[&str]) -> Result<Entities> {
     let mut releases: BTreeMap<String, Value> = BTreeMap::new();
     let sql = release_sql();
-    for entry in owned {
-        let fetched = query_entities(client, &sql, &[&entry.mbid, &entry.media])?;
-        let Some(release) = fetched.get(&entry.mbid) else {
-            bail!("owned release {} not found in MusicBrainz", entry.mbid);
-        };
-        let media = release["media"].as_array().map_or(0, Vec::len);
-        if media == 0 {
-            bail!("owned release {} has no media (left) after trimming to {:?}", entry.mbid, entry.media);
-        }
-        if let Some(wanted) = &entry.media {
-            if media != wanted.len() {
-                bail!("owned release {}: some of media {wanted:?} do not exist", entry.mbid);
-            }
+    for &mbid in owned {
+        let fetched = query_entities(client, &sql, &[&mbid])?;
+        if !fetched.contains_key(mbid) {
+            bail!("owned release {mbid} not found in MusicBrainz");
         }
         releases.extend(fetched);
     }
@@ -339,8 +329,7 @@ fn release_sql() -> String {
                           ORDER BY m.position), '[]')
                         FROM musicbrainz.medium m
                         LEFT JOIN musicbrainz.medium_format mf ON mf.id = m.format
-                       WHERE m.release = r.id
-                         AND ($2::int[] IS NULL OR m.position = ANY($2)))))
+                       WHERE m.release = r.id)))
            FROM musicbrainz.release r
            JOIN musicbrainz.release_group rg ON rg.id = r.release_group
            LEFT JOIN musicbrainz.release_group_meta rgm ON rgm.id = rg.id

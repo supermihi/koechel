@@ -98,6 +98,14 @@
       "ended": false
     },
     {
+      "name": "ラフマニノフ",
+      "sort_name": "ラフマニノフ",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "Sergej Rachmaninov",
       "sort_name": "Rachmaninov, Sergej",
       "locale": "nl",

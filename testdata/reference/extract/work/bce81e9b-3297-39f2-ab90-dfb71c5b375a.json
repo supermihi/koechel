@@ -48,6 +48,14 @@
       "ended": false
     },
     {
+      "type": "arrangement",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "e9ab08de-c246-4e9d-aa8a-0c6bf53ec32a",
+      "attributes": [],
+      "ended": false
+    },
+    {
       "type": "composer",
       "direction": "backward",
       "target_type": "artist",

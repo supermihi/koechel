@@ -42,6 +42,14 @@
       "ended": false
     },
     {
+      "name": "ドビュッシー",
+      "sort_name": "ドビュッシー",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "드뷔시",
       "sort_name": "드뷔시",
       "locale": "ko",

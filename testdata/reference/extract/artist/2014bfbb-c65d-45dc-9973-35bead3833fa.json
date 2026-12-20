@@ -43,6 +43,22 @@
       "ended": false
     },
     {
+      "name": "スヴャトスラフ・リヒテル",
+      "sort_name": "スヴャトスラフ・リヒテル",
+      "locale": "ja",
+      "primary": true,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "リヒテル",
+      "sort_name": "リヒテル",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "Svjatoslav Richter",
       "sort_name": "Richter, Svjatoslav",
       "locale": "nl",

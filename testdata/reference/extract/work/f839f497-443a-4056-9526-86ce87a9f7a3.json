@@ -8,6 +8,13 @@
   "iswcs": [],
   "aliases": [
     {
+      "name": "Lieder ohne Worte, op. 30",
+      "sort_name": "Lieder ohne Worte, op. 30",
+      "locale": "de",
+      "primary": true,
+      "ended": false
+    },
+    {
       "name": "Songs Without Words, op. 30",
       "sort_name": "Songs Without Words, op. 30",
       "locale": "en",

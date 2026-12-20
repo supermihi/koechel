@@ -28,6 +28,14 @@
       "primary": false,
       "type": "Work name",
       "ended": false
+    },
+    {
+      "name": "ピアノ協奏曲第1番",
+      "sort_name": "ピアノ協奏曲第1番",
+      "locale": "ja",
+      "primary": true,
+      "type": "Work name",
+      "ended": false
     }
   ],
   "relationships": [

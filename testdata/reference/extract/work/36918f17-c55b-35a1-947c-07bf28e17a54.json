@@ -1,0 +1,66 @@
+{
+  "mbid": "36918f17-c55b-35a1-947c-07bf28e17a54",
+  "name": "6 Romances, op. 38: no. 3 \"Daisies\" (Marguerite)",
+  "comment": "for solo piano, transcr. by composer",
+  "languages": [],
+  "attributes": [],
+  "iswcs": [
+    "T-902.891.143-5"
+  ],
+  "aliases": [
+    {
+      "name": "Marguerite, op. 38 no. 3",
+      "sort_name": "Marguerite, op. 38 no. 3",
+      "locale": "en",
+      "primary": false,
+      "type": "Work name",
+      "ended": false
+    },
+    {
+      "name": "Daisies",
+      "sort_name": "Daisies",
+      "primary": false,
+      "ended": false
+    },
+    {
+      "name": "Daisies, Op. 38 No. 3",
+      "sort_name": "Daisies, Op. 38 No. 3",
+      "primary": false,
+      "ended": false
+    }
+  ],
+  "relationships": [
+    {
+      "type": "arrangement",
+      "direction": "backward",
+      "target_type": "work",
+      "target": "2120391f-60cc-466e-9491-d7a98a10bd3b",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "composer",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "44b16e44-da77-4580-b851-0d765904573e",
+      "target_credit": "Sergei Rachmaninoff",
+      "attributes": [],
+      "ended": false
+    },
+    {
+      "type": "instrument arranger",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "44b16e44-da77-4580-b851-0d765904573e",
+      "target_credit": "Sergei Rachmaninoff",
+      "attributes": [
+        {
+          "name": "piano"
+        }
+      ],
+      "begin": "1922",
+      "end": "1922",
+      "ended": true
+    }
+  ]
+}

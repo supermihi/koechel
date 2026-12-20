@@ -14,10 +14,18 @@
   "iswcs": [],
   "aliases": [
     {
-      "name": "Konzert für Klavier und Orchester Nr. 3 D-Moll, Op. 30",
-      "sort_name": "Konzert für Klavier und Orchester Nr. 3 D-Moll, Op. 30",
+      "name": "Konzert für Klavier und Orchester Nr. 3 d-Moll, Op. 30",
+      "sort_name": "Konzert für Klavier und Orchester Nr. 3 d-Moll, Op. 30",
       "locale": "de",
       "primary": true,
+      "ended": false
+    },
+    {
+      "name": "ピアノ協奏曲第3番",
+      "sort_name": "ピアノ協奏曲第3番",
+      "locale": "ja",
+      "primary": true,
+      "type": "Work name",
       "ended": false
     }
   ],

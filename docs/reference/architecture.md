@@ -36,8 +36,8 @@ The search API is stateless: every request carries the whole selection state and
 
 ## Test instances
 
-A test instance is a collection whose owned releases are written by hand and whose MB extract is committed. `testdata/<name>/instance.yaml` lists owned releases and settings; each entry's `why` states what it exercises (D6). `media:` trims a release in the extract and does not affect ownership (D38).
+A test instance is a home whose collection is written by hand and whose MB extract is committed (D6, D38). `testdata/<name>/` holds its `collection.yaml`, the releases added without files, each with a comment on what it exercises, and its `settings.yaml`.
 
-The `testdata` crate supplies an instance's owned releases and settings: `fetch` reads their subgraph from the mirror into `testdata/<name>/extract/`, `rebuild` projects the extract into `target/instances/<name>/kv.sqlite`. The acceptance tests rebuild `reference` into a database of their own and serve it over HTTP; those of adding serve a home whose source is that extract, or a copy of it that a test lets replicate by raising its sequence and editing entities.
+The `testdata` crate reads them as a home does: `fetch` reads the subgraph of the added releases from the mirror into `testdata/<name>/extract/`, `rebuild` copies both files into the home `target/instances/<name>/` and projects the extract into its `kv.sqlite`. The acceptance tests rebuild `reference` into a database of their own and serve it over HTTP; those of adding serve a home whose source is that extract, or a copy of it that a test lets replicate by raising its sequence and editing entities.
 
 `testdata/audio/` holds tiny audio files for the inventory tests, which give every test its own home. `testdata/matching/extract.json` is what the matching tests know of MB, recorded by `cargo testdata extract`.

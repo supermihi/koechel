@@ -19,6 +19,22 @@
       "ended": false
     },
     {
+      "name": "ブラームス",
+      "sort_name": "ブラームス",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "ヨハネス・ブラームス",
+      "sort_name": "ヨハネス・ブラームス",
+      "locale": "ja",
+      "primary": true,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "Иоганнес Брамс",
       "sort_name": "Brahms, Johannes",
       "locale": "ru",
@@ -78,12 +94,6 @@
     {
       "name": "Johanness Brāmss",
       "sort_name": "Johanness Brāmss",
-      "primary": false,
-      "ended": false
-    },
-    {
-      "name": "ヨハネス・ブラームス",
-      "sort_name": "ヨハネス・ブラームス",
       "primary": false,
       "ended": false
     },

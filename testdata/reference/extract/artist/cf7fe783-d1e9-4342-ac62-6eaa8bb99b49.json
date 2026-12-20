@@ -9,6 +9,23 @@
   "begin": "1920-01-20",
   "end": "1989-06-15",
   "ended": true,
-  "aliases": [],
+  "aliases": [
+    {
+      "name": "オットー・ゲルデス",
+      "sort_name": "ゲルデス, オットー",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
+      "name": "ゲルデス",
+      "sort_name": "ゲルデス",
+      "locale": "ja",
+      "primary": false,
+      "type": "Artist name",
+      "ended": false
+    }
+  ],
   "relationships": []
 }

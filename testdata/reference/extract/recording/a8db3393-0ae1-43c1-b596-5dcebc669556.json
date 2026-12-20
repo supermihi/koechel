@@ -1,0 +1,40 @@
+{
+  "mbid": "a8db3393-0ae1-43c1-b596-5dcebc669556",
+  "name": "Étude Tableau In E Flat Minor, Op. 39 No. 5",
+  "length_ms": 283000,
+  "video": false,
+  "artist_credit": [
+    {
+      "artist": "88b4ad33-63ba-4923-947e-26a720631156",
+      "name": "Emil Gilels",
+      "join_phrase": ""
+    }
+  ],
+  "relationships": [
+    {
+      "type": "instrument",
+      "direction": "backward",
+      "target_type": "artist",
+      "target": "88b4ad33-63ba-4923-947e-26a720631156",
+      "target_credit": "Emil Gilels",
+      "attributes": [
+        {
+          "name": "piano"
+        }
+      ],
+      "begin": "1949",
+      "end": "1949",
+      "ended": true
+    },
+    {
+      "type": "performance",
+      "direction": "forward",
+      "target_type": "work",
+      "target": "d933099e-0cb4-45bb-a0fb-7cb4828b8034",
+      "attributes": [],
+      "begin": "1949",
+      "end": "1949",
+      "ended": true
+    }
+  ]
+}

@@ -9,7 +9,16 @@
   "begin": "1938-07-10",
   "end": "1972-02-19",
   "ended": true,
-  "aliases": [],
+  "aliases": [
+    {
+      "name": "リー・モーガン",
+      "sort_name": "リー・モーガン",
+      "locale": "ja",
+      "primary": true,
+      "type": "Artist name",
+      "ended": false
+    }
+  ],
   "relationships": [
     {
       "type": "member of band",

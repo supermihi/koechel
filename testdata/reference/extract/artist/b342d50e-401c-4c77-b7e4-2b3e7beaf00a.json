@@ -25,6 +25,14 @@
       "ended": false
     },
     {
+      "name": "ジョニー・マーサー",
+      "sort_name": "ジョニー・マーサー",
+      "locale": "ja",
+      "primary": true,
+      "type": "Artist name",
+      "ended": false
+    },
+    {
       "name": "Johhny Mercer",
       "sort_name": "Johhny Mercer",
       "primary": false,

@@ -15,6 +15,9 @@ use koechel_api::{Entity, Group, GroupKey, Node, RecordingRow, Pill, Query, Role
 const RACHMANINOV: &str = "44b16e44-da77-4580-b851-0d765904573e";
 const RACH_PC3: &str = "21b5596b-5b70-320c-bf3f-c7285f770783";
 const RACH_PC2: &str = "aca4167a-b927-41f5-a839-99cf9ad476cc";
+const RACH_PC4: &str = "42f2a0b3-16cf-4045-a8f5-843d1ba8f635";
+/// 6 Romances, op. 38: no. 3 "Daisies".
+const RACH_DAISIES: &str = "36918f17-c55b-35a1-947c-07bf28e17a54";
 const PROKOFIEV_PC3: &str = "7598a5f7-825a-42ee-8641-3ed34fcf08fc";
 const BEATLES: &str = "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d";
 const TCHAIKOVSKY: &str = "9ddd7abc-9e1b-471d-8031-583bc6bc8be9";
@@ -198,9 +201,9 @@ fn rach_recordings(text: Option<&str>, pills: &[Pill]) -> Vec<String> {
 #[test]
 fn wp_all_free_concerto_finds_his_concertos_album_titles_only_indirectly() {
     let concerto = rach_recordings(Some("concerto"), &[]);
-    let pc2_pc3 = sorted([rach_recordings(None, &[work(RACH_PC2)]), rach_recordings(None, &[work(RACH_PC3)])].concat());
-    assert!(!pc2_pc3.is_empty());
-    assert_eq!(concerto, pc2_pc3, "the PC2 and PC3 recordings, nothing else");
+    let concertos = sorted([RACH_PC2, RACH_PC3, RACH_PC4].iter().flat_map(|w| rach_recordings(None, &[work(w)])).collect());
+    assert!(!concertos.is_empty());
+    assert_eq!(concerto, concertos, "the PC2, PC3 and PC4 recordings, nothing else");
     for preludes in [RACH_PRELUDES_OP23, RACH_PRELUDES_OP32] {
         let preludes = rach_recordings(None, &[work(preludes)]);
         assert!(!preludes.is_empty(), "the Richter preludes are owned");
@@ -220,8 +223,9 @@ fn wp_all_free_concerto_3_is_the_two_rach3_recordings() {
 
 #[test]
 fn wp_all_free_digit_words_match_whole_words_only() {
-    // "3" is not in "Op. 30", nor in PC2's "op. 18"; "30" is.
-    assert_eq!(rach_recordings(Some("3"), &[]), rach_recordings(None, &[work(RACH_PC3)]));
+    // "3" is in PC3's "No. 3" and Daisies' "no. 3", not in "Op. 30" nor in PC2's "op. 18"; "30" is.
+    let no_3 = sorted([RACH_PC3, RACH_DAISIES].iter().flat_map(|w| rach_recordings(None, &[work(w)])).collect());
+    assert_eq!(rach_recordings(Some("3"), &[]), no_3);
     assert_eq!(rach_recordings(Some("30"), &[]), rach_recordings(None, &[work(RACH_PC3)]));
     assert!(rach_recordings(Some("0"), &[]).is_empty());
 }
