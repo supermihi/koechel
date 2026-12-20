@@ -1,0 +1,429 @@
+{
+  "mbid": "b3203db0-659b-47ca-a463-d4101029f1eb",
+  "name": "Klavier Kaiser: 14 große Pianisten",
+  "status": "Official",
+  "artist_credit": [
+    {
+      "artist": "89ad4ac3-39f7-470e-963a-56509c546377",
+      "name": "Various Artists",
+      "join_phrase": ""
+    }
+  ],
+  "release_group": {
+    "mbid": "def5d65f-5601-3bf0-8f0a-cb274f147350",
+    "name": "Klavier Kaiser: 14 große Pianisten",
+    "primary_type": "Album",
+    "secondary_types": [
+      "Compilation"
+    ],
+    "first_release_date": "2004-10-15",
+    "cover": {
+      "release": "2fa3eb84-31c2-4253-86ad-902c78c09501",
+      "id": 923375780
+    },
+    "artist_credit": [
+      {
+        "artist": "89ad4ac3-39f7-470e-963a-56509c546377",
+        "name": "Various Artists",
+        "join_phrase": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "date": "2004",
+      "country": "Germany"
+    }
+  ],
+  "labels": [
+    {
+      "label": "Süddeutsche Zeitung"
+    }
+  ],
+  "medium_count": 20,
+  "relationships": [],
+  "media": [
+    {
+      "position": 12,
+      "name": "Daniel Barenboim spielt Beethoven, Mendelssohn",
+      "format": "CD",
+      "tracks": [
+        {
+          "mbid": "a7be56aa-a5ec-4b1e-8848-8c81aa593af8",
+          "position": 1,
+          "number": "1",
+          "name": "Klaviersonate Nr. 27 e-moll, Op. 90: I. Mit Lebhaftigkeit und durchaus mit Empfindung und Ausdruck",
+          "length_ms": 372000,
+          "artist_credit": [
+            {
+              "artist": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+              "name": "Ludwig van Beethoven",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "48858819-a534-4969-a8f7-3c514efe8cf5"
+        },
+        {
+          "mbid": "edd6a565-d5db-412a-a448-6e40fb0e8f01",
+          "position": 2,
+          "number": "2",
+          "name": "Klaviersonate Nr. 27 e-moll, Op. 90: II. Nicht zu geschwind und sehr singbar vorzutragen",
+          "length_ms": 486000,
+          "artist_credit": [
+            {
+              "artist": "1f9df192-a621-4f54-8850-2c5373b7eac9",
+              "name": "Ludwig van Beethoven",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "b331ce18-1df3-4bd2-a19e-b03b88a8f4dc"
+        },
+        {
+          "mbid": "bb61bb6d-006d-4024-a0ab-db017439c307",
+          "position": 3,
+          "number": "3",
+          "name": "Lieder ohne Worte Auswahl aus Op. 19: Nr. 1 E-dur",
+          "length_ms": 184000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "8caa39b7-c25a-446d-8660-09b10d63a418"
+        },
+        {
+          "mbid": "e98fb8bb-e749-4154-8747-10343c1a3cb5",
+          "position": 4,
+          "number": "4",
+          "name": "Lieder ohne Worte Auswahl aus Op. 19: Nr. 2 a-moll",
+          "length_ms": 139000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "840c3594-b47f-481f-bbc2-6a2e43b3dfcb"
+        },
+        {
+          "mbid": "889e3523-710d-43f1-9ccd-32c35dcdec95",
+          "position": 5,
+          "number": "5",
+          "name": "Lieder ohne Worte Auswahl aus Op. 19: Nr. 3 A-dur \"Jägerlied\"",
+          "length_ms": 129000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "65dacd6f-e385-4c17-a8f1-5d45ca08ea7f"
+        },
+        {
+          "mbid": "19139969-fcd4-4394-8795-a748dd102a06",
+          "position": 6,
+          "number": "6",
+          "name": "Lieder ohne Worte Auswahl aus Op. 19: Nr. 4 A-dur",
+          "length_ms": 122000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "39f562a0-2087-430d-a5a8-59072dd6dd3d"
+        },
+        {
+          "mbid": "f3d15aa1-463f-46cd-a03e-ff46c63f4870",
+          "position": 7,
+          "number": "7",
+          "name": "Lieder ohne Worte Auswahl aus Op. 19: Nr. 5 fis-moll",
+          "length_ms": 181000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "440f7a2f-7d08-4560-afa9-85e70d1bbbc2"
+        },
+        {
+          "mbid": "4ceb33ff-b8cf-43db-974d-2cd3e9277410",
+          "position": 8,
+          "number": "8",
+          "name": "Lieder ohne Worte Auswahl aus Op. 30: Nr. 2 b-moll",
+          "length_ms": 115000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "08ecf867-fa3a-4ec3-9acf-7e66563ac276"
+        },
+        {
+          "mbid": "6e8f0646-add8-4c81-852c-76fbe804fc65",
+          "position": 9,
+          "number": "9",
+          "name": "Lieder ohne Worte Auswahl aus Op. 30: Nr. 6 fis-moll",
+          "length_ms": 175000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "f3e15ef7-6d78-4f3c-b5bc-33cc3f026f76"
+        },
+        {
+          "mbid": "7f637d93-f66c-476e-be49-2b0814a9d9b5",
+          "position": 10,
+          "number": "10",
+          "name": "Lieder ohne Worte Auswahl aus Op. 38: Nr. 2 c-moll",
+          "length_ms": 111000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "48e5c795-bc99-4239-b07d-7d144673aec7"
+        },
+        {
+          "mbid": "7b402c00-3af8-4edf-9371-9d8a4c48739d",
+          "position": 11,
+          "number": "11",
+          "name": "Lieder ohne Worte Auswahl aus Op. 38: Nr. 4 A-dur",
+          "length_ms": 145000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "e4450913-7c55-4aad-a79d-965dcd56f77b"
+        },
+        {
+          "mbid": "fe4d4c55-8036-4c92-a7f2-7a621837172e",
+          "position": 12,
+          "number": "12",
+          "name": "Lieder ohne Worte Auswahl aus Op. 38: Nr. 5 a-moll",
+          "length_ms": 135000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "7b732cb8-6bad-4bb3-8a01-d52d56e7dd26"
+        },
+        {
+          "mbid": "5bfec069-8c3f-4789-abaa-567f1fec72ae",
+          "position": 13,
+          "number": "13",
+          "name": "Lieder ohne Worte Auswahl aus Op. 38: Nr. 6 As-dur \"Duetto\"",
+          "length_ms": 133000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "2ef42957-22b9-4acc-a61b-3c372606446d"
+        },
+        {
+          "mbid": "5136bb7f-0645-4bbb-8f23-1f7da31dffce",
+          "position": 14,
+          "number": "14",
+          "name": "Lieder ohne Worte Auswahl aus Op. 53: Nr. 5 a-moll \"Volkslied\"",
+          "length_ms": 164000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "5b0f7c62-2079-4386-8aba-ed607bc55d2e"
+        },
+        {
+          "mbid": "5ce06f8d-b7ba-4ede-93a6-f57d520d458d",
+          "position": 15,
+          "number": "15",
+          "name": "Lieder ohne Worte Auswahl aus Op. 62: Nr. 1 G-dur",
+          "length_ms": 119000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "ff427b7b-fc30-42dd-b832-146285496b7b"
+        },
+        {
+          "mbid": "a1e7a129-7253-46b1-824f-978b04d1103b",
+          "position": 16,
+          "number": "16",
+          "name": "Lieder ohne Worte Auswahl aus Op. 62: Nr. 2 B-dur",
+          "length_ms": 96000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "c20fc6fe-8abd-4f72-906e-069220e729f9"
+        },
+        {
+          "mbid": "90080976-bd6b-481f-ab48-c76f9fa97ec5",
+          "position": 17,
+          "number": "17",
+          "name": "Lieder ohne Worte Auswahl aus Op. 62: Nr. 3 e-moll \"Trauermarsch\"",
+          "length_ms": 168000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "d465bc98-92f5-4ad6-a7d0-740a5d8c9ac3"
+        },
+        {
+          "mbid": "d8981ad7-f690-481d-8fa7-010ac66725bb",
+          "position": 18,
+          "number": "18",
+          "name": "Lieder ohne Worte Auswahl aus Op. 62: Nr. 4 G-dur",
+          "length_ms": 85000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "6ea04116-1cd2-41fe-a2d3-55c8148330ab"
+        },
+        {
+          "mbid": "0857f54d-ca10-454d-91c2-172fabc78500",
+          "position": 19,
+          "number": "19",
+          "name": "Lieder ohne Worte Auswahl aus Op. 62: Nr. 5 a-moll \"Venezianisches Gondellied\"",
+          "length_ms": 169000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "776dcf86-1c56-44e9-9426-38c7d593b48b"
+        },
+        {
+          "mbid": "d5bb8a7a-ef89-4c40-a261-a3a569f119ae",
+          "position": 20,
+          "number": "20",
+          "name": "Lieder ohne Worte Auswahl aus Op. 62: Nr. 6 A-dur \"Frühlingslied\"",
+          "length_ms": 126000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "2ef42957-22b9-4acc-a61b-3c372606446d"
+        },
+        {
+          "mbid": "e4c76aaf-1d53-47ac-8cb5-e59cec6517ba",
+          "position": 21,
+          "number": "21",
+          "name": "Lieder ohne Worte Auswahl aus Op. 67: Nr. 1 Es-dur",
+          "length_ms": 144000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "fa71d475-fb70-4af2-825c-a92ab386a3dc"
+        },
+        {
+          "mbid": "54fc1b1b-83e7-428e-a2e3-b501ce9e7ae3",
+          "position": 22,
+          "number": "22",
+          "name": "Lieder ohne Worte Auswahl aus Op. 67: Nr. 2 fis-moll",
+          "length_ms": 128000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "01a1ad5b-1dc2-46ea-8765-c8f5aa7a9957"
+        },
+        {
+          "mbid": "fb060a35-b4cb-4167-af01-717efd20f8a1",
+          "position": 23,
+          "number": "23",
+          "name": "Lieder ohne Worte Auswahl aus Op. 67: Nr. 3 B-dur",
+          "length_ms": 161000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "caff8118-d5d6-45f8-a758-d53479cab779"
+        },
+        {
+          "mbid": "1b34634f-c80e-4bb2-a070-6528ddc9622a",
+          "position": 24,
+          "number": "24",
+          "name": "Lieder ohne Worte Auswahl aus Op. 67: Nr. 4 C-dur \"Spinnerlied\"",
+          "length_ms": 114000,
+          "artist_credit": [
+            {
+              "artist": "0e85eb79-1c05-44ba-827c-7b259a3d941a",
+              "name": "Felix Mendelssohn",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "28b915fe-8ae7-4728-9b0a-7ee228c5b46c"
+        },
+        {
+          "mbid": "df635b2b-8808-42e6-8013-cb672ac9b945",
+          "position": 25,
+          "number": "25",
+          "name": "Erläuterungen von Joachim Kaiser mit Musikbeispielen (zu Daniel Barenboim)",
+          "length_ms": 819000,
+          "artist_credit": [
+            {
+              "artist": "828bbb36-6458-4d3a-9c10-d067175aea72",
+              "name": "Joachim Kaiser",
+              "join_phrase": ""
+            }
+          ],
+          "recording": "c9fb1a92-fb9b-43d8-b225-83472756b1f6"
+        }
+      ]
+    }
+  ]
+}

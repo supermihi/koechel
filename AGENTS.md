@@ -42,6 +42,7 @@ How to build, run and test: `README.md`. Vision: `docs/index.md`. Principles eve
 - **Escalate design decisions to the user before implementing them**, especially the data model (entities, relationships) and ingestion logic (how the model is derived from owned products + MB). Propose, recommend, wait. An increment that depends on a decision in `docs/decisions/open/` starts with that decision.
 - **API first** (P1, D27): a new use case starts as an endpoint (`#[utoipa::path]` handler in `serve.rs`, wire types in `crates/api`). After API changes, regenerate the spec: `cargo kv openapi > crates/api/openapi.json` (a test fails while it is stale). The spec is the API reference: don't restate endpoints or wire formats in docs, and don't refer to docs or decisions in its descriptions.
 - Acceptance tests assert stable properties only (D6); no shell scripts unless trivial.
+- UI changes: look at them before handing over. `deno task shot` drives Playwright's headless Chromium (pinned by `web/package.json`, installed into `target/browsers` by `mise run browsers`) and screenshots the app after a few clicks; usage in `README.md`. It reaches only localhost, so use it rather than a system browser, which calls out to Google or Mozilla. Serve a throwaway home (`cargo kv --home target/… serve --web web/dist --addr …`) with copies of audio files, never the real ones.
 - The repo is not `cargo fmt`-clean: don't reformat files.
 - End of each iteration: update the documentation as below, then commit. The commit message is the handoff; there is no status file.
 

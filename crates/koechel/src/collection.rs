@@ -132,10 +132,10 @@ impl Collection {
                     let parks = d.parks.iter().filter(|p| within(&p.path, &r.path)).count();
                     let in_root = |rel: &&collection_file::Release| rel.tracks.iter().any(|t| within(&t.file, &r.path));
                     let releases = d.releases.iter().filter(in_root).count();
-                    let what: Vec<String> = [(parks, "parks"), (releases, "matched releases")]
+                    let what: Vec<String> = [(parks, "park", "parks"), (releases, "matched release", "matched releases")]
                         .iter()
-                        .filter(|(n, _)| *n > 0)
-                        .map(|(n, w)| format!("{n} {w}"))
+                        .filter(|(n, ..)| *n > 0)
+                        .map(|(n, one, more)| format!("{n} {}", if *n == 1 { one } else { more }))
                         .collect();
                     (!what.is_empty()).then(|| format!("{} holds {}", r.name, what.join(" and ")))
                 })

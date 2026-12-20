@@ -1,0 +1,12 @@
+{
+  "owned_releases": [
+    "b3203db0-659b-47ca-a463-d4101029f1eb"
+  ],
+  "mb_replication_sequence": 191346,
+  "counts": {
+    "artist": 12,
+    "recording": 24,
+    "release": 1,
+    "work": 31
+  }
+}

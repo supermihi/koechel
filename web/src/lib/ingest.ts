@@ -1,4 +1,4 @@
-// What the ingestion page (INGEST-DASH) shows of the API's progress counts,
+// What the files page (INGEST-DASH) shows of the API's progress counts,
 // and its place in the URL.
 import type { Amount, ProgressCounts, Tier } from "./types.ts";
 
@@ -8,6 +8,14 @@ export type PartKey = "approved" | "matched" | Tier | "unproposed" | "parked" | 
 export type Part = { key: PartKey; label: string; amount: Amount };
 
 export const TIERS: Tier[] = ["A", "B", "C", "D"];
+
+/** What the evidence of a tier is, for its tooltip. */
+export const TIER_EVIDENCE: Record<Tier, string> = {
+  A: "Tier A: the files' tags name the release or its tracks",
+  B: "Tier B: the files' disc IDs fit the release",
+  C: "Tier C: the files' recording IDs cover the release",
+  D: "Tier D: several editions fit equally well; pick yours",
+};
 
 const LABELS: Record<PartKey, string> = {
   approved: "Approved",
@@ -71,11 +79,11 @@ export function trail(roots: string[], path: string): string[] {
   return out;
 }
 
-/** What the page shows, as kept in the URL's fragment: `#ingest?dir=…&tier=…&candidate=…`. */
+/** What the page shows, as kept in the URL's fragment: `#files?dir=…&tier=…&candidate=…`. */
 export type View = { dir: string | null; tiers: Tier[]; candidate: number | null };
 
 export function parseView(hash: string): View | null {
-  const m = /^#ingest(?:\?(.*))?$/.exec(hash);
+  const m = /^#files(?:\?(.*))?$/.exec(hash);
   if (!m) return null;
   const q = new URLSearchParams(m[1] ?? "");
   const tiers = [...(q.get("tier") ?? "")].filter((t): t is Tier => (TIERS as string[]).includes(t));
@@ -89,5 +97,39 @@ export function viewHash(v: View): string {
   if (v.tiers.length > 0) q.set("tier", v.tiers.join(""));
   if (v.candidate !== null) q.set("candidate", String(v.candidate));
   const s = q.toString();
-  return s ? `#ingest?${s}` : "#ingest";
+  return s ? `#files?${s}` : "#files";
+}
+
+/** The steps that take files into the music database, in order. */
+export type Step = "scan" | "match" | "review" | "fetch" | "project";
+
+/** What the page knows of where the whole collection stands. */
+export type Stand = {
+  roots: number;
+  files: number;
+  /** The last match has not seen all files as they are now. */
+  outdated: boolean;
+  /** Files in a candidate, waiting to be confirmed. */
+  candidateFiles: number;
+  /** Releases matched, waiting to be approved. */
+  matched: number;
+  approved: number;
+  /** Approved releases taken by the last fetch since the server started; null if it cannot fetch. */
+  fetched: number | null;
+  /** A fetch ended after the last projection. */
+  fetchedSinceProject: boolean;
+};
+
+/**
+ * The step to take next, or null if there is none (or no directory to
+ * start from). Review comes before fetch, so that a fetch takes everything.
+ */
+export function nextStep(s: Stand): Step | null {
+  if (s.roots === 0) return null;
+  if (s.files === 0) return "scan";
+  if (s.outdated) return "match";
+  if (s.candidateFiles > 0 || s.matched > 0) return "review";
+  if (s.fetched !== null && s.approved > s.fetched) return "fetch";
+  if (s.fetchedSinceProject) return "project";
+  return null;
 }

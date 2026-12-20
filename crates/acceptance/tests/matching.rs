@@ -542,5 +542,5 @@ fn ingest_file_confirming_a_candidate_matches_its_files() {
     assert!(file.contains("state: approved") && file.contains("file: music/x/1-1.flac"), "{file}");
     let removing = InventorySettingsChange { roots: vec![], force: false };
     let e = s.client.set_inventory_settings(&removing).unwrap_err();
-    assert!(e.to_string().contains("1 matched releases"), "{e}");
+    assert!(e.to_string().contains("1 matched release"), "{e}");
 }

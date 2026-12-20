@@ -844,7 +844,7 @@
       },
       "put": {
         "summary": "Replace the inventory settings.",
-        "description": "Roots are identified by name. A root given with another path is moved\nthere: its files and parks follow, and the next scan finds them unchanged.\nA removed root's files are forgotten; if parks lie in it, removing it\nneeds `force` and drops them. A root's path must exist unless it is\nunchanged.\n\nTakes effect on reports at once, on the files known with the next scan.",
+        "description": "Roots are identified by name. A root given with another path is moved\nthere: its files and parks follow, and the next scan finds them unchanged.\nA removed root's files are forgotten; if parks or files of releases lie\nin it, removing it needs `force` and drops them, a release as a whole. A root's path must exist unless it is\nunchanged.\n\nTakes effect on reports at once, on the files known with the next scan.",
         "operationId": "set_inventory_settings",
         "requestBody": {
           "content": {
@@ -868,7 +868,7 @@
             }
           },
           "409": {
-            "description": "A root to remove holds parks, and `force` is not set",
+            "description": "A root to remove holds parks or files of releases, and `force` is not set; the message says what it holds",
             "content": {
               "application/json": {
                 "schema": {

@@ -130,6 +130,13 @@ cargo kv serve --web web/dist          # app and API on http://127.0.0.1:7878
 
 `deno task check` type-checks the app and `deno task test` runs its unit tests.
 
+To see the app in a browser without one at hand, e.g. for an agent, `deno task shot` takes a screenshot after a few clicks, with Playwright's headless Chromium, which reaches nothing but the local machine:
+
+```sh
+mise run browsers   # once per Playwright version: the browser it pins, into target/browsers
+cd web && deno task shot 'http://127.0.0.1:7878/#files' ../target/shot.png 'role=button[name="Settings"]' 'text=Settings…'
+```
+
 To get a plain `kv` command, install it with `cargo install --path crates/koechel`.
 
 ## Development

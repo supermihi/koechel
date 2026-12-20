@@ -1,33 +1,37 @@
 <!-- The page: search field, toolbar, result list and a footer with key hints
      or a message. The selection state lives in the URL (D40). The fragment
-     `#ingest` shows the ingestion page instead (INGEST-DASH). -->
+     `#files` shows the files page instead (INGEST-DASH). The settings
+     dialog opens from the cog on either. -->
 <script lang="ts">
   import { onMount } from "svelte";
   import EntityCard from "./components/EntityCard.svelte";
   import Icon from "./components/Icon.svelte";
-  import IngestPage from "./components/IngestPage.svelte";
+  import FilesPage from "./components/FilesPage.svelte";
   import ResultList from "./components/ResultList.svelte";
   import SearchField from "./components/SearchField.svelte";
   import Settings from "./components/Settings.svelte";
+  import SettingsDialog from "./components/SettingsDialog.svelte";
   import Toolbar from "./components/Toolbar.svelte";
   import Wordmark from "./components/Wordmark.svelte";
   import { parseView } from "./lib/ingest.ts";
+  import { IngestState } from "./lib/ingest.svelte.ts";
   import { AppState } from "./lib/state.svelte.ts";
   // Imported rather than linked in index.html, which the dev server serves
   // without resolving paths outside web/.
   import icon from "../../assets/logo/koechel-icon-24.svg";
 
   const app = new AppState();
+  const ing = new IngestState();
   let input: HTMLInputElement | undefined = $state();
   let tree: HTMLDivElement | undefined = $state();
   let inResults = $state(false);
-  let ingest = $state(parseView(location.hash) !== null);
+  let files = $state(parseView(location.hash) !== null);
 
   onMount(() => {
     app.load(location.search);
     input?.focus();
     const back = () => app.load(location.search);
-    const page = () => (ingest = parseView(location.hash) !== null);
+    const page = () => (files = parseView(location.hash) !== null);
     addEventListener("popstate", back);
     addEventListener("hashchange", page);
     return () => {
@@ -49,7 +53,8 @@
   <link rel="icon" type="image/svg+xml" href={icon} />
 </svelte:head>
 
-{#if !ingest}<EntityCard {app} done={() => tree?.focus()} />{/if}
+<SettingsDialog />
+{#if !files}<EntityCard {app} done={() => tree?.focus()} />{/if}
 
 <svelte:window onkeydowncapture={() => (app.message = null)} />
 
@@ -63,13 +68,13 @@
       <h1><Wordmark class="inline h-7 w-auto align-baseline translate-y-[6%]" /></h1>
       <span class="text-sm tracking-wide text-muted">a <span class="font-display text-[1.12em] font-semibold tracking-normal text-accent">Verzeichnis</span> of <span class="font-display text-[1.12em] font-semibold tracking-normal text-brass">your</span> music</span>
       <nav class="ml-8 -mb-[calc(0.75rem+1px)] flex gap-5 self-end text-sm" aria-label="Pages">
-        {#each [["search", "Search", "#", !ingest], ["folder", "Files", "#ingest", ingest]] as const as [name, label, href, current]}
+        {#each [["search", "Search", "#", !files], ["folder", "Files", "#files", files]] as const as [name, label, href, current]}
           <a {href} aria-current={current ? "page" : undefined} class="flex items-center gap-1.5 border-b-2 px-0.5 pb-3 rounded-t-sm outline-none focus-visible:ring-1 focus-visible:ring-accent {current ? 'border-accent font-medium text-ink' : 'border-transparent text-muted hover:border-line-strong hover:text-ink'}"><Icon {name} class="size-4" />{label}</a>
         {/each}
       </nav>
       <span class="ml-auto self-center"><Settings {app} /></span>
     </div>
-    {#if !ingest}
+    {#if !files}
       <div class="space-y-3 border-b border-line px-6 py-3">
         <SearchField {app} bind:input toResults={() => tree?.focus()} />
         <Toolbar {app} />
@@ -77,8 +82,8 @@
     {/if}
   </header>
 
-  {#if ingest}
-    <IngestPage />
+  {#if files}
+    <FilesPage {ing} />
   {:else}
     <main class="min-h-0 flex-1" onfocusin={() => (inResults = true)} onfocusout={() => (inResults = false)}>
       <ResultList {app} bind:tree toSearch={() => input?.focus()} />
@@ -86,8 +91,8 @@
   {/if}
 
   <footer class="flex h-8 items-center gap-4 border-t border-line bg-surface px-6 text-xs">
-    {#if ingest}
-      <span class="text-faint">Scan finds the files, Match proposes releases for them.</span>
+    {#if files}
+      {#if ing.error}<span class="text-danger">{ing.error}</span>{/if}
     {:else if app.message}
       <span class={app.message.kind === "error" ? "text-danger" : "text-owned"}>{app.message.text}</span>
     {:else}

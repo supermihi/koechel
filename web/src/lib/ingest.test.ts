@@ -1,5 +1,5 @@
 import { deepStrictEqual as eq } from "node:assert/strict";
-import { base, left, parseView, parts, size, trail, viewHash } from "./ingest.ts";
+import { base, left, nextStep, parseView, parts, size, type Stand, trail, viewHash } from "./ingest.ts";
 import type { ProgressCounts } from "./types.ts";
 
 const a = (files: number) => ({ files, duration_ms: files * 1000, bytes: files * 10 });
@@ -35,9 +35,22 @@ Deno.test("paths: base name and trail from the root", () => {
 
 Deno.test("view: round trip through the fragment", () => {
   eq(parseView("#results"), null);
-  eq(parseView("#ingest"), { dir: null, tiers: [], candidate: null });
+  eq(parseView("#files"), { dir: null, tiers: [], candidate: null });
   const v = { dir: "/music/a b&c", tiers: ["A" as const, "C" as const], candidate: 7 };
   eq(parseView(viewHash(v)), v);
-  eq(viewHash({ dir: null, tiers: [], candidate: null }), "#ingest");
-  eq(parseView("#ingest?tier=AX"), { dir: null, tiers: ["A"], candidate: null });
+  eq(viewHash({ dir: null, tiers: [], candidate: null }), "#files");
+  eq(parseView("#files?tier=AX"), { dir: null, tiers: ["A"], candidate: null });
+});
+
+Deno.test("next step: scan, match, review, fetch, project, in that order", () => {
+  const done: Stand = { roots: 1, files: 10, outdated: false, candidateFiles: 0, matched: 0, approved: 3, fetched: 3, fetchedSinceProject: false };
+  eq(nextStep({ ...done, roots: 0, files: 0 }), null);
+  eq(nextStep({ ...done, files: 0 }), "scan");
+  eq(nextStep({ ...done, outdated: true, candidateFiles: 4 }), "match");
+  eq(nextStep({ ...done, candidateFiles: 4, approved: 5 }), "review");
+  eq(nextStep({ ...done, matched: 1 }), "review");
+  eq(nextStep({ ...done, approved: 4 }), "fetch");
+  eq(nextStep({ ...done, approved: 4, fetched: null }), null);
+  eq(nextStep({ ...done, fetchedSinceProject: true }), "project");
+  eq(nextStep(done), null);
 });

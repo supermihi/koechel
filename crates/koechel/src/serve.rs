@@ -388,8 +388,8 @@ async fn inventory_settings(State(app): State<App>) -> ApiResult<InventorySettin
 ///
 /// Roots are identified by name. A root given with another path is moved
 /// there: its files and parks follow, and the next scan finds them unchanged.
-/// A removed root's files are forgotten; if parks lie in it, removing it
-/// needs `force` and drops them. A root's path must exist unless it is
+/// A removed root's files are forgotten; if parks or files of releases lie
+/// in it, removing it needs `force` and drops them, a release as a whole. A root's path must exist unless it is
 /// unchanged.
 ///
 /// Takes effect on reports at once, on the files known with the next scan.
@@ -399,7 +399,7 @@ async fn inventory_settings(State(app): State<App>) -> ApiResult<InventorySettin
     request_body = InventorySettingsChange,
     responses(
         (status = 200, description = "The settings, with symbolic links in paths resolved", body = InventorySettings),
-        (status = 409, description = "A root to remove holds parks, and `force` is not set", body = ErrorBody),
+        (status = 409, description = "A root to remove holds parks or files of releases, and `force` is not set; the message says what it holds", body = ErrorBody),
         (status = "4XX", description = "Malformed request, or a root that does not fit", body = ErrorBody),
         (status = 503, description = "The server has no collection database", body = ErrorBody),
         (status = 500, description = "Internal error", body = ErrorBody),

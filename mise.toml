@@ -15,3 +15,12 @@ KOECHEL_HOME = "{{config_root}}/target/instances/reference"
 # Downloaded cover images, shared by all instances.
 KOECHEL_COVERS = "{{config_root}}/target/covers"
 DENO_DIR = "{{config_root}}/target/deno"
+DENO_NO_UPDATE_CHECK = "1"
+# Browsers for Playwright: the build its pinned version brings (web/package.json),
+# installed by `mise run browsers`.
+PLAYWRIGHT_BROWSERS_PATH = "{{config_root}}/target/browsers"
+
+[tasks.browsers]
+description = "Install the browser Playwright drives, the one of its pinned version"
+dir = "{{config_root}}/web"
+run = "deno run -A npm:@playwright/test/cli install --only-shell chromium"

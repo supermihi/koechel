@@ -1,17 +1,20 @@
-<!-- The cog in the header: the client's preferences (ui.md, *Settings*). A
-     popover rather than a menu, as a slider needs the arrow keys. -->
+<!-- The cog in the header: the client's preferences (ui.md, *Settings*), and
+     the way to the server's settings in their dialog. A popover rather than a
+     menu, as a slider needs the arrow keys. -->
 <script lang="ts">
   import { Popover } from "@ark-ui/svelte/popover";
   import { Portal } from "@ark-ui/svelte/portal";
   import { Slider } from "@ark-ui/svelte/slider";
   import { Switch } from "@ark-ui/svelte/switch";
+  import { settings } from "../lib/settings.svelte.ts";
   import { COVER_SIZES, type AppState } from "../lib/state.svelte.ts";
   import Icon from "./Icon.svelte";
 
   let { app }: { app: AppState } = $props();
+  let open = $state(false);
 </script>
 
-<Popover.Root positioning={{ placement: "bottom-end" }}>
+<Popover.Root positioning={{ placement: "bottom-end" }} {open} onOpenChange={(e) => (open = e.open)}>
   <Popover.Trigger
     class="cursor-pointer rounded-md p-1.5 text-muted outline-none hover:bg-sunken hover:text-ink focus-visible:ring-1 focus-visible:ring-accent data-[state=open]:bg-sunken"
   >
@@ -19,7 +22,7 @@
   </Popover.Trigger>
   <Portal>
     <Popover.Positioner>
-      <Popover.Content class="z-30 w-52 space-y-4 rounded-lg border border-line bg-surface p-3 text-sm text-ink shadow-lg outline-none">
+      <Popover.Content class="z-30 w-64 space-y-4 rounded-lg border border-line bg-surface p-3 text-sm text-ink shadow-lg outline-none">
         <Switch.Root
           checked={app.zen}
           onCheckedChange={(e) => app.setZen(e.checked)}
@@ -53,6 +56,13 @@
             </Slider.Thumb>
           </Slider.Control>
         </Slider.Root>
+        <button
+          class="-mx-3 -mb-3 flex w-[calc(100%+1.5rem)] cursor-pointer items-center justify-between rounded-b-lg border-t border-line px-3 py-2 text-left outline-none hover:bg-sunken focus-visible:ring-1 focus-visible:ring-accent"
+          onclick={() => {
+            open = false;
+            settings.open = true;
+          }}
+        >Settings…<span class="text-xs text-faint">music directories, languages</span></button>
       </Popover.Content>
     </Popover.Positioner>
   </Portal>

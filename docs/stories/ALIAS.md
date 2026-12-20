@@ -1,9 +1,9 @@
 ---
 title: Support different spellings of a name
 tags: "#search"
-status: complete
+status: partial
 summary: Search works across languages, transliterations and without diacritics.
-missing:
+missing: setting the languages from a client; the web app's settings dialog shows the field disabled
 ---
 
 I want search to work in both English and German (e.g. _Klavierkonzert_ or _piano concerto_), and no matter which spelling / transliteration I use for e.g. Russian names (_Tschaikowski_ vs _Tchaikovsky_ vs _Чайковский_). I also don't want to type diacritics: _dvorak_ finds _Dvořák_, _wislocki_ finds _Wisłocki_.

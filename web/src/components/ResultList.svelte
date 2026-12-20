@@ -5,6 +5,8 @@
 <script lang="ts">
   import { tick } from "svelte";
   import type { AppState } from "../lib/state.svelte.ts";
+  import { settings } from "../lib/settings.svelte.ts";
+  import { link, primary } from "../lib/ui.ts";
   import ResultLine from "./ResultLine.svelte";
 
   let { app, tree = $bindable(), toSearch }: { app: AppState; tree?: HTMLDivElement; toSearch: () => void } =
@@ -50,7 +52,11 @@
     void tick().then(() => document.getElementById(`line-${path}`)?.scrollIntoView({ block: "nearest" }));
   });
 
-  const hint = $derived(app.pills.length === 0 && !app.text.trim() ? "Nothing owned?" : "No results.");
+  // No query and nothing to list: the collection is empty.
+  const empty = $derived(app.pills.length === 0 && !app.text.trim());
+  $effect(() => {
+    if (empty && app.lines.length === 0 && !app.loading && !settings.loaded) settings.load().catch(() => {});
+  });
 </script>
 
 <!-- `relative`: the rows' absolutely positioned descendants (sr-only counts)
@@ -68,7 +74,24 @@
   onmousedown={() => tree?.focus()}
 >
   {#if app.lines.length === 0 && !app.loading}
-    <p class="p-4 text-faint">{hint}</p>
+    {#if empty}
+      <section class="mx-auto mt-[10vh] max-w-md space-y-3 text-center text-sm">
+        <h2 class="text-base font-semibold">Your collection is empty</h2>
+        {#if settings.loaded && settings.roots.length === 0}
+          <p class="text-muted">
+            Add the directories that hold your audio files. Köchel scans them, proposes the MusicBrainz release each album is, and makes
+            the releases you approve searchable. It only reads your files, it never changes them.
+          </p>
+          <button class={primary} onclick={() => (settings.open = true)}>Add music directories…</button>
+        {:else}
+          <p class="text-muted">
+            Scan, match and approve your music on the <a href="#files" class="text-accent {link}">Files</a> page, and it shows up here.
+          </p>
+        {/if}
+      </section>
+    {:else}
+      <p class="p-4 text-faint">No results.</p>
+    {/if}
   {/if}
   {#each app.lines as line, i (line.path)}
     <ResultLine {app} {line} selected={i === app.selectedIndex} {focused} />

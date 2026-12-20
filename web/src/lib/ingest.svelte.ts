@@ -1,18 +1,20 @@
-// The state of the ingestion page (INGEST-DASH): what the URL's fragment
+// The state of the files page (INGEST-DASH): what the URL's fragment
 // asks for, and what the API says about it. Scans, matches and fetches run on
 // the server; the page polls their status while they run.
 import * as client from "./client.ts";
-import { parseView, viewHash, type View } from "./ingest.ts";
+import { nextStep, parseView, viewHash, type Step, type View } from "./ingest.ts";
+import { settings } from "./settings.svelte.ts";
 import type {
-  CandidateDetail, CandidateList, CollectionRelease, FetchStatus, MatchStatus, Progress, ProjectStatus, Root, ScanStatus,
+  CandidateDetail, CandidateList, CollectionRelease, FetchStatus, MatchStatus, Progress, ProjectStatus, ScanStatus,
 } from "./types.ts";
 
 const POLL_MS = 500;
 
 export class IngestState {
   view: View = $state({ dir: null, tiers: [], candidate: null });
-  roots: Root[] = $state([]);
+  /** The chosen directory's progress, and that of all files. */
   progress: Progress | null = $state(null);
+  overall: Progress | null = $state(null);
   list: CandidateList | null = $state(null);
   detail: CandidateDetail | null = $state(null);
   scan: ScanStatus | null = $state(null);
@@ -23,6 +25,8 @@ export class IngestState {
   fetch: FetchStatus | null = $state(null);
   projected: ProjectStatus | null = $state(null);
   projecting = $state(false);
+  /** A fetch ended after the last projection: the music database is behind. */
+  fetchedSinceProject = $state(false);
   error: string | null = $state(null);
   #loads = 0;
 
@@ -32,8 +36,8 @@ export class IngestState {
     const load = ++this.#loads;
     try {
       if (first) {
-        [this.roots, this.scan, this.match, this.fetch] = await Promise.all([
-          client.inventorySettings().then((s) => s.roots),
+        [, this.scan, this.match, this.fetch] = await Promise.all([
+          settings.load(),
           client.scanStatus(),
           client.matchStatus().catch(() => null),
           client.fetchStatus().catch(() => null),
@@ -41,14 +45,15 @@ export class IngestState {
         if (this.scan.running || this.match?.running || this.fetch?.running) this.#poll();
       }
       const { dir, tiers, candidate } = this.view;
-      const [progress, list, detail, releases] = await Promise.all([
+      const [progress, overall, list, detail, releases] = await Promise.all([
         client.progress(dir),
+        dir === null ? null : client.progress(null),
         client.candidates(tiers, dir),
         candidate === null ? null : client.candidate(candidate).catch(() => null),
         client.releases(),
       ]);
       if (load !== this.#loads) return; // a later load wins
-      [this.progress, this.list, this.detail, this.releases] = [progress, list, detail, releases];
+      [this.progress, this.overall, this.list, this.detail, this.releases] = [progress, overall ?? progress, list, detail, releases];
       this.error = null;
     } catch (e) {
       if (load === this.#loads) this.error = e instanceof Error ? e.message : String(e);
@@ -58,25 +63,6 @@ export class IngestState {
   /** Show another view: a new history entry, loaded on `hashchange`. */
   go(change: Partial<View>) {
     location.hash = viewHash({ ...this.view, ...change });
-  }
-
-  /**
-   * Replace the music directories; returns why they do not fit, or null.
-   * Removing roots that hold decisions needs `confirm` to agree to drop them.
-   */
-  async setRoots(roots: Root[], confirm: (why: string) => boolean): Promise<string | null> {
-    try {
-      try {
-        this.roots = (await client.setInventorySettings({ roots, force: false })).roots;
-      } catch (e) {
-        if (!(e instanceof client.Conflict) || !confirm(e.message)) throw e;
-        this.roots = (await client.setInventorySettings({ roots, force: true })).roots;
-      }
-    } catch (e) {
-      return e instanceof Error ? e.message : String(e);
-    }
-    await this.load(location.hash);
-    return null;
   }
 
   /** Take the shown candidate's files as its edition `release`, and go back to the candidates. */
@@ -98,6 +84,22 @@ export class IngestState {
     }
   }
 
+  /** The step to take next for the whole collection, or null. */
+  get next(): Step | null {
+    const t = this.overall?.total;
+    if (!t) return null;
+    return nextStep({
+      roots: settings.roots.length,
+      files: t.all.files,
+      outdated: this.overall?.outdated ?? false,
+      candidateFiles: t.candidates.reduce((n, c) => n + c.amount.files, 0),
+      matched: this.releases.filter((r) => r.state === "matched").length,
+      approved: this.releases.filter((r) => r.state === "approved").length,
+      fetched: this.fetch?.releases ?? null,
+      fetchedSinceProject: this.fetchedSinceProject,
+    });
+  }
+
   async startFetch() {
     await this.#start(async () => (this.fetch = await client.startFetch()));
   }
@@ -106,6 +108,7 @@ export class IngestState {
     this.projecting = true;
     try {
       this.projected = await client.project();
+      this.fetchedSinceProject = false;
       this.error = null;
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
@@ -146,6 +149,7 @@ export class IngestState {
           this.fetch ? client.fetchStatus() : null,
         ]);
         const ended = (this.scan?.running && !scan.running) || (this.match?.running && !match?.running);
+        if (this.fetch?.running && fetch && !fetch.running && !fetch.failure) this.fetchedSinceProject = true;
         [this.scan, this.match, this.fetch] = [scan, match, fetch];
         if (ended) await this.load(location.hash);
       }
