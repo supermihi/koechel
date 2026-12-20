@@ -342,14 +342,8 @@ impl<'a> Projection<'a> {
         let mut current = work.to_string();
         let mut visited = BTreeSet::new();
         while visited.insert(current.clone()) {
-            let parent = self
-                .parts
-                .iter()
-                .filter(|((_, c), k)| *c == current && !matches!(k, PartKind::Collection))
-                .map(|((p, _), _)| p.clone())
-                .min();
-            match parent {
-                Some(p) => current = p,
+            match parent(&self.parts, &current) {
+                Some(p) => current = p.to_string(),
                 None => break,
             }
         }
@@ -897,12 +891,53 @@ impl UnionFind {
     }
 }
 
+/// The parent to climb to from `child` (D12): a work it is a movement of
+/// before one it is a plain part of, never a collection; the smallest MBID
+/// among equals, to be deterministic.
+fn parent<'p>(parts: &'p BTreeMap<(String, String), PartKind>, child: &str) -> Option<&'p str> {
+    parts
+        .iter()
+        .filter(|((_, c), _)| c == child)
+        .filter_map(|((p, _), k)| match k {
+            PartKind::Movement => Some((0, p.as_str())),
+            PartKind::Plain => Some((1, p.as_str())),
+            PartKind::Collection => None,
+        })
+        .min()
+        .map(|(_, p)| p)
+}
+
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
+    use std::collections::{BTreeMap, BTreeSet};
 
-    use super::{Standing, performers_by_credit, relative_name, standings};
+    use super::{PartKind, Standing, parent, performers_by_credit, relative_name, standings};
     use crate::mb;
+
+    fn parts(edges: &[(&str, &str, PartKind)]) -> BTreeMap<(String, String), PartKind> {
+        edges.iter().map(|(p, c, k)| ((p.to_string(), c.to_string()), *k)).collect()
+    }
+
+    #[test]
+    fn a_movement_climbs_to_its_cycle_rather_than_a_plain_parent() {
+        // A soundtrack that lists the movement as a plain part sorts first.
+        let edges = parts(&[("a-soundtrack", "romance", PartKind::Plain), ("b-concerto", "romance", PartKind::Movement)]);
+        assert_eq!(parent(&edges, "romance"), Some("b-concerto"));
+    }
+
+    #[test]
+    fn a_collection_is_never_climbed_to() {
+        let only = parts(&[("a-collection", "song", PartKind::Collection)]);
+        assert_eq!(parent(&only, "song"), None);
+        let both = parts(&[("a-collection", "song", PartKind::Collection), ("b-cycle", "song", PartKind::Plain)]);
+        assert_eq!(parent(&both, "song"), Some("b-cycle"));
+    }
+
+    #[test]
+    fn equal_parents_are_decided_by_mbid() {
+        let edges = parts(&[("b", "x", PartKind::Plain), ("a", "x", PartKind::Plain)]);
+        assert_eq!(parent(&edges, "x"), Some("a"));
+    }
 
     fn artist(id: &str, groups: &[&str]) -> mb::Artist {
         let rels: Vec<_> = groups

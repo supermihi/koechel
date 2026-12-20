@@ -21,7 +21,7 @@ Two owned editions of one album are one album. Its name, artist credit and year 
 
 ## Works
 
-The *work closure* contains all ancestors-or-self over all `parts` links. A work's *root* climbs `parts`, except `part of collection` (D12): a movement's root is the concerto, a single prélude's root is "10 Preludes, Op. 23". Composers and lyricists are inherited down `parts`.
+The *work closure* contains all ancestors-or-self over all `parts` links. A work's *root* climbs `parts`, except `part of collection` (D12): a movement's root is the concerto, a single prélude's root is "10 Preludes, Op. 23". Of several parents, one it is a movement of comes first. Composers and lyricists are inherited down `parts`.
 
 A part's *relative name* is its display name without a leading name of the ancestor ("I. Allegro ma non tanto" under the concerto); intermediate levels stay (D12).
 
