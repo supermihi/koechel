@@ -40,7 +40,7 @@ use crate::query::Engine;
 /// The databases to serve. Endpoints whose database is missing answer 503.
 #[derive(Clone, Default)]
 pub struct Databases {
-    /// `kv.sqlite`.
+    /// `kv.sqlite`; created empty if missing.
     pub db: Option<PathBuf>,
     /// `collection.sqlite`, next to `collection.yaml`; both created when
     /// first used.
@@ -693,6 +693,9 @@ pub fn router(dbs: &Databases) -> Router {
 
 async fn bind(dbs: &Databases, addr: SocketAddr) -> Result<(TcpListener, Router)> {
     if let Some(db) = &dbs.db {
+        if !db.exists() {
+            crate::project::empty(db).with_context(|| format!("creating {}", db.display()))?;
+        }
         Engine::open(db)?; // fail at startup, not on the first request
     }
     let listener = TcpListener::bind(addr).await.with_context(|| format!("binding {addr}"))?;

@@ -133,3 +133,17 @@ fn entity_details_artist_and_work() {
     assert!(part.parents.iter().any(|p| p.id == RACH_PC3), "{part:?}");
     assert!(!part.names.contains(&part.name), "{part:?}");
 }
+
+/// A server on a home without `kv.sqlite` starts on an empty collection,
+/// and creates the database.
+#[test]
+fn a_missing_database_is_an_empty_collection() {
+    let dir = workspace_root().join("target/instances/empty-home-api-test");
+    let _ = std::fs::remove_dir_all(&dir);
+    let db = dir.join("kv.sqlite");
+    let dbs = koechel::serve::Databases { db: Some(db.clone()), ..Default::default() };
+    let addr = koechel::serve::spawn(&dbs, "127.0.0.1:0".parse().unwrap()).unwrap();
+    let results = Client::new(format!("http://{addr}")).results(&Query::default()).unwrap();
+    assert!(results.nodes.is_empty(), "{results:#?}");
+    assert!(db.exists());
+}

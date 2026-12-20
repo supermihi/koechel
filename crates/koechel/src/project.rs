@@ -15,7 +15,7 @@ use rusqlite::{Connection, Transaction, params};
 use serde::{Deserialize, Serialize};
 
 use crate::mb::{self, SPECIAL_ARTISTS};
-use crate::snapshot::{KINDS, Snapshot};
+use crate::snapshot::{KINDS, Manifest, Snapshot};
 
 /// Projection parameters that are user preferences rather than data.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -95,7 +95,20 @@ pub fn project(snapshot: &Snapshot, settings: &Settings, db_path: &Path) -> Resu
         snapshot_entities += snapshot.entities(kind)?.len();
     }
     let src = Source::load(snapshot)?;
+    let (recordings, albums) = write(&src, &manifest, settings, db_path)?;
+    Ok(Stats { owned_releases: manifest.owned_releases.len(), snapshot_entities, recordings, albums })
+}
 
+/// Write the database of an empty collection to `db_path`.
+pub fn empty(db_path: &Path) -> Result<()> {
+    let src = Source { artists: BTreeMap::new(), works: BTreeMap::new(), tracks: BTreeMap::new(), releases: BTreeMap::new() };
+    let manifest = Manifest { owned_releases: vec![], mb_replication_sequence: None, counts: BTreeMap::new() };
+    write(&src, &manifest, &Settings::default(), db_path).map(|_| ())
+}
+
+/// Replace `db_path` with the projection of `src`; returns the number of
+/// recordings and albums.
+fn write(src: &Source, manifest: &Manifest, settings: &Settings, db_path: &Path) -> Result<(usize, usize)> {
     if db_path.exists() {
         fs::remove_file(db_path).with_context(|| format!("removing {}", db_path.display()))?;
     }
@@ -111,10 +124,9 @@ pub fn project(snapshot: &Snapshot, settings: &Settings, db_path: &Path) -> Resu
         put.execute(("settings", serde_json::to_string(settings)?))?;
         put.execute(("snapshot_manifest", serde_json::to_string(&manifest)?))?;
     }
-    let (recordings, albums) = Projection::new(&src, settings).write(&tx)?;
+    let counts = Projection::new(src, settings).write(&tx)?;
     tx.commit()?;
-
-    Ok(Stats { owned_releases: manifest.owned_releases.len(), snapshot_entities, recordings, albums })
+    Ok(counts)
 }
 
 /// The snapshot, parsed.

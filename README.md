@@ -94,7 +94,7 @@ cargo kv match list ~/Music --tier A,B         # best evidence first; D: several
 cargo kv match show 17                         # releases that fit, and which file is which track
 ```
 
-To try something on a real collection, use a throwaway home: `KOECHEL_HOME=<temporary dir> cargo kv inventory …` (likewise `kv match`). `kv serve` and the search commands fail if the home has no `kv.sqlite`; `kv inventory` does not need it.
+To try something on a real collection, use a throwaway home: `KOECHEL_HOME=<temporary dir> cargo kv inventory …` (likewise `kv match`). `kv serve` and the search commands create an empty `kv.sqlite` if the home has none; `kv inventory` does not need it.
 
 `kv` and its `repl` and `tui` are [clients of the HTTP API](docs/reference/architecture.md#clients). `--server <url>` uses a running server, e.g. `cargo kv --server http://127.0.0.1:7878 results`.
 
