@@ -4,7 +4,7 @@ How audio files become owned releases (D38). There are three layers: the *invent
 
 ## The collection file
 
-`collection.yaml` holds the roots, by name, and the parks. A path in it is relative to a root, `<root name>/<rest>`. Köchel reads it at every request, so a hand edit takes effect at once, and writes it whole, without its comments. A database whose version differs is rebuilt empty, and the next scan and match refill it. A database of the versions that held the decisions has them moved to the file, keeping a copy `collection.sqlite.v5`; its unparked paths below parked ones are dropped.
+`collection.yaml` holds the roots, by name, and the parks. A path in it is relative to a root, `<root name>/<rest>`. Köchel reads it at every request, so a hand edit takes effect at once, and writes it whole, without its comments. A database whose version differs is rebuilt empty, and the next scan and match refill it.
 
 ## Inventory
 

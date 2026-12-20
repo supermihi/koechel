@@ -17,8 +17,7 @@ use crate::tags;
 
 const SCHEMA: &str = include_str!("collection.sql");
 
-/// The version of [`SCHEMA`]; a database of another one is rebuilt. Versions
-/// 1 to 5 held the user's decisions, which [`export`] moves to the file.
+/// The version of [`SCHEMA`]; a database of another one is rebuilt.
 const VERSION: usize = 6;
 
 /// Files per transaction: what an interrupted scan loses at most.
@@ -53,9 +52,6 @@ impl Collection {
         conn.pragma_update(None, "foreign_keys", true)?;
         let version = |c: &Connection| c.query_row("PRAGMA user_version", [], |r| r.get::<_, usize>(0));
         if version(&conn)? != VERSION {
-            if (1..VERSION).contains(&version(&conn)?) && !file.exists() {
-                export(&conn, path, &file)?;
-            }
             // Foreign keys would stop dropping tables in any order.
             conn.pragma_update(None, "foreign_keys", false)?;
             let tx = write(&mut conn)?;
@@ -274,33 +270,6 @@ fn purge(tx: &Transaction, dir: &str) -> Result<()> {
         tx.execute(&format!("DELETE FROM file WHERE {IN_DIR}"), [dir])?;
     }
     Ok(())
-}
-
-/// Move the decisions in a database of version 1 to 5 to `file`, and keep a
-/// copy of the database next to it. Their marks of unparked paths are dropped:
-/// what lies below them is parked now.
-fn export(conn: &Connection, db: &Path, file: &Path) -> Result<()> {
-    let backup = db.with_extension("sqlite.v5");
-    if !backup.exists() {
-        conn.execute("VACUUM INTO ?1", [backup.to_string_lossy()])?;
-    }
-    let has = |table: &str| -> Result<bool> {
-        Ok(conn.query_row("SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name = ?1", [table], |r| {
-            r.get::<_, i64>(0)
-        })? > 0)
-    };
-    let mut d = Decisions::default();
-    if has("root")? {
-        let mut stmt = conn.prepare("SELECT name, path FROM root ORDER BY name")?;
-        d.roots = stmt.query_map([], |r| Ok(Root { name: r.get(0)?, path: r.get(1)? }))?.collect::<rusqlite::Result<_>>()?;
-    }
-    if has("park")? {
-        let mut stmt = conn.prepare("SELECT path, note FROM park WHERE parked ORDER BY path")?;
-        let parks = stmt.query_map([], |r| Ok(Park { path: r.get(0)?, note: r.get(1)? }))?;
-        // A mark outside the roots counted for nothing.
-        d.parks = parks.collect::<rusqlite::Result<Vec<_>>>()?.into_iter().filter(|p| in_roots(&d.roots, &p.path)).collect();
-    }
-    collection_file::save(file, &d).with_context(|| format!("moving the decisions in {} to the file", db.display()))
 }
 
 fn in_roots(roots: &[Root], path: &str) -> bool {
@@ -684,39 +653,3 @@ pub(crate) fn unix_ns(t: SystemTime) -> i64 {
 }
 
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A database of version 5 still held the decisions.
-    #[test]
-    fn decisions_of_version_5_move_to_the_file() {
-        let dir = std::env::temp_dir().join(format!("koechel-export-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let db = dir.join("collection.sqlite");
-        let conn = Connection::open(&db).unwrap();
-        conn.execute_batch(
-            "CREATE TABLE root (name TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE);
-             CREATE TABLE park (path TEXT PRIMARY KEY, parked INTEGER NOT NULL, note TEXT, since INTEGER NOT NULL);
-             CREATE TABLE file (id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE);
-             INSERT INTO root VALUES ('music', '/m/Music');
-             INSERT INTO park VALUES ('/m/Music/Kids', 1, 'never', 0), ('/m/Music/Kids/Good', 0, NULL, 0),
-                                     ('/elsewhere', 1, NULL, 0);
-             INSERT INTO file VALUES (1, '/m/Music/Kids/1.flac');
-             PRAGMA user_version = 5;",
-        )
-        .unwrap();
-        drop(conn);
-
-        let c = Collection::open(&db).unwrap();
-        assert_eq!(c.decisions.roots, [Root { name: "music".into(), path: "/m/Music".into() }]);
-        assert_eq!(c.decisions.parks, [Park { path: "/m/Music/Kids".into(), note: Some("never".into()) }]);
-        let files: i64 = c.conn.query_row("SELECT count(*) FROM file", [], |r| r.get(0)).unwrap();
-        assert_eq!(files, 0, "rebuilt");
-        assert!(dir.join("collection.sqlite.v5").exists());
-        let text = std::fs::read_to_string(dir.join("collection.yaml")).unwrap();
-        assert!(text.contains("path: music/Kids"), "{text}");
-        std::fs::remove_dir_all(&dir).unwrap();
-    }
-}
