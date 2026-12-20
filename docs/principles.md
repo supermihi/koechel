@@ -20,4 +20,4 @@ What the user does decide is kept in text files that can be read, diffed and put
 
 ## Scope
 
-Out of scope: playback, performance and security, devices other than a desktop.
+Out of scope: performance and security, devices other than a desktop.
