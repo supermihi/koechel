@@ -1,9 +1,9 @@
 ---
 title: Take in what changed in MusicBrainz
 tags: "#projection #ui"
-status: planned
+status: partial
 summary: When MusicBrainz has changed, sync on purpose, and review what it changes in my collection before it takes effect.
-missing:
+missing: the changes are counted by table, not shown as a diff (D44); the server checks for a replication only when asked
 ---
 
 My music database does not change behind my back when MusicBrainz does. When the MusicBrainz mirror has replicated, Köchel says so, and adds nothing until I sync. If the sync changes nothing in my collection, it takes effect without asking; otherwise I see what it would change, as for adding ([INGEST-DIFF](INGEST-DIFF.md)), and only then does it take effect. After fixing something in MusicBrainz ([MB-FIX](MB-FIX.md)), I sync once the fix has reached the mirror.

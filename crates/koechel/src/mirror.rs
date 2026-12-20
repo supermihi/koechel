@@ -37,6 +37,11 @@ pub fn read(url: &str, owned: &[OwnedRelease]) -> Result<Subgraph> {
     Ok(Subgraph { entities, mb_replication_sequence })
 }
 
+/// The current replication sequence of the mirror at `url`.
+pub fn current_sequence(url: &str) -> Result<Option<i32>> {
+    Ok(replication_sequence(&mut connect(url)?))
+}
+
 fn replication_sequence(client: &mut impl GenericClient) -> Option<i32> {
     client
         .query_opt("SELECT current_replication_sequence FROM musicbrainz.replication_control", &[])

@@ -102,6 +102,9 @@ cargo kv match identify 17 --release <mbid>    # these files are this release (-
 cargo kv release list                          # the releases of the collection, identified or added
 cargo kv release add <mbid>…                   # read the added releases from MusicBrainz and project them, then download covers
 cargo kv project                               # the same without covers, e.g. after changing the languages
+cargo kv sync --status                         # has MusicBrainz changed since? adding waits for a sync then
+cargo kv sync                                  # sync: in use at once if the collection is unchanged, else pending
+cargo kv sync --accept                         # put the pending sync in use
 ```
 
 To try something on a real collection, use a throwaway home: `cargo kv --home <temporary dir> inventory …` (likewise the other commands). Inside `mise exec`, mise's `KOECHEL_HOME` overrides one set before, so give `--home`. `kv serve` and the search commands create an empty `kv.sqlite` if the home has none; `kv inventory` does not need it.

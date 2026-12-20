@@ -991,20 +991,20 @@
     "/api/project": {
       "post": {
         "summary": "Rebuild the music database from the added releases and MusicBrainz.",
-        "description": "Searches see the new database once it is complete.",
+        "description": "Searches see the new database once it is complete. If MusicBrainz has\nchanged since the music database was built, the rebuild is a sync: it\nreplaces the music database only if the collection is unchanged, and is\npending otherwise.",
         "operationId": "project",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProjectStatus"
+                  "$ref": "#/components/schemas/ProjectOutcome"
                 }
               }
             }
           },
           "409": {
-            "description": "Adding or a projection is running",
+            "description": "Adding or a sync is running",
             "content": {
               "application/json": {
                 "schema": {
@@ -1163,7 +1163,7 @@
       },
       "post": {
         "summary": "Add releases of the collection to the music database.",
-        "description": "They are added at once, and a job in the background takes them into the\nmusic database: it reads the added releases from MusicBrainz and rebuilds\nthe music database. Adding while\nit runs makes it run once more. Adding an added release changes nothing.",
+        "description": "They are added at once, and a job in the background takes them into the\nmusic database: it reads the added releases from MusicBrainz and rebuilds\nthe music database. Adding while\nit runs makes it run once more. Adding an added release changes nothing.\n\nAdding is refused while MusicBrainz has changed since the music database\nwas built, or a sync runs or is pending (`GET /api/sync`). The job fails\nfor the same reason if MusicBrainz changes before it reads it; the\nreleases stay added then.",
         "operationId": "add",
         "requestBody": {
           "content": {
@@ -1191,6 +1191,16 @@
           },
           "404": {
             "description": "A release is not in the collection; none is added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MusicBrainz has changed since the music database was built, or a sync runs or is pending; none is added",
             "content": {
               "application/json": {
                 "schema": {
@@ -1322,6 +1332,137 @@
           },
           "500": {
             "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sync": {
+      "get": {
+        "summary": "Whether MusicBrainz has changed since the music database was built, and\nthe state of the sync.",
+        "operationId": "sync_status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatus"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error, e.g. MusicBrainz is not reachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database or no music database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start a sync: a job in the background reads the added releases from\nMusicBrainz and builds a new music database.",
+        "description": "If the collection is unchanged, it replaces the music database; otherwise\nit is pending until accepted. A sync drops the pending one.",
+        "operationId": "start_sync",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatus"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Adding or a sync is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database or no music database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sync/accept": {
+      "post": {
+        "summary": "Put the music database of the pending sync in use.",
+        "operationId": "accept_sync",
+        "responses": {
+          "200": {
+            "description": "The state after accepting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatus"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No sync is pending, or one is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server has no collection database or no music database",
             "content": {
               "application/json": {
                 "schema": {
@@ -2625,6 +2766,42 @@
         },
         "additionalProperties": false
       },
+      "PendingSync": {
+        "type": "object",
+        "description": "A sync whose music database changes the collection.",
+        "required": [
+          "projected",
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TableChanges"
+            },
+            "description": "The tables of the music database that differ, by rows."
+          },
+          "from": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The replication sequence of the music database in use."
+          },
+          "projected": {
+            "$ref": "#/components/schemas/ProjectStatus"
+          },
+          "to": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The replication sequence it was built from."
+          }
+        }
+      },
       "Pill": {
         "oneOf": [
           {
@@ -2756,6 +2933,30 @@
           "unreadable": {
             "$ref": "#/components/schemas/Amount",
             "description": "Unparked files that could not be read."
+          }
+        }
+      },
+      "ProjectOutcome": {
+        "type": "object",
+        "description": "What a rebuild of the music database did.",
+        "required": [
+          "projected"
+        ],
+        "properties": {
+          "pending": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PendingSync",
+                "description": "Null if the built database replaced the music database. Otherwise\nMusicBrainz had changed: the rebuild was a sync that changes the\ncollection, pending until accepted, and these are its changes."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projected": {
+            "$ref": "#/components/schemas/ProjectStatus",
+            "description": "The music database it built."
           }
         }
       },
@@ -3237,6 +3438,89 @@
           "remaining_text": {
             "type": "string",
             "description": "The query text once the pill is picked: the text without the trailing\nwords this suggestion matched (and separators before them). The other\nwords stay free text."
+          }
+        }
+      },
+      "SyncStatus": {
+        "type": "object",
+        "description": "Whether MusicBrainz has changed since the music database was built, and\nthe sync that takes the changes in.\n\nA sync builds a new music database and compares it with the one in use.\nIf the collection is unchanged, the new one replaces it at once; otherwise\nit is pending until accepted. Searches use the old one until then.",
+        "required": [
+          "behind",
+          "running"
+        ],
+        "properties": {
+          "behind": {
+            "type": "boolean",
+            "description": "MusicBrainz has changed since the music database was built; adding is\nrefused until a sync is in use. Never true for a music database without\nreleases."
+          },
+          "failure": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the last sync failed."
+          },
+          "home": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The replication sequence of the MusicBrainz state the music database\nwas built from; null if unknown."
+          },
+          "mirror": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The current replication sequence of MusicBrainz; null if unknown, or\nthe server has no MusicBrainz database."
+          },
+          "pending": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PendingSync",
+                "description": "The music database of the last sync, which changes the collection and\nis not in use until accepted."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "running": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TableChanges": {
+        "type": "object",
+        "description": "How the rows of a table of the music database differ in a sync.",
+        "required": [
+          "table",
+          "added",
+          "removed",
+          "changed"
+        ],
+        "properties": {
+          "added": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Rows by key: only in the new database, only in the old one, and in both\nbut different. A row's key is its table's primary key, or the whole\nrow if there is none.",
+            "minimum": 0
+          },
+          "changed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "removed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "table": {
+            "type": "string",
+            "description": "The table, as named in the music database's schema (`artist`,\n`recording`, `credit`, …)."
           }
         }
       },

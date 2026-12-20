@@ -32,7 +32,7 @@ impl std::fmt::Display for NoMirror {
 impl std::error::Error for NoMirror {}
 
 /// The subgraph of the added releases of `d`, from `source`.
-fn read(d: &Decisions, source: Option<&Source>) -> Result<Subgraph> {
+pub(crate) fn read(d: &Decisions, source: Option<&Source>) -> Result<Subgraph> {
     let owned: Vec<OwnedRelease> = added(d).map(OwnedRelease::whole).collect();
     match source {
         Some(s) => s.read(&owned),
@@ -183,6 +183,8 @@ impl AddRunner {
     fn run(&self) -> Result<AddStatus> {
         let d = collection_file::load(&collection_file::path(&self.collection))?;
         let subgraph = read(&d, self.source.as_ref())?;
+        // The check before adding does not cover a replication since.
+        crate::sync::ensure_in_sync(&self.db, subgraph.mb_replication_sequence)?;
         let mut status = AddStatus::default();
         self.update(|(s, _)| s.phase = Some(AddPhase::Projecting));
         {
@@ -199,19 +201,17 @@ impl AddRunner {
     }
 }
 
-/// Replace the music database `db` by the projection of the added releases
-/// of the collection database `collection`, read from `source`, with the
-/// settings of the collection.
-pub fn project(collection: &Path, db: &Path, source: Option<&Source>) -> Result<ProjectStatus> {
-    let d = collection_file::load(&collection_file::path(collection))?;
-    replace(&read(&d, source)?, &d, db)
-}
-
 /// Replace `db` by the projection of `subgraph`, so that searches see it only
 /// when it is complete.
-fn replace(subgraph: &Subgraph, d: &Decisions, db: &Path) -> Result<ProjectStatus> {
+pub(crate) fn replace(subgraph: &Subgraph, d: &Decisions, db: &Path) -> Result<ProjectStatus> {
     let tmp = db.with_extension("sqlite.tmp");
-    let stats = project::project(subgraph, &d.settings, &tmp)?;
+    let status = project_into(subgraph, d, &tmp)?;
     std::fs::rename(&tmp, db).with_context(|| format!("replacing {}", db.display()))?;
+    Ok(status)
+}
+
+/// Write the projection of `subgraph` with the settings of `d` to `db`.
+pub(crate) fn project_into(subgraph: &Subgraph, d: &Decisions, db: &Path) -> Result<ProjectStatus> {
+    let stats = project::project(subgraph, &d.settings, db)?;
     Ok(ProjectStatus { releases: stats.owned_releases as u64, albums: stats.albums as u64, recordings: stats.recordings as u64 })
 }

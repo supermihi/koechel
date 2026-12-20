@@ -1,10 +1,11 @@
 // The state of the files page (INGEST-DASH): what the URL's fragment
-// asks for, and what the API says about it. Updating the files and adding
-// releases run on the server; the page polls their status while they run.
+// asks for, and what the API says about it. Updating the files, adding
+// releases and syncing with MusicBrainz run on the server; the page polls
+// their status while they run.
 import * as client from "./client.ts";
 import { nextStep, parseView, START, viewHash, type Step, type View } from "./ingest.ts";
 import { settings } from "./settings.svelte.ts";
-import type { AddStatus, CandidateDetail, CandidateList, CollectionRelease, Progress, UpdateStatus } from "./types.ts";
+import type { AddStatus, CandidateDetail, CandidateList, CollectionRelease, Progress, SyncStatus, UpdateStatus } from "./types.ts";
 
 const POLL_MS = 500;
 
@@ -21,6 +22,8 @@ export class IngestState {
   update: UpdateStatus | null = $state(null);
   /** Null if the server cannot add (no music database). */
   adding: AddStatus | null = $state(null);
+  /** Null if the server cannot sync (no music database), or MusicBrainz is not reachable. */
+  sync: SyncStatus | null = $state(null);
   releases: CollectionRelease[] = $state([]);
   error: string | null = $state(null);
   /** The release last identified on this page, until it is added or another view is shown. */
@@ -41,15 +44,17 @@ export class IngestState {
         if (this.update.running || this.adding?.running) this.#poll();
       }
       const { dir, strengths, candidate } = this.view;
-      const [progress, overall, list, detail, releases] = await Promise.all([
+      const [progress, overall, list, detail, releases, sync] = await Promise.all([
         client.progress(dir),
         dir === null ? null : client.progress(null),
         client.candidates(strengths, dir, PAGE),
         candidate === null ? null : client.candidate(candidate).catch(() => null),
         client.releases(),
+        client.syncStatus().catch(() => null),
       ]);
       if (load !== this.#loads) return; // a later load wins
-      [this.progress, this.overall, this.list, this.detail, this.releases] = [progress, overall ?? progress, list, detail, releases];
+      [this.progress, this.overall, this.list, this.detail, this.releases, this.sync] = [progress, overall ?? progress, list, detail, releases, sync];
+      if (sync?.running) this.#poll();
       this.error = null;
     } catch (e) {
       if (load === this.#loads) this.error = e instanceof Error ? e.message : String(e);
@@ -101,6 +106,35 @@ export class IngestState {
     }
   }
 
+  /** Sync the music database with MusicBrainz, and follow the server doing it. */
+  async startSync() {
+    try {
+      this.sync = await client.startSync();
+      this.#poll();
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  /** Put the pending sync in use. */
+  async acceptSync() {
+    try {
+      this.sync = await client.acceptSync();
+      await this.load(location.hash);
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  /** Why adding waits, or null if it can add. */
+  get addBlocked(): string | null {
+    const s = this.sync;
+    if (s?.running) return "Syncing with MusicBrainz…";
+    if (s?.pending) return "A sync that changes your collection is pending: accept it first.";
+    if (s?.behind) return "MusicBrainz has changed since the music database was built: sync first.";
+    return null;
+  }
+
   async startUpdate() {
     try {
       this.update = await client.startUpdate();
@@ -136,11 +170,16 @@ export class IngestState {
     if (this.#polling) return;
     this.#polling = true;
     try {
-      while (this.update?.running || this.adding?.running) {
+      while (this.update?.running || this.adding?.running || this.sync?.running) {
         await new Promise((r) => setTimeout(r, POLL_MS));
-        const [update, adding] = await Promise.all([client.updateStatus(), this.adding ? client.addStatus() : null]);
-        const ended = (this.update?.running && !update.running) || (this.adding?.running && !adding?.running);
-        [this.update, this.adding] = [update, adding];
+        const [update, adding, sync] = await Promise.all([
+          client.updateStatus(),
+          this.adding ? client.addStatus() : null,
+          this.sync ? client.syncStatus() : null,
+        ]);
+        const ended = (this.update?.running && !update.running) || (this.adding?.running && !adding?.running) ||
+          (this.sync?.running && !sync?.running);
+        [this.update, this.adding, this.sync] = [update, adding, sync];
         if (ended) await this.load(location.hash);
       }
     } catch (e) {

@@ -65,4 +65,13 @@ impl Source {
             Source::Extract(dir) => crate::extract::Extract::new(dir.clone()).read(owned),
         }
     }
+
+    /// The replication sequence that [`read`](Self::read) reads now: the
+    /// mirror's current one, an extract's recorded one.
+    pub fn current_sequence(&self) -> Result<Option<i32>> {
+        match self {
+            Source::Mirror(url) => crate::mirror::current_sequence(url),
+            Source::Extract(dir) => Ok(crate::extract::Extract::new(dir.clone()).manifest()?.mb_replication_sequence),
+        }
+    }
 }

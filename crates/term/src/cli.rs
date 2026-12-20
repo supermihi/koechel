@@ -17,7 +17,7 @@ use koechel_api::client::Client;
 use crate::display::{around_title, by, names, title};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
 use koechel_api::{
-    CandidateDetail, CandidateList, CollectionRelease, CoverageCounts, ReleaseState, Evidence, GroupKey, InventorySettingsChange, ParkChange, ParkMark, UpdatePhase,
+    CandidateDetail, CandidateList, CollectionRelease, CoverageCounts, ReleaseState, Evidence, GroupKey, InventorySettingsChange, ParkChange, ParkMark, UpdatePhase, PendingSync, ProjectStatus, SyncStatus,
     ParkRequest, Pill, Query, RecordingRow, Root, ScanRequest, Strength, UnparkRequest,
 };
 
@@ -95,8 +95,19 @@ pub enum Command {
         #[arg(long)]
         full: bool,
     },
-    /// Rebuild the music database from the added releases and MusicBrainz.
+    /// Rebuild the music database from the added releases and MusicBrainz;
+    /// a sync if MusicBrainz has changed since it was built.
     Project,
+    /// Sync the music database with MusicBrainz and wait for the end: if the
+    /// collection is unchanged, the new one is in use at once, else once accepted.
+    Sync {
+        /// Only tell whether MusicBrainz has changed, and what is pending.
+        #[arg(long, conflicts_with = "accept")]
+        status: bool,
+        /// Put the pending sync in use.
+        #[arg(long)]
+        accept: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -335,9 +346,34 @@ pub fn run(command: Command, json: bool, connect: impl FnOnce() -> Result<Client
                 None => Ok(()),
             }
         }
-        Command::Project => emit(json, &connect()?.project()?, |s| {
-            vec![format!("{} releases: {} albums, {} recordings", s.releases, s.albums, s.recordings)]
+        Command::Project => emit(json, &connect()?.project()?, |o| {
+            let mut lines = vec![projected_line(&o.projected)];
+            if let Some(p) = &o.pending {
+                lines.push("not in use: MusicBrainz has changed, and it changes the collection".into());
+                lines.extend(pending_lines(p));
+            }
+            lines
         }),
+        Command::Sync { status, accept } => {
+            let client = connect()?;
+            let s = if status {
+                client.sync_status()?
+            } else if accept {
+                client.accept_sync()?
+            } else {
+                let mut s = client.sync()?;
+                while s.running {
+                    std::thread::sleep(std::time::Duration::from_millis(300));
+                    s = client.sync_status()?;
+                }
+                s
+            };
+            emit(json, &s, sync_lines)?;
+            match (&s.failure, status) {
+                (Some(f), false) => anyhow::bail!("{f}"),
+                _ => Ok(()),
+            }
+        }
     }
 }
 
@@ -498,6 +534,36 @@ fn release_line(r: &CollectionRelease) -> String {
         _ => "(name unknown until the next match)".into(),
     };
     format!("{state:<10}  {name} ({} files)  {}", r.files, r.release_id)
+}
+
+fn projected_line(p: &ProjectStatus) -> String {
+    format!("{} releases: {} albums, {} recordings", p.releases, p.albums, p.recordings)
+}
+
+fn sequence(s: Option<i32>) -> String {
+    s.map_or("?".into(), |s| s.to_string())
+}
+
+fn pending_lines(p: &PendingSync) -> Vec<String> {
+    let mut lines = vec![format!("pending sync, replication {} → {}: {}", sequence(p.from), sequence(p.to), projected_line(&p.projected))];
+    lines.extend(p.changes.iter().map(|c| format!("  {}: {} added, {} removed, {} changed", c.table, c.added, c.removed, c.changed)));
+    lines.push("accept it with `kv sync --accept`".into());
+    lines
+}
+
+fn sync_lines(s: &SyncStatus) -> Vec<String> {
+    let mut lines = vec![match (s.behind, s.mirror) {
+        (true, _) => format!(
+            "MusicBrainz has changed since the music database was built (replication {} → {}): adding waits for a sync",
+            sequence(s.home),
+            sequence(s.mirror)
+        ),
+        (false, None) => "no MusicBrainz replication to sync with".into(),
+        (false, Some(m)) => format!("in sync with MusicBrainz (replication {m})"),
+    }];
+    lines.extend(s.failure.iter().map(|f| format!("the last sync failed: {f}")));
+    lines.extend(s.pending.iter().flat_map(pending_lines));
+    lines
 }
 
 fn release(client: &Client, command: ReleaseCommand, json: bool) -> Result<()> {

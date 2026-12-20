@@ -61,7 +61,7 @@ fn main() -> Result<()> {
                 cli::Command::Match { .. } => Databases { collection, mb, ..Default::default() },
                 cli::Command::Update { .. } => Databases { collection, mb, ..Default::default() },
                 cli::Command::Release { .. } => Databases { db, collection, mb, subgraph, covers },
-                cli::Command::Project => Databases { db, collection, subgraph, ..Default::default() },
+                cli::Command::Project | cli::Command::Sync { .. } => Databases { db, collection, subgraph, ..Default::default() },
                 _ => Databases { db, ..Default::default() },
             };
             cli::run(command, global.json, || serve::connect(global.server, &dbs))

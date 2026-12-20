@@ -1196,3 +1196,70 @@ pub struct ProjectStatus {
     pub albums: u64,
     pub recordings: u64,
 }
+
+/// What a rebuild of the music database did.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ProjectOutcome {
+    /// The music database it built.
+    pub projected: ProjectStatus,
+    /// Null if the built database replaced the music database. Otherwise
+    /// MusicBrainz had changed: the rebuild was a sync that changes the
+    /// collection, pending until accepted, and these are its changes.
+    pub pending: Option<PendingSync>,
+}
+
+/// Whether MusicBrainz has changed since the music database was built, and
+/// the sync that takes the changes in.
+///
+/// A sync builds a new music database and compares it with the one in use.
+/// If the collection is unchanged, the new one replaces it at once; otherwise
+/// it is pending until accepted. Searches use the old one until then.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct SyncStatus {
+    /// The replication sequence of the MusicBrainz state the music database
+    /// was built from; null if unknown.
+    pub home: Option<i32>,
+    /// The current replication sequence of MusicBrainz; null if unknown, or
+    /// the server has no MusicBrainz database.
+    pub mirror: Option<i32>,
+    /// MusicBrainz has changed since the music database was built; adding is
+    /// refused until a sync is in use. Never true for a music database without
+    /// releases.
+    pub behind: bool,
+    pub running: bool,
+    /// Why the last sync failed.
+    pub failure: Option<String>,
+    /// The music database of the last sync, which changes the collection and
+    /// is not in use until accepted.
+    pub pending: Option<PendingSync>,
+}
+
+/// A sync whose music database changes the collection.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct PendingSync {
+    /// The replication sequence of the music database in use.
+    pub from: Option<i32>,
+    /// The replication sequence it was built from.
+    pub to: Option<i32>,
+    pub projected: ProjectStatus,
+    /// The tables of the music database that differ, by rows.
+    pub changes: Vec<TableChanges>,
+}
+
+/// How the rows of a table of the music database differ in a sync.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct TableChanges {
+    /// The table, as named in the music database's schema (`artist`,
+    /// `recording`, `credit`, …).
+    pub table: String,
+    /// Rows by key: only in the new database, only in the old one, and in both
+    /// but different. A row's key is its table's primary key, or the whole
+    /// row if there is none.
+    pub added: u64,
+    pub removed: u64,
+    pub changed: u64,
+}

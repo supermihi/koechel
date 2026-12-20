@@ -17,4 +17,5 @@ pub mod releases;
 pub mod parking;
 pub mod serve;
 pub mod subgraph;
+pub mod sync;
 pub mod tags;

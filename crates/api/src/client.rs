@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, AddRequest, AddStatus, CollectionRelease, Coverage, IdentifyRequest, ProjectStatus, UpdateStatus, ErrorBody, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Pill, Query, Results,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, AddRequest, AddStatus, CollectionRelease, Coverage, IdentifyRequest, ProjectOutcome, SyncStatus, UpdateStatus, ErrorBody, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Pill, Query, Results,
     ScanRequest, ScanStatus, Strength, Suggestion, UnparkRequest, WorkDetail,
 };
 
@@ -195,8 +195,23 @@ impl Client {
     }
 
     /// Rebuild the music database from the added releases and MusicBrainz.
-    pub fn project(&self) -> Result<ProjectStatus> {
+    pub fn project(&self) -> Result<ProjectOutcome> {
         read(self.agent.post(self.url("project")).send_empty()?)
+    }
+
+    /// Whether MusicBrainz has changed since the music database was built.
+    pub fn sync_status(&self) -> Result<SyncStatus> {
+        self.get("sync")
+    }
+
+    /// Start a sync with MusicBrainz.
+    pub fn sync(&self) -> Result<SyncStatus> {
+        read(self.agent.post(self.url("sync")).send_empty()?)
+    }
+
+    /// Put the pending sync in use.
+    pub fn accept_sync(&self) -> Result<SyncStatus> {
+        read(self.agent.post(self.url("sync/accept")).send_empty()?)
     }
 
     /// Display name of a pill's entity; `None` if there is no such entity.

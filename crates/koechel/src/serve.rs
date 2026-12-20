@@ -22,7 +22,7 @@ use axum::routing::get;
 use axum::Router;
 use koechel_api::client::Client;
 use koechel_api::{
-    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, AddRequest, AddStatus, CollectionRelease, Coverage, ErrorBody, IdentifyRequest, ProjectStatus, UpdateStatus, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Query, Results, ScanRequest,
+    AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, AddRequest, AddStatus, CollectionRelease, Coverage, ErrorBody, IdentifyRequest, ProjectOutcome, SyncStatus, UpdateStatus, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Query, Results, ScanRequest,
     ScanStatus, Strength, Suggestion, UnparkRequest, WorkDetail,
 };
 use tokio::net::TcpListener;
@@ -39,6 +39,7 @@ use crate::releases::Refused;
 use crate::mbdata;
 use crate::query::Engine;
 use crate::subgraph;
+use crate::sync::{self, SyncRunner};
 
 /// The databases to serve. Endpoints whose database is missing answer 503.
 #[derive(Clone, Default)]
@@ -65,9 +66,7 @@ struct App {
     matcher: Option<MatchRunner>,
     updater: Option<UpdateRunner>,
     adder: Option<AddRunner>,
-    subgraph: Option<subgraph::Source>,
-    /// Held while projecting.
-    projecting: Arc<std::sync::Mutex<()>>,
+    syncer: Option<SyncRunner>,
 }
 
 impl App {
@@ -83,10 +82,11 @@ impl App {
             adder: dbs.collection.as_deref().zip(dbs.db.as_deref()).map(|(c, db)| {
                 AddRunner::new(c, db, dbs.subgraph.as_ref(), dbs.covers.as_deref(), Arc::clone(&projecting))
             }),
+            syncer: dbs.collection.as_deref().zip(dbs.db.as_deref()).map(|(c, db)| {
+                SyncRunner::new(c, db, dbs.subgraph.as_ref(), Arc::clone(&projecting))
+            }),
             scanner,
             matcher,
-            subgraph: dbs.subgraph.clone(),
-            projecting,
         }
     }
 
@@ -96,6 +96,22 @@ impl App {
             None => no_collection(),
         };
         self.adder.clone().ok_or(missing)
+    }
+
+    fn syncer(&self) -> std::result::Result<SyncRunner, ApiError> {
+        let missing = match self.collection {
+            Some(_) => ApiError(StatusCode::SERVICE_UNAVAILABLE, "the server has no music database".into()),
+            None => no_collection(),
+        };
+        self.syncer.clone().ok_or(missing)
+    }
+
+    /// Fails with 409 if adding runs.
+    fn ensure_not_adding(&self) -> std::result::Result<(), ApiError> {
+        match self.adder.as_ref().is_some_and(|a| a.status().running) {
+            true => Err(ApiError(StatusCode::CONFLICT, "adding is running".into())),
+            false => Ok(()),
+        }
     }
 
     fn updater(&self) -> std::result::Result<UpdateRunner, ApiError> {
@@ -141,9 +157,12 @@ impl From<JsonRejection> for ApiError {
 
 impl From<anyhow::Error> for ApiError {
     fn from(e: anyhow::Error) -> Self {
-        let status = match e.is::<ingest::NoMirror>() {
-            true => StatusCode::SERVICE_UNAVAILABLE,
-            false => StatusCode::INTERNAL_SERVER_ERROR,
+        let status = if e.is::<ingest::NoMirror>() {
+            StatusCode::SERVICE_UNAVAILABLE
+        } else if e.is::<sync::Conflict>() {
+            StatusCode::CONFLICT
+        } else {
+            StatusCode::INTERNAL_SERVER_ERROR
         };
         ApiError(status, format!("{e:#}"))
     }
@@ -796,6 +815,11 @@ async fn releases(State(app): State<App>) -> ApiResult<Vec<CollectionRelease>> {
 /// music database: it reads the added releases from MusicBrainz and rebuilds
 /// the music database. Adding while
 /// it runs makes it run once more. Adding an added release changes nothing.
+///
+/// Adding is refused while MusicBrainz has changed since the music database
+/// was built, or a sync runs or is pending (`GET /api/sync`). The job fails
+/// for the same reason if MusicBrainz changes before it reads it; the
+/// releases stay added then.
 #[utoipa::path(
     post,
     path = "/api/releases/add",
@@ -803,6 +827,7 @@ async fn releases(State(app): State<App>) -> ApiResult<Vec<CollectionRelease>> {
     responses(
         (status = 200, description = "The releases, added", body = Vec<CollectionRelease>),
         (status = 404, description = "A release is not in the collection; none is added", body = ErrorBody),
+        (status = 409, description = "MusicBrainz has changed since the music database was built, or a sync runs or is pending; none is added", body = ErrorBody),
         (status = "4XX", description = "Malformed request", body = ErrorBody),
         (status = 503, description = "The server has no collection database or no music database", body = ErrorBody),
         (status = 500, description = "Internal error", body = ErrorBody),
@@ -814,6 +839,8 @@ async fn add(
 ) -> ApiResult<Vec<CollectionRelease>> {
     let Json(request) = body?;
     let adder = app.adder()?;
+    let syncer = app.syncer()?;
+    blocking(move || syncer.ensure_can_add()).await?;
     let searchable = app.searchable();
     let added = with_collection(app, move |c| c.add(&request.release_ids, &searchable)).await??;
     adder.start();
@@ -836,32 +863,87 @@ async fn add_status(State(app): State<App>) -> ApiResult<AddStatus> {
 
 /// Rebuild the music database from the added releases and MusicBrainz.
 ///
-/// Searches see the new database once it is complete.
+/// Searches see the new database once it is complete. If MusicBrainz has
+/// changed since the music database was built, the rebuild is a sync: it
+/// replaces the music database only if the collection is unchanged, and is
+/// pending otherwise.
 #[utoipa::path(
     post,
     path = "/api/project",
     responses(
-        (status = 200, body = ProjectStatus),
-        (status = 409, description = "Adding or a projection is running", body = ErrorBody),
+        (status = 200, body = ProjectOutcome),
+        (status = 409, description = "Adding or a sync is running", body = ErrorBody),
         (status = 503, description = "The server has no collection database or no music database, or there are added releases and it has no MusicBrainz database", body = ErrorBody),
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
-async fn project(State(app): State<App>) -> ApiResult<ProjectStatus> {
-    let collection = app.collection.clone().ok_or_else(no_collection)?;
-    let db = app.db.clone().ok_or_else(|| ApiError(StatusCode::SERVICE_UNAVAILABLE, "the server has no music database".into()))?;
-    let busy = |what: &str| ApiError(StatusCode::CONFLICT, format!("{what} is running"));
-    if app.adder.as_ref().is_some_and(|a| a.status().running) {
-        return Err(busy("adding"));
+async fn project(State(app): State<App>) -> ApiResult<ProjectOutcome> {
+    let syncer = app.syncer()?;
+    app.ensure_not_adding()?;
+    Ok(Json(blocking(move || syncer.project()).await?))
+}
+
+/// Whether MusicBrainz has changed since the music database was built, and
+/// the state of the sync.
+#[utoipa::path(
+    get,
+    path = "/api/sync",
+    responses(
+        (status = 200, body = SyncStatus),
+        (status = 503, description = "The server has no collection database or no music database", body = ErrorBody),
+        (status = 500, description = "Internal error, e.g. MusicBrainz is not reachable", body = ErrorBody),
+    )
+)]
+async fn sync_status(State(app): State<App>) -> ApiResult<SyncStatus> {
+    let syncer = app.syncer()?;
+    Ok(Json(blocking(move || syncer.status()).await?))
+}
+
+/// Start a sync: a job in the background reads the added releases from
+/// MusicBrainz and builds a new music database.
+///
+/// If the collection is unchanged, it replaces the music database; otherwise
+/// it is pending until accepted. A sync drops the pending one.
+#[utoipa::path(
+    post,
+    path = "/api/sync",
+    responses(
+        (status = 200, body = SyncStatus),
+        (status = 409, description = "Adding or a sync is running", body = ErrorBody),
+        (status = 503, description = "The server has no collection database or no music database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn start_sync(State(app): State<App>) -> ApiResult<SyncStatus> {
+    let syncer = app.syncer()?;
+    app.ensure_not_adding()?;
+    if !syncer.start() {
+        return Err(ApiError(StatusCode::CONFLICT, "a sync is running".into()));
     }
-    let projecting = Arc::clone(&app.projecting);
-    let source = app.subgraph.clone();
+    Ok(Json(blocking(move || syncer.status()).await?))
+}
+
+/// Put the music database of the pending sync in use.
+#[utoipa::path(
+    post,
+    path = "/api/sync/accept",
+    responses(
+        (status = 200, description = "The state after accepting", body = SyncStatus),
+        (status = 409, description = "No sync is pending, or one is running", body = ErrorBody),
+        (status = 503, description = "The server has no collection database or no music database", body = ErrorBody),
+        (status = 500, description = "Internal error", body = ErrorBody),
+    )
+)]
+async fn accept_sync(State(app): State<App>) -> ApiResult<SyncStatus> {
+    let syncer = app.syncer()?;
     let status = blocking(move || {
-        let Ok(_projecting) = projecting.try_lock() else { return Ok(Err(())) };
-        ingest::project(&collection, &db, source.as_ref()).map(Ok)
+        Ok(match syncer.accept()? {
+            Some(_) => Some(syncer.status()?),
+            None => None,
+        })
     })
     .await?;
-    Ok(Json(status.map_err(|_| busy("a projection"))?))
+    Ok(Json(status.ok_or_else(|| ApiError(StatusCode::CONFLICT, "no sync is pending".into()))?))
 }
 
 /// The API's router and spec, from the same route list.
@@ -889,6 +971,8 @@ fn api() -> (Router<App>, utoipa::openapi::OpenApi) {
         .routes(routes!(releases))
         .routes(routes!(add, add_status))
         .routes(routes!(project))
+        .routes(routes!(sync_status, start_sync))
+        .routes(routes!(accept_sync))
         .split_for_parts()
 }
 

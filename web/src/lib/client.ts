@@ -3,7 +3,7 @@
 import createClient from "openapi-fetch";
 import type { paths } from "./api.d.ts";
 import type {
-  AddStatus, AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, CollectionRelease, InventorySettings, InventorySettingsChange,
+  AddStatus, SyncStatus, AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, CollectionRelease, InventorySettings, InventorySettingsChange,
   Pill, Progress, Query,
   RecordingDetail, Results, Suggestion, Strength, UpdateStatus, WorkDetail,
 } from "./types.ts";
@@ -100,6 +100,21 @@ export async function add(release_ids: string[]): Promise<CollectionRelease[]> {
 
 export async function addStatus(): Promise<AddStatus> {
   return ok(await api.GET("/api/releases/add"));
+}
+
+/** Whether MusicBrainz has changed since the music database was built, and the sync. */
+export async function syncStatus(): Promise<SyncStatus> {
+  return ok(await api.GET("/api/sync"));
+}
+
+/** Start a sync with MusicBrainz; a job on the server runs it. */
+export async function startSync(): Promise<SyncStatus> {
+  return ok(await api.POST("/api/sync"));
+}
+
+/** Put the pending sync in use. */
+export async function acceptSync(): Promise<SyncStatus> {
+  return ok(await api.POST("/api/sync/accept"));
 }
 
 /** A request the server refused because it would drop the user's decisions; `force` overrides it. */

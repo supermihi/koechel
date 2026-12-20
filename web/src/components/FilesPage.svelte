@@ -1,6 +1,7 @@
 <!-- The files page (INGEST-DASH). A sidebar works like a file browser: the
      path of the chosen directory, where its files stand by part, the button
-     that updates the files, and its folders. The parts lead to the lists of
+     that updates the files, the sync with MusicBrainz when it has changed,
+     and its folders. The parts lead to the lists of
      the main area: the candidates to identify, the identified releases to
      add, the added ones. Its view lives in the URL's fragment. -->
 <script lang="ts">
@@ -45,6 +46,8 @@
   const show = $derived(ing.view.show);
   const next = $derived(ing.next);
   const update = $derived(ing.update);
+  const sync = $derived(ing.sync);
+  const blocked = $derived(ing.addBlocked);
   const n = (x: number) => x.toLocaleString();
   const files = (x: number) => `${n(x)} ${x === 1 ? "file" : "files"}`;
   const releases = (x: number) => `${n(x)} ${x === 1 ? "release" : "releases"}`;
@@ -113,7 +116,7 @@
     <span class="min-w-0 flex-1 truncate"><span class="font-medium">{r.title ?? r.release_id}</span> <span class="text-muted">{r.artist ?? ""}</span></span>
     <span class="shrink-0 text-xs text-faint">{files(r.files)}</span>
     {#if action}
-      <button class="{button} shrink-0" onclick={() => ing.add([r.release_id])}>Add</button>
+      <button class="{button} shrink-0" disabled={blocked !== null} title={blocked ?? undefined} onclick={() => ing.add([r.release_id])}>Add</button>
     {:else if r.searchable}
       <span class="shrink-0 text-xs text-muted">searchable</span>
     {:else}
@@ -242,6 +245,45 @@
       </p>
     </section>
 
+    <!-- The sync with MusicBrainz, once it has changed: adding waits for it. -->
+    {#if sync && (sync.behind || sync.pending || sync.running || sync.failure)}
+      <section class="space-y-2 text-xs" aria-label="Sync with MusicBrainz">
+        <div class="flex items-start gap-3">
+          <button
+            class="{sync.behind && !sync.pending ? primary : button} shrink-0"
+            disabled={sync.running}
+            title="Rebuild the music database from the current MusicBrainz data; it is in use at once if your collection stays the same"
+            onclick={() => ing.startSync()}
+          >Sync</button>
+          <p class="pt-1 text-faint">
+            {#if sync.running}
+              Syncing with MusicBrainz…
+            {:else if sync.pending}
+              The sync changes your collection. Accept it to use it; until then the search uses the music database as it was.
+            {:else if sync.failure}
+              <span class="text-danger">{sync.failure}</span>
+            {:else}
+              MusicBrainz has changed since your music database was built. Adding waits for a sync.
+            {/if}
+          </p>
+        </div>
+        {#if sync.pending && !sync.running}
+          {@const p = sync.pending}
+          <table class="text-xs">
+            <thead class="text-left text-faint">
+              <tr><th class="pr-3 font-normal">table</th><th class="pr-3 text-right font-normal">added</th><th class="pr-3 text-right font-normal">removed</th><th class="text-right font-normal">changed</th></tr>
+            </thead>
+            <tbody class="font-mono">
+              {#each p.changes as c (c.table)}
+                <tr><td class="pr-3 font-sans">{c.table}</td><td class="pr-3 text-right">{n(c.added)}</td><td class="pr-3 text-right">{n(c.removed)}</td><td class="text-right">{n(c.changed)}</td></tr>
+              {/each}
+            </tbody>
+          </table>
+          <button class={primary} onclick={() => ing.acceptSync()}>Accept</button>
+        {/if}
+      </section>
+    {/if}
+
     <!-- The folders of the chosen directory. -->
     <section class="space-y-1" aria-labelledby="folders">
       <h2 id="folders" class="text-sm font-semibold">Folders</h2>
@@ -331,7 +373,7 @@
           {@const j = ing.justIdentified}
           <p class="flex flex-wrap items-baseline gap-x-2 rounded-md border border-line bg-surface px-3 py-2 text-sm" role="status">
             <span>Identified <span class="font-medium">{j.title}</span>. It becomes searchable once added.</span>
-            <button class={button} onclick={() => ing.add([j.release_id])}>Add it</button>
+            <button class={button} disabled={blocked !== null} title={blocked ?? undefined} onclick={() => ing.add([j.release_id])}>Add it</button>
             <button class="{link} text-xs text-muted" onclick={() => ing.go({ show: "identified" })}>All identified</button>
           </p>
         {/if}
@@ -387,8 +429,9 @@
         <div>
           <h2 id="identified" class="text-sm font-semibold">Identified</h2>
           <p class="text-xs text-muted">Releases whose files you identified. Add them to the music database to find them in the search.</p>
+          {#if blocked}<p class="text-xs text-danger">{blocked}</p>{/if}
         </div>
-        <button class={next === "add" ? primary : button} disabled={identified.length === 0} onclick={() => ing.add(identified.map((r) => r.release_id))}>
+        <button class={next === "add" ? primary : button} disabled={identified.length === 0 || blocked !== null} title={blocked ?? undefined} onclick={() => ing.add(identified.map((r) => r.release_id))}>
           Add {identified.length === 1 ? "it" : identified.length === 0 ? "all" : `all ${n(identified.length)}`}
         </button>
       </div>
@@ -422,7 +465,7 @@
           </p>
         </div>
         {#if ing.unsearchable.length > 0 && !ing.adding?.running}
-          <button class={next === "add" ? primary : button} onclick={() => ing.add(ing.unsearchable.map((r) => r.release_id))}>Try again</button>
+          <button class={next === "add" ? primary : button} disabled={blocked !== null} title={blocked ?? undefined} onclick={() => ing.add(ing.unsearchable.map((r) => r.release_id))}>Try again</button>
         {/if}
       </div>
       {#if added.length === 0}
