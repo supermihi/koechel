@@ -79,8 +79,18 @@ export function trail(roots: string[], path: string): string[] {
   return out;
 }
 
-/** What the page shows, as kept in the URL's fragment: `#files?dir=…&tier=…&candidate=…`. */
-export type View = { dir: string | null; tiers: Tier[]; candidate: number | null };
+/** The tabs of the page: the files and their candidates, reviewing them, the music database. */
+export type Tab = "files" | "review" | "database";
+
+export const TABS: Tab[] = ["files", "review", "database"];
+
+/**
+ * What the page shows, as kept in the URL's fragment:
+ * `#files?tab=…&dir=…&tier=…&candidate=…`. A candidate is shown in the review tab.
+ */
+export type View = { tab: Tab; dir: string | null; tiers: Tier[]; candidate: number | null };
+
+export const START: View = { tab: "files", dir: null, tiers: [], candidate: null };
 
 export function parseView(hash: string): View | null {
   const m = /^#files(?:\?(.*))?$/.exec(hash);
@@ -88,11 +98,14 @@ export function parseView(hash: string): View | null {
   const q = new URLSearchParams(m[1] ?? "");
   const tiers = [...(q.get("tier") ?? "")].filter((t): t is Tier => (TIERS as string[]).includes(t));
   const id = Number(q.get("candidate"));
-  return { dir: q.get("dir") || null, tiers, candidate: q.has("candidate") && Number.isInteger(id) ? id : null };
+  const candidate = q.has("candidate") && Number.isInteger(id) ? id : null;
+  const tab = candidate !== null ? "review" : (TABS.find((t) => t === q.get("tab")) ?? "files");
+  return { tab, dir: q.get("dir") || null, tiers, candidate };
 }
 
 export function viewHash(v: View): string {
   const q = new URLSearchParams();
+  if (v.tab !== "files" && v.candidate === null) q.set("tab", v.tab);
   if (v.dir) q.set("dir", v.dir);
   if (v.tiers.length > 0) q.set("tier", v.tiers.join(""));
   if (v.candidate !== null) q.set("candidate", String(v.candidate));
@@ -102,6 +115,11 @@ export function viewHash(v: View): string {
 
 /** The steps that take files into the music database, in order. */
 export type Step = "scan" | "match" | "review" | "fetch" | "project";
+
+/** The tab whose card holds a step. */
+export function tabOf(s: Step): Tab {
+  return s === "scan" || s === "match" ? "files" : s === "review" ? "review" : "database";
+}
 
 /** What the page knows of where the whole collection stands. */
 export type Stand = {

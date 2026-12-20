@@ -2,7 +2,7 @@
 // asks for, and what the API says about it. Scans, matches and fetches run on
 // the server; the page polls their status while they run.
 import * as client from "./client.ts";
-import { nextStep, parseView, viewHash, type Step, type View } from "./ingest.ts";
+import { nextStep, parseView, START, viewHash, type Step, type View } from "./ingest.ts";
 import { settings } from "./settings.svelte.ts";
 import type {
   CandidateDetail, CandidateList, CollectionRelease, FetchStatus, MatchStatus, Progress, ProjectStatus, ScanStatus,
@@ -11,7 +11,7 @@ import type {
 const POLL_MS = 500;
 
 export class IngestState {
-  view: View = $state({ dir: null, tiers: [], candidate: null });
+  view: View = $state(START);
   /** The chosen directory's progress, and that of all files. */
   progress: Progress | null = $state(null);
   overall: Progress | null = $state(null);
@@ -32,7 +32,7 @@ export class IngestState {
 
   /** Load what `hash` asks for; the settings and job states on the first call. */
   async load(hash: string, first = false) {
-    this.view = parseView(hash) ?? { dir: null, tiers: [], candidate: null };
+    this.view = parseView(hash) ?? START;
     const load = ++this.#loads;
     try {
       if (first) {

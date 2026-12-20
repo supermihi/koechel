@@ -1,5 +1,5 @@
 import { deepStrictEqual as eq } from "node:assert/strict";
-import { base, left, nextStep, parseView, parts, size, type Stand, trail, viewHash } from "./ingest.ts";
+import { base, left, nextStep, parseView, parts, size, START, type Stand, tabOf, trail, type View, viewHash } from "./ingest.ts";
 import type { ProgressCounts } from "./types.ts";
 
 const a = (files: number) => ({ files, duration_ms: files * 1000, bytes: files * 10 });
@@ -35,11 +35,13 @@ Deno.test("paths: base name and trail from the root", () => {
 
 Deno.test("view: round trip through the fragment", () => {
   eq(parseView("#results"), null);
-  eq(parseView("#files"), { dir: null, tiers: [], candidate: null });
-  const v = { dir: "/music/a b&c", tiers: ["A" as const, "C" as const], candidate: 7 };
+  eq(parseView("#files"), START);
+  const v: View = { tab: "review", dir: "/music/a b&c", tiers: ["A", "C"], candidate: 7 };
   eq(parseView(viewHash(v)), v);
-  eq(viewHash({ dir: null, tiers: [], candidate: null }), "#files");
-  eq(parseView("#files?tier=AX"), { dir: null, tiers: ["A"], candidate: null });
+  eq(parseView(viewHash({ ...v, candidate: null })), { ...v, candidate: null });
+  eq(viewHash(START), "#files");
+  eq(parseView("#files?tier=AX&tab=nope"), { ...START, tiers: ["A"] });
+  eq(parseView("#files?tab=database&candidate=3"), { ...START, tab: "review", candidate: 3 });
 });
 
 Deno.test("next step: scan, match, review, fetch, project, in that order", () => {
@@ -53,4 +55,8 @@ Deno.test("next step: scan, match, review, fetch, project, in that order", () =>
   eq(nextStep({ ...done, approved: 4, fetched: null }), null);
   eq(nextStep({ ...done, fetchedSinceProject: true }), "project");
   eq(nextStep(done), null);
+});
+
+Deno.test("tabs: scan and match are on files, fetch and project on the database", () => {
+  eq((["scan", "match", "review", "fetch", "project"] as const).map(tabOf), ["files", "files", "review", "database", "database"]);
 });

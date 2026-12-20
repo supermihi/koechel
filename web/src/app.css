@@ -35,13 +35,19 @@
   --owned: #2c6a4b;
   --danger: #b3261e;
 
-  /* Ingestion parts: the tiers as one green ramp, darkest the best evidence;
-     the rest neutral, except what could not be read. */
-  --tier-a: #1f4d3a;
-  --tier-b: #3f7a5d;
-  --tier-c: #6f9f86;
-  --tier-d: #a5c4b2;
+  /* Ingestion parts, a hue per meaning: approved green, matched (waiting
+     for approval) amber, candidates blue, unreadable red, no candidate
+     neutral. The tiers step the blue, darkest the best evidence. Approved,
+     matched, tier A and unreadable tell apart with colour blindness, in both
+     schemes. */
+  --part-approved: #2e8a57;
+  --part-matched: #c98a1e;
+  --tier-a: #2f6fb8;
+  --tier-b: #5a8fcc;
+  --tier-c: #8aafdb;
+  --tier-d: #bacfea;
   --unproposed: #cbc6b8;
+  --part-unreadable: #c8322a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -70,11 +76,14 @@
     --owned: #8cc7a6;
     --danger: #f2a39c;
 
-    --tier-a: #8cc7a6;
-    --tier-b: #64a183;
-    --tier-c: #457a61;
-    --tier-d: #315a47;
+    --part-approved: #2a8a62;
+    --part-matched: #c8922f;
+    --tier-a: #4f86c8;
+    --tier-b: #3e6ba1;
+    --tier-c: #31547d;
+    --tier-d: #29405d;
     --unproposed: #4a524e;
+    --part-unreadable: #d4554e;
   }
 }
 
@@ -103,6 +112,9 @@
   --color-recording: var(--recording);
   --color-owned: var(--owned);
   --color-danger: var(--danger);
+  --color-part-approved: var(--part-approved);
+  --color-part-matched: var(--part-matched);
+  --color-part-unreadable: var(--part-unreadable);
   --color-tier-a: var(--tier-a);
   --color-tier-b: var(--tier-b);
   --color-tier-c: var(--tier-c);

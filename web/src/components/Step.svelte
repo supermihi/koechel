@@ -1,23 +1,46 @@
-<!-- One step of the files page's way into the music database: its number,
-     name and what it does, then its state and action. The next step is
-     marked. -->
+<!-- A tab of the files page: its name, what its steps do, their state and
+     buttons. Choosing it shows its content below the tabs. The tab with the
+     step to take next is outlined. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  let { n, title, what, next, children }: { n: number; title: string; what: string; next: boolean; children: Snippet } = $props();
+  let {
+    id,
+    title,
+    what,
+    selected,
+    next,
+    onselect,
+    children,
+  }: { id: string; title: string; what: string; selected: boolean; next: boolean; onselect: () => void; children: Snippet } = $props();
 </script>
 
-<li
-  class="flex min-w-0 flex-col gap-1.5 rounded-lg border bg-surface p-3 {next ? 'border-accent ring-1 ring-accent' : 'border-line'}"
-  aria-current={next ? "step" : undefined}
+<!-- The whole card chooses the tab, the title is its keyboard control;
+     the buttons inside do their own thing. -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div
+  class="relative flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-lg border p-3 transition-colors
+    {selected ? 'bg-surface shadow-sm' : 'bg-transparent hover:bg-surface/60'}
+    {next ? 'border-accent ring-1 ring-accent' : selected ? 'border-line-strong' : 'border-line'}"
+  onclick={(e) => {
+    if (!(e.target as HTMLElement).closest("button:not([role=tab])")) onselect();
+  }}
 >
-  <div class="flex items-center gap-2">
-    <span class="flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-xs {next ? 'bg-accent text-paper' : 'bg-sunken text-muted'}">{n}</span>
-    <h3 class="font-semibold">{title}</h3>
-    {#if next}<span class="ml-auto text-xs font-medium text-accent">next</span>{/if}
-  </div>
+  <button
+    role="tab"
+    id="tab-{id}"
+    aria-selected={selected}
+    aria-controls="panel"
+    tabindex={selected ? 0 : -1}
+    class="cursor-pointer self-start rounded text-left text-sm font-semibold outline-none focus-visible:ring-1 focus-visible:ring-accent"
+    onclick={onselect}
+  >{title}</button>
   <p class="text-xs text-muted">{what}</p>
   <div class="mt-auto flex flex-col items-start gap-1.5 pt-1 text-xs">
     {@render children()}
   </div>
-</li>
+  {#if selected}
+    <!-- Joins the chosen tab to its content, as the header's underline does for pages. -->
+    <span class="absolute inset-x-3 -bottom-[7px] h-0.5 rounded-full bg-ink"></span>
+  {/if}
+</div>
