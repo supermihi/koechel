@@ -54,23 +54,26 @@
 <svelte:window onkeydowncapture={() => (app.message = null)} />
 
 <div class="flex h-full flex-col bg-paper text-ink">
-  <header class="space-y-3 border-b border-line bg-surface px-6 pt-4 pb-3">
+  <header class="bg-surface">
     <!-- The subtitle on the wordmark's baseline: the image sits on the line's
          baseline (not Tailwind's default "middle"), and the wordmark's own
-         baseline is 6% of its height above the image's bottom edge. -->
-    <div class="flex items-baseline gap-3">
+         baseline is 6% of its height above the image's bottom edge. The
+         pages are tabs whose underline covers the bar's bottom border. -->
+    <div class="flex items-baseline gap-3 border-b border-line px-6 pt-4 pb-3">
       <h1><Wordmark class="inline h-7 w-auto align-baseline translate-y-[6%]" /></h1>
       <span class="text-sm tracking-wide text-muted">a <span class="font-display text-[1.12em] font-semibold tracking-normal text-accent">Verzeichnis</span> of <span class="font-display text-[1.12em] font-semibold tracking-normal text-brass">your</span> music</span>
-      <nav class="ml-auto flex gap-1 self-center" aria-label="Pages">
+      <nav class="ml-8 -mb-[calc(0.75rem+1px)] flex gap-5 self-end text-sm" aria-label="Pages">
         {#each [["search", "Search", "#", !ingest], ["folder", "Files", "#ingest", ingest]] as const as [name, label, href, current]}
-          <a {href} aria-current={current ? "page" : undefined} class="rounded-md p-1.5 outline-none focus-visible:ring-1 focus-visible:ring-accent {current ? 'bg-sunken text-ink' : 'text-muted hover:bg-sunken hover:text-ink'}"><Icon {name} class="size-5" {label} /></a>
+          <a {href} aria-current={current ? "page" : undefined} class="flex items-center gap-1.5 border-b-2 px-0.5 pb-3 rounded-t-sm outline-none focus-visible:ring-1 focus-visible:ring-accent {current ? 'border-accent font-medium text-ink' : 'border-transparent text-muted hover:border-line-strong hover:text-ink'}"><Icon {name} class="size-4" />{label}</a>
         {/each}
       </nav>
-      <span class="self-center"><Settings {app} /></span>
+      <span class="ml-auto self-center"><Settings {app} /></span>
     </div>
     {#if !ingest}
-      <SearchField {app} bind:input toResults={() => tree?.focus()} />
-      <Toolbar {app} />
+      <div class="space-y-3 border-b border-line px-6 py-3">
+        <SearchField {app} bind:input toResults={() => tree?.focus()} />
+        <Toolbar {app} />
+      </div>
     {/if}
   </header>
 
