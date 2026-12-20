@@ -4,6 +4,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import EntityCard from "./components/EntityCard.svelte";
+  import Icon from "./components/Icon.svelte";
   import IngestPage from "./components/IngestPage.svelte";
   import ResultList from "./components/ResultList.svelte";
   import SearchField from "./components/SearchField.svelte";
@@ -60,12 +61,12 @@
     <div class="flex items-baseline gap-3">
       <h1><Wordmark class="inline h-7 w-auto align-baseline translate-y-[6%]" /></h1>
       <span class="text-sm tracking-wide text-muted">a <span class="font-display text-[1.12em] font-semibold tracking-normal text-accent">Verzeichnis</span> of <span class="font-display text-[1.12em] font-semibold tracking-normal text-brass">your</span> music</span>
-      <nav class="ml-auto flex gap-1 self-center text-sm" aria-label="Pages">
-        {#each [["Search", "#", !ingest], ["Files", "#ingest", ingest]] as const as [label, href, current]}
-          <a {href} aria-current={current ? "page" : undefined} class="rounded-md px-2 py-1 outline-none focus-visible:ring-1 focus-visible:ring-accent {current ? 'bg-sunken text-ink' : 'text-muted hover:bg-sunken hover:text-ink'}">{label}</a>
+      <nav class="ml-auto flex gap-1 self-center" aria-label="Pages">
+        {#each [["search", "Search", "#", !ingest], ["folder", "Files", "#ingest", ingest]] as const as [name, label, href, current]}
+          <a {href} aria-current={current ? "page" : undefined} class="rounded-md p-1.5 outline-none focus-visible:ring-1 focus-visible:ring-accent {current ? 'bg-sunken text-ink' : 'text-muted hover:bg-sunken hover:text-ink'}"><Icon {name} class="size-5" {label} /></a>
         {/each}
       </nav>
-      {#if !ingest}<span class="self-center"><Settings {app} /></span>{/if}
+      <span class="self-center"><Settings {app} /></span>
     </div>
     {#if !ingest}
       <SearchField {app} bind:input toResults={() => tree?.focus()} />

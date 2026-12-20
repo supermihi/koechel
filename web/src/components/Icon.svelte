@@ -3,7 +3,7 @@
      is the tooltip and what screen readers say. A composer and a performer
      (as counted, not as a role on a row) are a person with a pen or a note, a work is a staff with the same pen. -->
 <script lang="ts" module>
-  export type IconName = "artist" | "composer" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "keyboard" | "grip" | "chevron" | "sort" | "sort-asc" | "sort-desc" | "list" | "cog" | "search" | "musicbrainz";
+  export type IconName = "artist" | "composer" | "work" | "album" | "recording" | "conductor" | "ensemble" | "soloist" | "performer" | "keyboard" | "grip" | "chevron" | "sort" | "sort-asc" | "sort-desc" | "list" | "cog" | "search" | "folder" | "musicbrainz";
 </script>
 
 <script lang="ts">
@@ -55,6 +55,8 @@
     <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" />
   {:else if name === "search"}
     <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+  {:else if name === "folder"}
+    <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
   {:else if name === "musicbrainz"}
     <!-- The MusicBrainz logo's two halves in outline (assets/musicbrainz_outline.svg), scaled onto the grid. -->
     <g transform="translate(2.104 0.779) scale(0.1558)" stroke-width="8"><g transform="matrix(.99083878 0 0 .97959271 .017679 1.238465)"><g transform="matrix(.98480464 0 0 1 1.929811 0)"><path d="m70 0v144l61-35v-74z"/><path d="m57 0-61 35v74l61 35z"/></g></g></g>
