@@ -7,7 +7,7 @@ summary: Project builds SQLite from scratch, reading MB entities through a sourc
 **Context:** The mirror replicates and the user edits MB, so the MB data of the same releases changes over time. The music database should change only on purpose ([INGEST-REFRESH](../stories/INGEST-REFRESH.md)), and tests need fixed MB data without a mirror.
 
 **Choice:**
-- *Project* builds `kv.sqlite` from scratch (P4) and holds all model logic. It reads MB through a *source* of entities (a release with its MB tracks, an MB recording, a work with its `parts` parent, an artist), level by level, and decides itself what it reads. It reads one state of MB: from the mirror, in one transaction.
+- *Project* builds `kv.sqlite` from scratch (P4) and holds all model logic. It reads MB through a *source* of entities (a release with its MB tracks, an MB recording, a work with its `parts` parent, an artist) and decides itself what it reads. It reads one state of MB: from the mirror, in one transaction.
 - A home's source is the mirror, which is part of the installation. The music database knows the replication sequence it was projected from. While the mirror is ahead, adding is refused until a *sync*: project into a temporary database and compare with `kv.sqlite` (D44); if the collection is unchanged, it is swapped in without asking, else after the user has seen the changes. Project alone, while behind, is a sync.
 - Tests read an *extract*: the entities a projection read from the mirror, as JSON, one file per entity, committed per test instance and re-recorded only on purpose, so that its diff shows what changed in MB.
 - The source is entity-level so that a third one fits: MB's web service behind a cache, for users without a mirror.
