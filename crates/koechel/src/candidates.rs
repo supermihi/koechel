@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use anyhow::{Context, Result, bail};
 use koechel_api::{
     Amount, CandidateDetail, CandidateEdition, CandidateList, CandidateSummary, CandidateMbTrack, DirectoryProgress,
-    Evidence, MatchStatus, Progress, ProgressCounts, ReleaseState, Strength, StrengthAmount,
+    Evidence, Ground, MatchStatus, Progress, ProgressCounts, ReleaseState, Strength, StrengthAmount,
 };
 use rusqlite::params;
 
@@ -116,8 +116,8 @@ impl Collection {
             }
             let mut candidate = tx.prepare("INSERT INTO candidate (tier) VALUES (?1) RETURNING id")?;
             let mut release = tx.prepare(
-                "INSERT INTO candidate_release (candidate, tier, release_mbid, group_mbid, title, artist, date, country,
-                   format, catalog_number) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) RETURNING id",
+                "INSERT INTO candidate_release (candidate, tier, grounds, release_mbid, group_mbid, title, artist, date,
+                   country, format, catalog_number) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) RETURNING id",
             )?;
             let mut mb_track = tx.prepare(
                 "INSERT INTO candidate_mb_track (release, disc, position, track_mbid, recording_mbid, title, length_ms,
@@ -127,8 +127,9 @@ impl Collection {
                 let id: i64 = candidate.query_row([tier_name(c.tier)], |r| r.get(0))?;
                 for e in &c.editions {
                     let d = details.get(&e.release).context("MB has changed during the match, please repeat it")?;
+                    let grounds = e.grounds.iter().map(|g| g.name()).collect::<Vec<_>>().join(",");
                     let row = params![
-                        id, tier_name(e.tier), d.mbid, d.group_mbid, d.title, d.artist, d.date, d.country, d.format,
+                        id, tier_name(e.tier), grounds, d.mbid, d.group_mbid, d.title, d.artist, d.date, d.country, d.format,
                         d.catalog_number
                     ];
                     let rid: i64 = release.query_row(row, |r| r.get(0))?;
@@ -316,7 +317,7 @@ impl Collection {
              FROM candidate_mb_track t JOIN file f ON f.id = t.file WHERE t.release = ?1 ORDER BY t.disc, t.position",
         )?;
         let mut stmt = self.conn.prepare(
-            "SELECT id, tier, release_mbid, group_mbid, title, artist, date, country, format, catalog_number
+            "SELECT id, grounds, release_mbid, group_mbid, title, artist, date, country, format, catalog_number
              FROM candidate_release WHERE candidate = ?1 ORDER BY id",
         )?;
         let mut rows = stmt.query([id])?;
@@ -338,7 +339,9 @@ impl Collection {
                 })
             })?;
             let of_release = of_release.collect::<rusqlite::Result<_>>()?;
+            let grounds: String = r.get(1)?;
             editions.push(CandidateEdition {
+                grounds: Ground::ALL.into_iter().filter(|g| grounds.split(',').any(|n| n == g.name())).collect(),
                 release_id: r.get(2)?,
                 album_id: r.get(3)?,
                 title: r.get(4)?,

@@ -879,6 +879,38 @@ impl Strength {
     }
 }
 
+/// A way the files point to a release.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum Ground {
+    /// Files carry the release's MBID.
+    ReleaseId,
+    /// Files carry MB track IDs of the release.
+    MbTrackIds,
+    /// Every medium has a disc with its disc ID and number of MB tracks.
+    DiscIds,
+    /// Files carry the MB recording IDs of all its MB tracks.
+    MbRecordingIds,
+    /// A directory holds all its MB tracks and nothing else.
+    OwnDirectory,
+}
+
+impl Ground {
+    pub const ALL: [Ground; 5] =
+        [Ground::ReleaseId, Ground::MbTrackIds, Ground::DiscIds, Ground::MbRecordingIds, Ground::OwnDirectory];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Ground::ReleaseId => "release_id",
+            Ground::MbTrackIds => "mb_track_ids",
+            Ground::DiscIds => "disc_ids",
+            Ground::MbRecordingIds => "mb_recording_ids",
+            Ground::OwnDirectory => "own_directory",
+        }
+    }
+}
+
 /// Why a file is taken for an MB track.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -955,6 +987,8 @@ pub struct CandidateDetail {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CandidateEdition {
+    /// All the ways the files point to this release, strongest first.
+    pub grounds: Vec<Ground>,
     /// Release MBID.
     pub release_id: String,
     /// Release group MBID.

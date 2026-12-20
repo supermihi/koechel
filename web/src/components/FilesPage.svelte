@@ -7,7 +7,7 @@
   import { onMount } from "svelte";
   import { duration } from "../lib/display.ts";
   import {
-    base, LABELS, left, MEASURES, measure, parts, rough, share, STRENGTH_HELP, STRENGTHS, tabOf, trail, type Part, type PartKey,
+    base, GROUND_LABELS, LABELS, left, MEASURES, measure, parts, rough, share, STRENGTH_HELP, STRENGTHS, tabOf, trail, type Part, type PartKey,
   } from "../lib/ingest.ts";
   import { PAGE, type IngestState } from "../lib/ingest.svelte.ts";
   import { settings } from "../lib/settings.svelte.ts";
@@ -281,6 +281,7 @@
                     ing.confirm(d.summary.id, e.release_id);
                   }}
                 >This is it</button>
+                <span class="basis-full text-xs text-muted">Found by {e.grounds.map((g) => GROUND_LABELS[g]).join(", ")}</span>
               </summary>
               <table class="w-full table-fixed text-xs">
                 <thead class="text-left text-faint">

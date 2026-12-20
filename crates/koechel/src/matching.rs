@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use koechel_api::{Evidence, Strength};
+use koechel_api::{Evidence, Ground, Strength};
 
 use crate::mbdata::{Data, Ids, MbTrack};
 
@@ -64,6 +64,8 @@ pub struct Mapped {
 pub struct Edition {
     pub release: i32,
     pub tier: Tier,
+    /// All the ways the files point to it, also those of weaker tiers.
+    pub grounds: BTreeSet<Ground>,
     pub mb_tracks: Vec<Mapped>,
 }
 
@@ -182,12 +184,14 @@ impl<'a> Matcher<'a> {
     fn by_ids(&self) -> Vec<Edition> {
         let release_of: HashMap<i32, i32> =
             self.data.releases.iter().flat_map(|(r, ts)| ts.iter().map(move |t| (t.id, *r))).collect();
-        let mut pools: BTreeMap<i32, BTreeSet<usize>> = BTreeMap::new();
+        let mut pools: BTreeMap<i32, (BTreeSet<usize>, BTreeSet<Ground>)> = BTreeMap::new();
         for (i, f) in self.files.iter().enumerate() {
-            let named = f.releases.iter().filter_map(|r| self.data.release_ids.get(r));
-            let of_tracks = self.mb_tracks[i].iter().filter_map(|t| release_of.get(t));
-            for r in named.chain(of_tracks) {
-                pools.entry(*r).or_default().insert(i);
+            let named = f.releases.iter().filter_map(|r| self.data.release_ids.get(r)).map(|r| (r, Ground::ReleaseId));
+            let of_tracks = self.mb_tracks[i].iter().filter_map(|t| release_of.get(t)).map(|r| (r, Ground::MbTrackIds));
+            for (r, ground) in named.chain(of_tracks) {
+                let pool = pools.entry(*r).or_default();
+                pool.0.insert(i);
+                pool.1.insert(ground);
             }
         }
         self.editions(Tier::A, pools)
@@ -222,7 +226,7 @@ impl<'a> Matcher<'a> {
                 }
             }
             if distinct(&mapped) {
-                out.push(Edition { release: *release, tier: Tier::B, mb_tracks: mapped });
+                out.push(Edition { release: *release, tier: Tier::B, grounds: [Ground::DiscIds].into(), mb_tracks: mapped });
             }
         }
         out
@@ -230,13 +234,17 @@ impl<'a> Matcher<'a> {
 
     /// Tier C: all MB recordings, in one directory or joined across directories.
     fn by_mb_recordings(&self) -> Vec<Edition> {
-        let mut pools: BTreeMap<i32, BTreeSet<usize>> = BTreeMap::new();
+        let mut pools: BTreeMap<i32, (BTreeSet<usize>, BTreeSet<Ground>)> = BTreeMap::new();
         for (release, mb_tracks) in &self.data.releases {
             if mb_tracks.iter().all(|t| self.by_mb_recording.contains_key(&t.mb_recording)) {
                 let files: BTreeSet<usize> =
                     mb_tracks.iter().flat_map(|t| self.by_mb_recording[&t.mb_recording].iter().copied()).collect();
-                if mb_tracks.len() >= MIN_JOINED_TRACKS || self.in_own_directory(mb_tracks, &files) {
-                    pools.insert(*release, files);
+                let mut grounds = BTreeSet::from([Ground::MbRecordingIds]);
+                if self.in_own_directory(mb_tracks, &files) {
+                    grounds.insert(Ground::OwnDirectory);
+                }
+                if mb_tracks.len() >= MIN_JOINED_TRACKS || grounds.contains(&Ground::OwnDirectory) {
+                    pools.insert(*release, (files, grounds));
                 }
             }
         }
@@ -256,11 +264,11 @@ impl<'a> Matcher<'a> {
         })
     }
 
-    fn editions(&self, tier: Tier, pools: BTreeMap<i32, BTreeSet<usize>>) -> Vec<Edition> {
-        let edition = |(release, pool): (i32, BTreeSet<usize>)| {
+    fn editions(&self, tier: Tier, pools: BTreeMap<i32, (BTreeSet<usize>, BTreeSet<Ground>)>) -> Vec<Edition> {
+        let edition = |(release, (pool, grounds)): (i32, (BTreeSet<usize>, BTreeSet<Ground>))| {
             let pool: Vec<usize> = pool.into_iter().collect();
             let mb_tracks = self.assign(self.data.releases.get(&release)?, &pool, false)?;
-            Some(Edition { release, tier, mb_tracks })
+            Some(Edition { release, tier, grounds, mb_tracks })
         };
         pools.into_iter().filter_map(edition).collect()
     }
@@ -292,8 +300,15 @@ fn group(editions: Vec<Edition>) -> Vec<Candidate> {
     for (set, editions) in &groups {
         let mut editions = editions.clone();
         editions.sort_by_key(|e| (e.tier, e.release));
+        let mut grounds: HashMap<i32, BTreeSet<Ground>> = HashMap::new();
+        for e in &editions {
+            grounds.entry(e.release).or_default().extend(&e.grounds);
+        }
         let mut seen = HashSet::new();
-        editions.retain(|e| seen.insert(e.release)); // the best evidence for each
+        editions.retain(|e| seen.insert(e.release)); // the best evidence for each, with all grounds
+        for e in &mut editions {
+            e.grounds = grounds.remove(&e.release).unwrap_or_default();
+        }
         let best = editions[0].tier;
         if best == Tier::C && part(set) {
             continue;

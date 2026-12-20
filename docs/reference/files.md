@@ -19,7 +19,7 @@ A candidate is a set of files and an MB release they could be, with a mapping of
 
 Release IDs, disc IDs, MB recording IDs and directories nominate releases. A file can be in several candidates, and contradicting IDs are all followed. Merged MBIDs are resolved, unknown ones counted and ignored.
 
-The *strength* of a candidate is what the user sees of its evidence, and it decides nothing (D43): *unique*, one release fits, and the evidence points to it rather than to any other edition; *ambiguous*, several fit equally well. Per MB track, the user sees why its file is taken: MB track ID, MB recording ID, or position and duration.
+The *strength* of a candidate is what the user sees of its evidence, and it decides nothing (D43): *unique*, one release fits, and the evidence points to it rather than to any other edition; *ambiguous*, several fit equally well. Per edition, the user sees all the ways the files point to it, its *grounds*, also those of weaker tiers, a directory with nothing but its files among them; per MB track, why its file is taken: MB track ID, MB recording ID, or position and duration.
 
 Underneath, the kind of evidence that nominates a release, its *tier*, orders the candidates within a strength and the editions within a candidate. An edition has the best tier by which it is found; a candidate is ambiguous (tier D) if several editions share the best one:
 

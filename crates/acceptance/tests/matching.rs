@@ -13,7 +13,7 @@ use koechel::serve::{Databases, spawn};
 use koechel_api::client::{Client, Error};
 use koechel_api::{
     Amount, CandidateDetail, CandidateList, Evidence, InventorySettingsChange, MatchStatus, Root, ParkRequest, ProgressCounts, ReleaseState,
-    ScanRequest, ScanStatus, Strength, UnparkRequest,
+    Ground, ScanRequest, ScanStatus, Strength, UnparkRequest,
 };
 use serde_json::Value;
 
@@ -234,8 +234,10 @@ fn ingest_file_release_id_maps_by_track_id() {
         assert_eq!(found.file, s.path(&format!("x/{}-{}.flac", t.disc, t.position)));
         assert_eq!((found.evidence, found.conflict), (Evidence::MbTrack, false));
     }
-    // The other edition is offered, after it.
+    // The other edition is offered, after it; only the first is named by the files.
     assert_eq!(&c.editions[1].release_id[..], ARGERICH[0]);
+    assert!(c.editions[0].grounds.starts_with(&[Ground::ReleaseId, Ground::MbTrackIds, Ground::MbRecordingIds]));
+    assert!(!c.editions[1].grounds.contains(&Ground::ReleaseId) && c.editions[1].grounds.contains(&Ground::MbRecordingIds));
 }
 
 #[test]
@@ -244,6 +246,7 @@ fn ingest_file_disc_id_confirms_a_disc_by_duration() {
     s.put_release(KAISER, "x", |_, t| Tags { duration_ms: t.length_ms + 2500, ..by_disc(t, KAISER_CDDB) });
     assert_eq!(s.matched(), [(Strength::Unique, vec![KAISER.to_string()])]);
     assert!(s.only().editions[0].mb_tracks.iter().all(|t| t.evidence == Evidence::Duration && !t.conflict));
+    assert_eq!(s.only().editions[0].grounds, [Ground::DiscIds]);
     // Too far off.
     let t = &s.mb_tracks(KAISER)[0];
     s.put("x/1-1.flac", &Tags { duration_ms: t.length_ms + 4000, ..by_disc(t, KAISER_CDDB) });
@@ -303,6 +306,8 @@ fn ingest_file_recording_ids_joins_directories_but_not_small_releases() {
     fs::rename(s.dir.join("music/x/1-1.flac"), s.dir.join("music/y/1-1.flac")).unwrap();
     assert_eq!(s.matched(), [(Strength::Unique, vec![KAISER.to_string()])]);
     assert_eq!(s.only().summary.directories, 2);
+    // The root holds nothing else.
+    assert_eq!(s.only().editions[0].grounds, [Ground::MbRecordingIds, Ground::OwnDirectory]);
 
     // Two MB tracks in a directory of other things are no evidence ...
     for t in s.mb_tracks(TEAR) {
@@ -313,6 +318,8 @@ fn ingest_file_recording_ids_joins_directories_but_not_small_releases() {
     // ... unless they are all there is in it. The DVD does not count.
     fs::remove_file(s.dir.join("music/z/other.flac")).unwrap();
     assert!(s.matched().contains(&(Strength::Unique, vec![TEAR.to_string()])));
+    let tear = s.list().candidates.into_iter().find(|c| s.client.candidate(c.id).unwrap().editions[0].release_id == TEAR).unwrap();
+    assert_eq!(s.client.candidate(tear.id).unwrap().editions[0].grounds, [Ground::MbRecordingIds, Ground::OwnDirectory]);
 }
 
 #[test]

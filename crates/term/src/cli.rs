@@ -518,6 +518,7 @@ fn candidate_detail_lines(c: &CandidateDetail, all: bool) -> Vec<String> {
     for (i, e) in c.editions.iter().enumerate() {
         let about = [&e.date, &e.country, &e.format, &e.catalog_number].into_iter().flatten().cloned();
         lines.push(format!("{}. {} — {} [{}]", i + 1, e.title, e.artist, about.collect::<Vec<_>>().join(", ")));
+        lines.push(format!("   by {}", e.grounds.iter().map(|g| g.name()).collect::<Vec<_>>().join(", ")));
         lines.push(format!("   https://musicbrainz.org/release/{}", e.release_id));
         if i > 0 && !all {
             continue;

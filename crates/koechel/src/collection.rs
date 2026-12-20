@@ -18,7 +18,7 @@ use crate::tags;
 const SCHEMA: &str = include_str!("collection.sql");
 
 /// The version of [`SCHEMA`]; a database of another one is rebuilt.
-const VERSION: usize = 6;
+const VERSION: usize = 7;
 
 /// Files per transaction: what an interrupted scan loses at most.
 const BATCH: usize = 200;

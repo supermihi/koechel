@@ -102,3 +102,4 @@ export type Progress = S["Progress"];
 export type ProgressCounts = S["ProgressCounts"];
 export type ScanStatus = S["ScanStatus"];
 export type Strength = S["Strength"];
+export type Ground = S["Ground"];

@@ -1,6 +1,6 @@
 // What the files page (INGEST-DASH) shows of the API's progress counts,
 // and its place in the URL.
-import type { Amount, ProgressCounts, Strength } from "./types.ts";
+import type { Amount, Ground, ProgressCounts, Strength } from "./types.ts";
 
 /** A part of the files of a directory; every file is in exactly one. */
 export type PartKey = "approved" | "matched" | Strength | "unproposed" | "parked" | "unreadable";
@@ -14,6 +14,15 @@ export const STRENGTHS: Strength[] = ["unique", "ambiguous"];
 export const STRENGTH_HELP: Record<Strength, string> = {
   unique: "The files fit one release completely, and point to it rather than to any other",
   ambiguous: "The files fit several releases completely and equally well: pick the edition you own",
+};
+
+/** How a ground of an edition reads: the ways the files point to the release. */
+export const GROUND_LABELS: Record<Ground, string> = {
+  release_id: "release ID in the tags",
+  mb_track_ids: "track IDs in the tags",
+  disc_ids: "disc IDs",
+  mb_recording_ids: "recording IDs of all tracks",
+  own_directory: "a folder of its own",
 };
 
 /** What a part is called. */

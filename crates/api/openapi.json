@@ -1655,6 +1655,7 @@
       "CandidateEdition": {
         "type": "object",
         "required": [
+          "grounds",
           "release_id",
           "album_id",
           "title",
@@ -1692,6 +1693,13 @@
               "string",
               "null"
             ]
+          },
+          "grounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ground"
+            },
+            "description": "All the ways the files point to this release, strongest first."
           },
           "mb_tracks": {
             "type": "array",
@@ -2242,6 +2250,17 @@
             "type": "boolean"
           }
         }
+      },
+      "Ground": {
+        "type": "string",
+        "description": "A way the files point to a release.",
+        "enum": [
+          "release_id",
+          "mb_track_ids",
+          "disc_ids",
+          "mb_recording_ids",
+          "own_directory"
+        ]
       },
       "Group": {
         "type": "object",

@@ -51,6 +51,8 @@ CREATE TABLE candidate_release (
     id             INTEGER PRIMARY KEY,
     candidate      INTEGER NOT NULL REFERENCES candidate(id),
     tier           TEXT NOT NULL,
+    -- Ground names, comma-separated.
+    grounds        TEXT NOT NULL,
     release_mbid   TEXT NOT NULL,
     group_mbid     TEXT NOT NULL,
     title          TEXT NOT NULL,
