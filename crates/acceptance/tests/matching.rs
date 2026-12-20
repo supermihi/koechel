@@ -13,7 +13,7 @@ use koechel::serve::{Databases, spawn};
 use koechel_api::client::{Client, Error};
 use koechel_api::{
     Amount, CandidateDetail, CandidateList, Evidence, InventorySettingsChange, MatchStatus, Root, ParkRequest, ProgressCounts, ReleaseState,
-    ScanRequest, ScanStatus, Tier, UnparkRequest,
+    ScanRequest, ScanStatus, Strength, UnparkRequest,
 };
 use serde_json::Value;
 
@@ -145,12 +145,12 @@ impl Setup {
         self.client.candidates(&[], None).unwrap()
     }
 
-    /// Scan and match; tier and releases of every candidate.
-    fn matched(&self) -> Vec<(Tier, Vec<String>)> {
+    /// Scan and match; strength and releases of every candidate.
+    fn matched(&self) -> Vec<(Strength, Vec<String>)> {
         self.scan();
         self.run_match();
         let releases = |c: CandidateDetail| c.editions.into_iter().map(|e| e.release_id).collect();
-        self.list().candidates.iter().map(|c| (c.tier, releases(self.client.candidate(c.id).unwrap()))).collect()
+        self.list().candidates.iter().map(|c| (c.strength, releases(self.client.candidate(c.id).unwrap()))).collect()
     }
 
     fn only(&self) -> CandidateDetail {
@@ -214,7 +214,7 @@ fn by_disc(t: &MbTrack, cddb: &str) -> Tags {
 }
 
 #[test]
-fn ingest_file_tier_a_maps_by_track_id() {
+fn ingest_file_release_id_maps_by_track_id() {
     let s = Setup::new("a");
     // The release ID decides, although the MB recordings fit another edition.
     s.put_release(ARGERICH[1], "x", |_, t| Tags {
@@ -225,7 +225,7 @@ fn ingest_file_tier_a_maps_by_track_id() {
     });
     let found = s.matched();
     assert_eq!(found.len(), 1);
-    assert_eq!((found[0].0, &found[0].1[0][..]), (Tier::A, ARGERICH[1]));
+    assert_eq!((found[0].0, &found[0].1[0][..]), (Strength::Unique, ARGERICH[1]));
     let c = s.only();
     let mb_tracks = s.mb_tracks(ARGERICH[1]);
     assert_eq!(c.editions[0].mb_tracks.len(), mb_tracks.len());
@@ -234,15 +234,15 @@ fn ingest_file_tier_a_maps_by_track_id() {
         assert_eq!(found.file, s.path(&format!("x/{}-{}.flac", t.disc, t.position)));
         assert_eq!((found.evidence, found.conflict), (Evidence::MbTrack, false));
     }
-    // The other edition is offered, with weaker evidence.
-    assert_eq!((&c.editions[1].release_id[..], c.editions[1].tier), (ARGERICH[0], Tier::C));
+    // The other edition is offered, after it.
+    assert_eq!(&c.editions[1].release_id[..], ARGERICH[0]);
 }
 
 #[test]
-fn ingest_file_tier_b_confirms_a_disc_by_duration() {
+fn ingest_file_disc_id_confirms_a_disc_by_duration() {
     let s = Setup::new("b");
     s.put_release(KAISER, "x", |_, t| Tags { duration_ms: t.length_ms + 2500, ..by_disc(t, KAISER_CDDB) });
-    assert_eq!(s.matched(), [(Tier::B, vec![KAISER.to_string()])]);
+    assert_eq!(s.matched(), [(Strength::Unique, vec![KAISER.to_string()])]);
     assert!(s.only().editions[0].mb_tracks.iter().all(|t| t.evidence == Evidence::Duration && !t.conflict));
     // Too far off.
     let t = &s.mb_tracks(KAISER)[0];
@@ -251,14 +251,14 @@ fn ingest_file_tier_b_confirms_a_disc_by_duration() {
 }
 
 #[test]
-fn ingest_file_tier_b_shows_conflicting_recordings() {
+fn ingest_file_disc_id_shows_conflicting_recordings() {
     let s = Setup::new("b-conflict");
     let other = s.mb_tracks(LUDLOW)[0].mb_recording.clone();
     s.put_release(KAISER, "x", |i, t| Tags {
         mb_recording: Some(if i == 0 { other.clone() } else { t.mb_recording.clone() }),
         ..by_disc(t, KAISER_CDDB)
     });
-    assert_eq!(s.matched(), [(Tier::B, vec![KAISER.to_string()])]);
+    assert_eq!(s.matched(), [(Strength::Unique, vec![KAISER.to_string()])]);
     let c = s.only();
     assert_eq!(c.summary.conflicts, 1);
     let first = &c.editions[0].mb_tracks[0];
@@ -267,7 +267,7 @@ fn ingest_file_tier_b_shows_conflicting_recordings() {
 }
 
 #[test]
-fn ingest_file_tier_b_needs_every_disc() {
+fn ingest_file_disc_id_needs_every_disc() {
     let s = Setup::new("b-discs");
     let cddb = |disc: i64| {
         let discs = s.extract["data"]["discs"].as_object().unwrap();
@@ -282,7 +282,7 @@ fn ingest_file_tier_b_needs_every_disc() {
     for t in s.mb_tracks(LUDLOW).iter().filter(|t| t.disc == 2) {
         s.put(&format!("elsewhere/{}.flac", t.position), &by_disc(t, &cddbs[&2]));
     }
-    assert_eq!(s.matched(), [(Tier::B, vec![LUDLOW.to_string()])]);
+    assert_eq!(s.matched(), [(Strength::Unique, vec![LUDLOW.to_string()])]);
     assert_eq!(s.only().summary.directories, 2);
 }
 
@@ -296,12 +296,12 @@ impl Setup {
 }
 
 #[test]
-fn ingest_file_tier_c_joins_directories_but_not_small_releases() {
+fn ingest_file_recording_ids_joins_directories_but_not_small_releases() {
     let s = Setup::new("c");
     s.put_release(KAISER, "x", |_, t| by_mb_recording(t));
     fs::create_dir_all(s.dir.join("music/y")).unwrap();
     fs::rename(s.dir.join("music/x/1-1.flac"), s.dir.join("music/y/1-1.flac")).unwrap();
-    assert_eq!(s.matched(), [(Tier::C, vec![KAISER.to_string()])]);
+    assert_eq!(s.matched(), [(Strength::Unique, vec![KAISER.to_string()])]);
     assert_eq!(s.only().summary.directories, 2);
 
     // Two MB tracks in a directory of other things are no evidence ...
@@ -312,7 +312,7 @@ fn ingest_file_tier_c_joins_directories_but_not_small_releases() {
     assert_eq!(s.matched().len(), 1);
     // ... unless they are all there is in it. The DVD does not count.
     fs::remove_file(s.dir.join("music/z/other.flac")).unwrap();
-    assert!(s.matched().contains(&(Tier::C, vec![TEAR.to_string()])));
+    assert!(s.matched().contains(&(Strength::Unique, vec![TEAR.to_string()])));
 }
 
 #[test]
@@ -328,21 +328,25 @@ fn ingest_file_incomplete_releases_are_no_candidates() {
 }
 
 #[test]
-fn ingest_file_several_equal_editions_are_tier_d() {
+fn ingest_file_several_equal_editions_are_ambiguous() {
     let s = Setup::new("d");
     s.put_release(ARGERICH[0], "x", |_, t| by_mb_recording(t));
     s.put_release(SILENT[0], "y", |_, t| by_mb_recording(t));
     let found = s.matched();
     assert_eq!(found.len(), 2);
-    for (tier, mut releases) in found {
+    for (strength, mut releases) in found {
         releases.sort();
-        assert_eq!(tier, Tier::D);
+        assert_eq!(strength, Strength::Ambiguous);
         assert!(releases == ARGERICH || releases == SILENT, "{releases:?}");
     }
-    let l = s.client.candidates(&[Tier::D], Some(&s.path("y"))).unwrap();
+    let l = s.client.candidates(&[Strength::Ambiguous], Some(&s.path("y"))).unwrap();
     assert_eq!(l.candidates.len(), 1);
     assert_eq!((l.candidates[0].editions, l.candidates[0].albums), (2, 1));
-    assert!(s.client.candidates(&[Tier::A, Tier::B, Tier::C], None).unwrap().candidates.is_empty());
+    assert!(s.client.candidates(&[Strength::Unique], None).unwrap().candidates.is_empty());
+    // A page of them, and how many there are.
+    let all = s.list();
+    let page = s.client.candidates_page(&[], None, Some(1), 1).unwrap();
+    assert_eq!((page.total, &page.candidates[..]), (2, &all.candidates[1..]));
 }
 
 #[test]
@@ -357,7 +361,7 @@ fn ingest_file_resolves_merged_and_counts_unknown_ids() {
     });
     assert!(merged.get() > 0);
     s.put("y/unknown.flac", &Tags { mb_recording: Some("00000000-0000-4000-8000-000000000000".into()), ..Tags::default() });
-    assert_eq!(s.matched(), [(Tier::C, vec![KAISER.to_string()])]);
+    assert_eq!(s.matched(), [(Strength::Unique, vec![KAISER.to_string()])]);
     let status = s.client.match_status().unwrap();
     assert_eq!((status.unknown_ids, status.files, status.matched_files, status.candidates), (1, 9, 8, 1));
 }
@@ -415,7 +419,7 @@ fn parts(c: &ProgressCounts) -> Vec<Amount> {
     parts
 }
 
-fn files(c: &ProgressCounts) -> [u64; 7] {
+fn files(c: &ProgressCounts) -> [u64; 5] {
     parts(c).iter().map(|a| a.files).collect::<Vec<_>>().try_into().unwrap()
 }
 
@@ -433,18 +437,18 @@ fn ingest_dash_progress_adds_up() {
     // Before a match, nothing is proposed.
     let p = s.client.progress(None).unwrap();
     let (a, b) = (s.mb_tracks(ARGERICH[1]).len() as u64, s.mb_tracks(KAISER).len() as u64);
-    assert_eq!(files(&p.total), [0, 0, 0, 0, a + b + 1, 1, 1]);
+    assert_eq!(files(&p.total), [0, 0, a + b + 1, 1, 1]);
     assert!(p.outdated);
 
     s.run_match();
     let p = s.client.progress(None).unwrap();
     assert!(!p.outdated);
-    //                           A  B  C  D  unproposed parked unreadable
-    assert_eq!(files(&p.total), [a, b, 0, 0, 1, 1, 1]);
+    //                           unique ambiguous unproposed parked unreadable
+    assert_eq!(files(&p.total), [a + b, 0, 1, 1, 1]);
     let bytes: u64 = walk(&s.dir.join("music")).iter().map(|f| fs::metadata(f).unwrap().len()).sum();
     assert_eq!(p.total.all.bytes, bytes);
     let length: u64 = s.mb_tracks(KAISER).iter().map(|t| t.length_ms).sum();
-    assert!(p.total.candidates[1].amount.duration_ms.abs_diff(length) < 1000);
+    assert!(p.total.candidates[0].amount.duration_ms.abs_diff(length) < 1000); // ARGERICH's files are 1 ms each
     // The whole inventory has its root as only child.
     assert_eq!(p.children.len(), 1);
     assert_eq!((&p.children[0].path, &p.children[0].counts), (&s.path(""), &p.total));
@@ -457,14 +461,14 @@ fn ingest_dash_progress_adds_up() {
     root.children.iter().for_each(|c| sum.add(c.counts.all));
     assert_eq!(sum.files + 1, root.total.all.files); // bad.flac
     let b_dir = s.client.progress(Some(&s.path("b"))).unwrap();
-    assert_eq!(files(&b_dir.total), [0, b, 0, 0, 1, 0, 0]);
-    assert_eq!(files(&b_dir.children[0].counts), [0, b, 0, 0, 0, 0, 0]);
+    assert_eq!(files(&b_dir.total), [b, 0, 1, 0, 0]);
+    assert_eq!(files(&b_dir.children[0].counts), [b, 0, 0, 0, 0]);
     assert!(matches!(s.client.progress(Some(&s.path("nowhere"))), Err(Error::Api { status: 404, .. })));
 
     // A file that is gone hides its candidate; its other files are unproposed.
     fs::remove_file(s.dir.join("music/a/1-1.flac")).unwrap();
     s.scan_with_errors();
-    assert_eq!(files(&s.client.progress(None).unwrap().total), [0, b, 0, 0, a, 1, 1]);
+    assert_eq!(files(&s.client.progress(None).unwrap().total), [b, 0, a, 1, 1]);
 }
 
 /// All files below `dir`.

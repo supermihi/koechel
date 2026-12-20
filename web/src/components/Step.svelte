@@ -1,5 +1,5 @@
 <!-- A tab of the files page: its name, what its steps do, their state and
-     buttons. Choosing it shows its content below the tabs. The tab with the
+     buttons. Choosing it shows its content beside the tabs. The tab with the
      step to take next is outlined. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -40,7 +40,7 @@
     {@render children()}
   </div>
   {#if selected}
-    <!-- Joins the chosen tab to its content, as the header's underline does for pages. -->
-    <span class="absolute inset-x-3 -bottom-[7px] h-0.5 rounded-full bg-ink"></span>
+    <!-- Marks the chosen tab, as the header's underline does for pages. -->
+    <span class="absolute inset-y-3 -left-px w-0.5 rounded-full bg-ink"></span>
   {/if}
 </div>

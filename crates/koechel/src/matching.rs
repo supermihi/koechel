@@ -3,9 +3,31 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use koechel_api::{Evidence, Tier};
+use koechel_api::{Evidence, Strength};
 
 use crate::mbdata::{Data, Ids, MbTrack};
+
+/// The kind of evidence that nominates a release, the strongest first. It
+/// orders candidates and their editions; clients see only its [`Strength`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Tier {
+    /// Release or MB track IDs.
+    A,
+    /// Disc IDs, confirmed by MB recording IDs or durations.
+    B,
+    /// MB recording IDs.
+    C,
+    /// Several releases share the best evidence; never that of an edition.
+    D,
+}
+
+impl Tier {
+    pub const ALL: [Tier; 4] = [Tier::A, Tier::B, Tier::C, Tier::D];
+
+    pub fn strength(self) -> Strength {
+        if self == Tier::D { Strength::Ambiguous } else { Strength::Unique }
+    }
+}
 
 /// How far a file's duration may be from its MB track's, to confirm it.
 const TOLERANCE_MS: i64 = 3000;

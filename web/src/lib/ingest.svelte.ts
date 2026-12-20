@@ -10,6 +10,9 @@ import type {
 
 const POLL_MS = 500;
 
+/** Candidates shown at first, and added by each "show more". */
+export const PAGE = 50;
+
 export class IngestState {
   view: View = $state(START);
   /** The chosen directory's progress, and that of all files. */
@@ -44,11 +47,11 @@ export class IngestState {
         ]);
         if (this.scan.running || this.match?.running || this.fetch?.running) this.#poll();
       }
-      const { dir, tiers, candidate } = this.view;
+      const { dir, strengths, candidate } = this.view;
       const [progress, overall, list, detail, releases] = await Promise.all([
         client.progress(dir),
         dir === null ? null : client.progress(null),
-        client.candidates(tiers, dir),
+        client.candidates(strengths, dir, PAGE),
         candidate === null ? null : client.candidate(candidate).catch(() => null),
         client.releases(),
       ]);
@@ -57,6 +60,21 @@ export class IngestState {
       this.error = null;
     } catch (e) {
       if (load === this.#loads) this.error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  /** Add the next page of candidates to the list. */
+  async more() {
+    const list = this.list;
+    if (!list) return;
+    const load = this.#loads;
+    try {
+      const next = await client.candidates(this.view.strengths, this.view.dir, PAGE, list.candidates.length);
+      if (load !== this.#loads) return; // the view changed meanwhile
+      const seen = new Set(list.candidates.map((c) => c.id));
+      this.list = { ...next, candidates: [...list.candidates, ...next.candidates.filter((c) => !seen.has(c.id))] };
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : String(e);
     }
   }
 

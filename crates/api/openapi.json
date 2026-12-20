@@ -114,9 +114,9 @@
         "operationId": "candidates",
         "parameters": [
           {
-            "name": "tiers",
+            "name": "strengths",
             "in": "query",
-            "description": "Only these tiers, e.g. `AB`",
+            "description": "Only these strengths, comma-separated, e.g. `unique,ambiguous`",
             "required": false,
             "schema": {
               "type": "string"
@@ -129,6 +129,26 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "At most this many; all if absent",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Skip this many",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         ],
@@ -143,7 +163,7 @@
             }
           },
           "400": {
-            "description": "Unknown tier",
+            "description": "Unknown strength",
             "content": {
               "application/json": {
                 "schema": {
@@ -646,7 +666,7 @@
     "/api/inventory/progress": {
       "get": {
         "summary": "Where the inventory stands in ingestion.",
-        "description": "Of the files that existed at the last scan, for a directory and each of\nits subdirectories: how many are proposed in candidates of the last match,\nby tier, and how many are not, are parked or could not be read, each with\ntheir total length and size.",
+        "description": "Of the files that existed at the last scan, for a directory and each of\nits subdirectories: how many are proposed in candidates of the last match,\nby strength, and how many are not, are parked or could not be read, each with\ntheir total length and size.",
         "operationId": "progress",
         "parameters": [
           {
@@ -1635,7 +1655,6 @@
       "CandidateEdition": {
         "type": "object",
         "required": [
-          "tier",
           "release_id",
           "album_id",
           "title",
@@ -1685,10 +1704,6 @@
             "type": "string",
             "description": "Release MBID."
           },
-          "tier": {
-            "$ref": "#/components/schemas/Tier",
-            "description": "The evidence for this release, never D."
-          },
           "title": {
             "type": "string"
           }
@@ -1699,6 +1714,7 @@
         "required": [
           "outdated",
           "hidden",
+          "total",
           "candidates"
         ],
         "properties": {
@@ -1707,17 +1723,23 @@
             "items": {
               "$ref": "#/components/schemas/CandidateSummary"
             },
-            "description": "By tier, then by the number of directories."
+            "description": "The strongest evidence first, then the fewest directories."
           },
           "hidden": {
             "type": "integer",
             "format": "int64",
-            "description": "Candidates of these tiers with files that are parked or gone.",
+            "description": "Candidates of these strengths with files that are parked or gone.",
             "minimum": 0
           },
           "outdated": {
             "type": "boolean",
             "description": "There are files that the last match has not seen as they are now, or\nthat were parked then."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "All candidates asked for, of which `candidates` is the page.",
+            "minimum": 0
           }
         }
       },
@@ -1783,7 +1805,7 @@
         "description": "A set of files that make up a release. All its audio MB tracks have a file.",
         "required": [
           "id",
-          "tier",
+          "strength",
           "title",
           "artist",
           "editions",
@@ -1830,8 +1852,8 @@
             "format": "int64",
             "description": "Valid until the next match."
           },
-          "tier": {
-            "$ref": "#/components/schemas/Tier"
+          "strength": {
+            "$ref": "#/components/schemas/Strength"
           },
           "title": {
             "type": "string",
@@ -2593,9 +2615,9 @@
           "candidates": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TierAmount"
+              "$ref": "#/components/schemas/StrengthAmount"
             },
-            "description": "Files in a candidate of the last match, by the best tier of their\ncandidates; every tier is listed."
+            "description": "Files in a candidate of the last match, by the strongest of their\ncandidates; every strength is listed."
           },
           "matched": {
             "$ref": "#/components/schemas/Amount",
@@ -3062,6 +3084,29 @@
           "recording"
         ]
       },
+      "Strength": {
+        "type": "string",
+        "description": "How strongly a candidate's files point to a release, the strongest first.",
+        "enum": [
+          "unique",
+          "ambiguous"
+        ]
+      },
+      "StrengthAmount": {
+        "type": "object",
+        "required": [
+          "strength",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "$ref": "#/components/schemas/Amount"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/Strength"
+          }
+        }
+      },
       "Suggestion": {
         "type": "object",
         "required": [
@@ -3076,31 +3121,6 @@
           "remaining_text": {
             "type": "string",
             "description": "The query text once the pill is picked: the text without the trailing\nwords this suggestion matched (and separators before them). The other\nwords stay free text."
-          }
-        }
-      },
-      "Tier": {
-        "type": "string",
-        "description": "The kind of evidence for a candidate, the best first.",
-        "enum": [
-          "A",
-          "B",
-          "C",
-          "D"
-        ]
-      },
-      "TierAmount": {
-        "type": "object",
-        "required": [
-          "tier",
-          "amount"
-        ],
-        "properties": {
-          "amount": {
-            "$ref": "#/components/schemas/Amount"
-          },
-          "tier": {
-            "$ref": "#/components/schemas/Tier"
           }
         }
       },

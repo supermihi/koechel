@@ -37,15 +37,13 @@
 
   /* Ingestion parts, a hue per meaning: approved green, matched (waiting
      for approval) amber, candidates blue, unreadable red, no candidate
-     neutral. The tiers step the blue, darkest the best evidence. Approved,
-     matched, tier A and unreadable tell apart with colour blindness, in both
+     neutral. The strengths of candidates step the blue, darkest the strongest. Approved,
+     matched, unique and unreadable tell apart with colour blindness, in both
      schemes. */
   --part-approved: #2e8a57;
   --part-matched: #c98a1e;
-  --tier-a: #2f6fb8;
-  --tier-b: #5a8fcc;
-  --tier-c: #8aafdb;
-  --tier-d: #bacfea;
+  --strength-unique: #2f6fb8;
+  --strength-ambiguous: #8aafdb;
   --unproposed: #cbc6b8;
   --part-unreadable: #c8322a;
 }
@@ -78,10 +76,8 @@
 
     --part-approved: #2a8a62;
     --part-matched: #c8922f;
-    --tier-a: #4f86c8;
-    --tier-b: #3e6ba1;
-    --tier-c: #31547d;
-    --tier-d: #29405d;
+    --strength-unique: #4f86c8;
+    --strength-ambiguous: #31547d;
     --unproposed: #4a524e;
     --part-unreadable: #d4554e;
   }
@@ -115,10 +111,8 @@
   --color-part-approved: var(--part-approved);
   --color-part-matched: var(--part-matched);
   --color-part-unreadable: var(--part-unreadable);
-  --color-tier-a: var(--tier-a);
-  --color-tier-b: var(--tier-b);
-  --color-tier-c: var(--tier-c);
-  --color-tier-d: var(--tier-d);
+  --color-strength-unique: var(--strength-unique);
+  --color-strength-ambiguous: var(--strength-ambiguous);
   --color-unproposed: var(--unproposed);
 }
 

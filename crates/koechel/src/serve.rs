@@ -23,7 +23,7 @@ use axum::Router;
 use koechel_api::client::Client;
 use koechel_api::{
     AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, CollectionRelease, ConfirmRequest, Coverage, ErrorBody, FetchStatus, ProjectStatus, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Query, Results, ScanRequest,
-    ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
+    ScanStatus, Strength, Suggestion, UnparkRequest, WorkDetail,
 };
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
@@ -498,7 +498,7 @@ async fn coverage(State(app): State<App>, UrlQuery(params): UrlQuery<CoveragePar
 ///
 /// Of the files that existed at the last scan, for a directory and each of
 /// its subdirectories: how many are proposed in candidates of the last match,
-/// by tier, and how many are not, are parked or could not be read, each with
+/// by strength, and how many are not, are parked or could not be read, each with
 /// their total length and size.
 #[utoipa::path(
     get,
@@ -622,8 +622,10 @@ async fn match_status(State(app): State<App>) -> ApiResult<MatchStatus> {
 
 #[derive(serde::Deserialize)]
 struct CandidateParams {
-    tiers: Option<String>,
+    strengths: Option<String>,
     path: Option<String>,
+    limit: Option<usize>,
+    offset: Option<usize>,
 }
 
 /// The candidates found by the last match.
@@ -634,21 +636,24 @@ struct CandidateParams {
     get,
     path = "/api/candidates",
     params(
-        ("tiers" = Option<String>, Query, description = "Only these tiers, e.g. `AB`"),
+        ("strengths" = Option<String>, Query, description = "Only these strengths, comma-separated, e.g. `unique,ambiguous`"),
         ("path" = Option<String>, Query, description = "Only those with a file in this directory, or with this file"),
+        ("limit" = Option<usize>, Query, description = "At most this many; all if absent"),
+        ("offset" = Option<usize>, Query, description = "Skip this many"),
     ),
     responses(
         (status = 200, body = CandidateList),
-        (status = 400, description = "Unknown tier", body = ErrorBody),
+        (status = 400, description = "Unknown strength", body = ErrorBody),
         (status = 503, description = "The server has no collection database", body = ErrorBody),
         (status = 500, description = "Internal error", body = ErrorBody),
     )
 )]
 async fn candidates(State(app): State<App>, UrlQuery(params): UrlQuery<CandidateParams>) -> ApiResult<CandidateList> {
-    let tier = |c: char| Tier::ALL.into_iter().find(|t| format!("{t:?}").starts_with(c));
-    let tiers: Option<Vec<Tier>> = params.tiers.unwrap_or_default().chars().map(tier).collect();
-    let tiers = tiers.ok_or_else(|| ApiError(StatusCode::BAD_REQUEST, "unknown tier".into()))?;
-    Ok(Json(with_collection(app, move |c| c.candidates(&tiers, params.path.as_deref())).await?))
+    let strengths = params.strengths.unwrap_or_default();
+    let strengths: Option<Vec<Strength>> = strengths.split(',').filter(|s| !s.is_empty()).map(Strength::parse).collect();
+    let strengths = strengths.ok_or_else(|| ApiError(StatusCode::BAD_REQUEST, "unknown strength".into()))?;
+    let (limit, offset) = (params.limit, params.offset.unwrap_or(0));
+    Ok(Json(with_collection(app, move |c| c.candidates(&strengths, params.path.as_deref(), limit, offset)).await?))
 }
 
 /// A candidate with the releases that fit, and their files.

@@ -5,7 +5,7 @@ import type { paths } from "./api.d.ts";
 import type {
   AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, CollectionRelease, FetchStatus, InventorySettings, InventorySettingsChange, MatchStatus,
   Pill, Progress, ProjectStatus, Query,
-  RecordingDetail, Results, ScanStatus, Suggestion, Tier, WorkDetail,
+  RecordingDetail, Results, ScanStatus, Suggestion, Strength, WorkDetail,
 } from "./types.ts";
 
 const api = createClient<paths>({ baseUrl: globalThis.location?.origin ?? "" });
@@ -78,11 +78,12 @@ export async function startMatch(): Promise<MatchStatus> {
   return ok(await api.POST("/api/match"));
 }
 
-/** The candidates of these tiers (all if none), with a file in `path`. */
-export async function candidates(tiers: Tier[], path: string | null): Promise<CandidateList> {
-  const query: { tiers?: string; path?: string } = {};
-  if (tiers.length > 0) query.tiers = tiers.join("");
+/** At most `limit` of the candidates of these strengths (all if none) with a file in `path`, from `offset` on. */
+export async function candidates(strengths: Strength[], path: string | null, limit: number, offset = 0): Promise<CandidateList> {
+  const query: { strengths?: string; path?: string; limit: number; offset?: number } = { limit };
+  if (strengths.length > 0) query.strengths = strengths.join(",");
   if (path) query.path = path;
+  if (offset > 0) query.offset = offset;
   return ok(await api.GET("/api/candidates", { params: { query } }));
 }
 

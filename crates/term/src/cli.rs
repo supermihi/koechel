@@ -18,7 +18,7 @@ use crate::display::{around_title, by, names, title};
 use crate::outline::{self, Header, Item, Known, Line, divider, year};
 use koechel_api::{
     CandidateDetail, CandidateList, CollectionRelease, CoverageCounts, ReleaseState, Evidence, GroupKey, InventorySettingsChange, ParkChange, ParkMark,
-    ParkRequest, Pill, Query, RecordingRow, Root, ScanRequest, Tier, UnparkRequest,
+    ParkRequest, Pill, Query, RecordingRow, Root, ScanRequest, Strength, UnparkRequest,
 };
 
 /// The options of every `kv` command.
@@ -159,9 +159,12 @@ pub enum MatchCommand {
     List {
         /// Only those with a file in this directory.
         path: Option<PathBuf>,
-        /// Only these tiers, e.g. `--tier A,B`.
-        #[arg(long = "tier", value_delimiter = ',', value_parser = parse_tier)]
-        tiers: Vec<Tier>,
+        /// Only these strengths of evidence, e.g. `--strength unique`.
+        #[arg(long = "strength", value_delimiter = ',', value_parser = parse_strength)]
+        strengths: Vec<Strength>,
+        /// At most this many.
+        #[arg(long)]
+        limit: Option<usize>,
     },
     /// A candidate: the releases that fit, and its files.
     Show {
@@ -179,8 +182,8 @@ pub enum MatchCommand {
     },
 }
 
-fn parse_tier(s: &str) -> Result<Tier, String> {
-    Tier::ALL.into_iter().find(|t| format!("{t:?}").eq_ignore_ascii_case(s)).ok_or_else(|| "A, B, C or D".into())
+fn parse_strength(s: &str) -> Result<Strength, String> {
+    Strength::parse(s).ok_or_else(|| "unique or ambiguous".into())
 }
 
 #[derive(Args)]
@@ -445,9 +448,9 @@ fn matching(client: &Client, command: MatchCommand, json: bool) -> Result<()> {
                 )]
             })
         }
-        MatchCommand::List { path, tiers } => {
+        MatchCommand::List { path, strengths, limit } => {
             let path = path.map(absolute).transpose()?;
-            emit(json, &client.candidates(&tiers, path.as_deref())?, candidate_lines)
+            emit(json, &client.candidates_page(&strengths, path.as_deref(), limit, 0)?, candidate_lines)
         }
         MatchCommand::Show { id, all } => emit(json, &client.candidate(id)?, |c| candidate_detail_lines(c, all)),
         MatchCommand::Confirm { id, release } => {
@@ -494,9 +497,12 @@ fn candidate_lines(list: &CandidateList) -> Vec<String> {
             notes.extend((c.editions > 1).then(|| format!("{} editions", c.editions)));
             notes.extend((c.albums > 1).then(|| format!("{} albums", c.albums)));
             notes.extend((c.conflicts > 0).then(|| format!("{} conflicts", c.conflicts)));
-            format!("{:?} {:>5}  {} — {} ({})", c.tier, c.id, c.title, c.artist, notes.join(", "))
+            format!("{:<9} {:>5}  {} — {} ({})", c.strength.name(), c.id, c.title, c.artist, notes.join(", "))
         })
         .collect();
+    if (list.candidates.len() as u64) < list.total {
+        lines.push(format!("({} of {})", list.candidates.len(), list.total));
+    }
     if list.hidden > 0 {
         lines.push(format!("({} hidden: files parked or gone)", list.hidden));
     }
@@ -511,7 +517,7 @@ fn candidate_detail_lines(c: &CandidateDetail, all: bool) -> Vec<String> {
     let mut lines = vec![];
     for (i, e) in c.editions.iter().enumerate() {
         let about = [&e.date, &e.country, &e.format, &e.catalog_number].into_iter().flatten().cloned();
-        lines.push(format!("{:?}  {} — {} [{}]", e.tier, e.title, e.artist, about.collect::<Vec<_>>().join(", ")));
+        lines.push(format!("{}. {} — {} [{}]", i + 1, e.title, e.artist, about.collect::<Vec<_>>().join(", ")));
         lines.push(format!("   https://musicbrainz.org/release/{}", e.release_id));
         if i > 0 && !all {
             continue;

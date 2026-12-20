@@ -90,7 +90,7 @@ cargo kv inventory coverage ~/Music            # which IDs the files carry, per 
 
 ```sh
 cargo kv match run                             # replaces all candidates
-cargo kv match list ~/Music --tier A,B         # best evidence first; D: several editions fit
+cargo kv match list ~/Music --strength unique   # strongest evidence first; ambiguous: several editions fit
 cargo kv match show 17                         # releases that fit, and which file is which track
 cargo kv match confirm 17 --release <mbid>     # these files are this release (--release only if several fit)
 ```

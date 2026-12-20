@@ -3,7 +3,7 @@ title: Ingest a given file or directory
 tags: "#files #ui"
 status: partial
 summary: Name a file or directory and match it to the release it belongs to.
-missing: choosing another file for an MB track; an approved release's tracks do not lead to their files; parking from a candidate; naming a file or directory in the web app (it shows a directory's candidates); incomplete releases (tier E)
+missing: choosing another file for an MB track; an approved release's tracks do not lead to their files; parking from a candidate; naming a file or directory in the web app (it shows a directory's candidates); incomplete releases (a strength "partial")
 ---
 
 I name a file or a directory, e.g. a CD I just ripped. Köchel shows the releases it could belong to, with the evidence for each. I pick one, including the edition, and confirm the match, or I park the files ([INGEST-PARK](INGEST-PARK.md)), e.g. when none of them is right.

@@ -8,12 +8,12 @@ use std::sync::{Arc, Mutex};
 use anyhow::{Context, Result, bail};
 use koechel_api::{
     Amount, CandidateDetail, CandidateEdition, CandidateList, CandidateSummary, CandidateMbTrack, DirectoryProgress,
-    Evidence, MatchStatus, Progress, ProgressCounts, ReleaseState, Tier, TierAmount,
+    Evidence, MatchStatus, Progress, ProgressCounts, ReleaseState, Strength, StrengthAmount,
 };
 use rusqlite::params;
 
 use crate::collection::{Collection, IdKind, child, identification, in_scope, is_root, normal, within, write};
-use crate::matching::{self, Candidate, File};
+use crate::matching::{self, Candidate, File, Tier};
 use crate::mbdata::{Data, Details, Source};
 
 /// (id, size, mtime)
@@ -147,16 +147,23 @@ impl Collection {
         Ok(tx.commit()?)
     }
 
-    /// The candidates of these tiers (all if empty) with a file in `path`.
-    /// Those with a matched file are left out, those with another file that
-    /// cannot be matched any more are hidden.
-    pub fn candidates(&self, tiers: &[Tier], path: Option<&str>) -> Result<CandidateList> {
+    /// The candidates of these strengths (all if empty) with a file in
+    /// `path`, at most `limit` of them from `offset` on. Those with a matched
+    /// file are left out, those with another file that cannot be matched any
+    /// more are hidden.
+    pub fn candidates(
+        &self,
+        strengths: &[Strength],
+        path: Option<&str>,
+        limit: Option<usize>,
+        offset: usize,
+    ) -> Result<CandidateList> {
         let path: Option<String> = path.map(normal);
         let matched = self.matched_files()?;
         let open: HashMap<i64, (Seen, String)> = self.open_files()?.into_iter().map(|(s, p, _)| (s.0, (s, p))).collect();
         let outdated = self.outdated(open.values().map(|(s, _)| s))?;
 
-        let mut out: Vec<(Vec<String>, CandidateSummary)> = vec![];
+        let mut out: Vec<(Tier, Vec<String>, CandidateSummary)> = vec![];
         let mut hidden = 0;
         let mut stmt = self.conn.prepare(
             "SELECT c.id, c.tier, r.id, r.title, r.artist,
@@ -168,7 +175,7 @@ impl Collection {
         let mut rows = stmt.query([])?;
         while let Some(r) = rows.next()? {
             let t = tier(&r.get::<_, String>(1)?)?;
-            if !tiers.is_empty() && !tiers.contains(&t) {
+            if !strengths.is_empty() && !strengths.contains(&t.strength()) {
                 continue;
             }
             let files = mb_tracks
@@ -189,7 +196,7 @@ impl Collection {
             let directories: BTreeSet<&Path> = paths.iter().filter_map(|p| Path::new(p).parent()).collect();
             let summary = CandidateSummary {
                 id: r.get(0)?,
-                tier: t,
+                strength: t.strength(),
                 title: r.get(3)?,
                 artist: r.get(4)?,
                 editions: r.get(5)?,
@@ -198,10 +205,12 @@ impl Collection {
                 directories: directories.len() as u64,
                 conflicts: files.iter().filter(|(_, c)| *c).count() as u64,
             };
-            out.push((paths, summary));
+            out.push((t, paths, summary));
         }
-        out.sort_by(|(p, a), (q, b)| (a.tier, a.directories, p).cmp(&(b.tier, b.directories, q)));
-        Ok(CandidateList { outdated, hidden, candidates: out.into_iter().map(|(_, s)| s).collect() })
+        out.sort_by(|(t, p, a), (u, q, b)| (t, a.directories, p).cmp(&(u, b.directories, q)));
+        let total = out.len() as u64;
+        let page = out.into_iter().skip(offset).take(limit.unwrap_or(usize::MAX));
+        Ok(CandidateList { outdated, hidden, total, candidates: page.map(|(_, _, s)| s).collect() })
     }
 
     /// Whether the last match has not seen one of these files as it is now.
@@ -227,18 +236,18 @@ impl Collection {
         let outdated = self.outdated(open.iter().map(|(s, _, _)| s))?;
         let open: HashSet<i64> = open.iter().map(|(s, _, _)| s.0).collect();
 
-        // The best tier of a file among the candidates shown (see `candidates`).
-        let mut members: BTreeMap<i64, (Tier, Vec<i64>)> = BTreeMap::new();
+        // The strongest candidate of a file among those shown (see `candidates`).
+        let mut members: BTreeMap<i64, (Strength, Vec<i64>)> = BTreeMap::new();
         let mut stmt = self.conn.prepare(
             "SELECT c.id, c.tier, t.file FROM candidate c
              JOIN candidate_mb_track t ON t.release = (SELECT min(id) FROM candidate_release WHERE candidate = c.id)",
         )?;
         let mut rows = stmt.query([])?;
         while let Some(r) = rows.next()? {
-            let t = tier(&r.get::<_, String>(1)?)?;
+            let t = tier(&r.get::<_, String>(1)?)?.strength();
             members.entry(r.get(0)?).or_insert_with(|| (t, vec![])).1.push(r.get(2)?);
         }
-        let mut best: HashMap<i64, Tier> = HashMap::new();
+        let mut best: HashMap<i64, Strength> = HashMap::new();
         for (t, files) in members.into_values().filter(|(_, files)| files.iter().all(|f| open.contains(f))) {
             for f in files {
                 best.entry(f).and_modify(|b| *b = (*b).min(t)).or_insert(t);
@@ -246,7 +255,7 @@ impl Collection {
         }
 
         let empty = || ProgressCounts {
-            candidates: Tier::ALL.map(|tier| TierAmount { tier, amount: Amount::default() }).to_vec(),
+            candidates: Strength::ALL.map(|strength| StrengthAmount { strength, amount: Amount::default() }).to_vec(),
             ..ProgressCounts::default()
         };
         let mut total = empty();
@@ -298,7 +307,7 @@ impl Collection {
     }
 
     pub fn candidate(&self, id: i64) -> Result<Option<CandidateDetail>> {
-        let Some(summary) = self.candidates(&[], None)?.candidates.into_iter().find(|c| c.id == id) else {
+        let Some(summary) = self.candidates(&[], None, None, 0)?.candidates.into_iter().find(|c| c.id == id) else {
             return Ok(None);
         };
         let mut mb_tracks = self.conn.prepare(
@@ -330,7 +339,6 @@ impl Collection {
             })?;
             let of_release = of_release.collect::<rusqlite::Result<_>>()?;
             editions.push(CandidateEdition {
-                tier: tier(&r.get::<_, String>(1)?)?,
                 release_id: r.get(2)?,
                 album_id: r.get(3)?,
                 title: r.get(4)?,

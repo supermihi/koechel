@@ -101,4 +101,4 @@ export type MatchStatus = S["MatchStatus"];
 export type Progress = S["Progress"];
 export type ProgressCounts = S["ProgressCounts"];
 export type ScanStatus = S["ScanStatus"];
-export type Tier = S["Tier"];
+export type Strength = S["Strength"];

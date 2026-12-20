@@ -852,22 +852,31 @@ pub struct Coverage {
     pub children: Vec<DirectoryCoverage>,
 }
 
-/// The kind of evidence for a candidate, the best first.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+/// How strongly a candidate's files point to a release, the strongest first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub enum Tier {
-    /// Release or MB track IDs.
-    A,
-    /// Disc IDs, confirmed by MB recording IDs or durations.
-    B,
-    /// MB recording IDs.
-    C,
-    /// Several releases fit equally well.
-    D,
+#[serde(rename_all = "snake_case")]
+pub enum Strength {
+    /// One release fits all files completely, and the evidence points to it
+    /// rather than to any other.
+    Unique,
+    /// Several releases fit the files completely and equally well.
+    Ambiguous,
 }
 
-impl Tier {
-    pub const ALL: [Tier; 4] = [Tier::A, Tier::B, Tier::C, Tier::D];
+impl Strength {
+    pub const ALL: [Strength; 2] = [Strength::Unique, Strength::Ambiguous];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Strength::Unique => "unique",
+            Strength::Ambiguous => "ambiguous",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Strength> {
+        Strength::ALL.into_iter().find(|x| x.name().eq_ignore_ascii_case(s.trim()))
+    }
 }
 
 /// Why a file is taken for an MB track.
@@ -906,7 +915,7 @@ pub struct MatchStatus {
 pub struct CandidateSummary {
     /// Valid until the next match.
     pub id: i64,
-    pub tier: Tier,
+    pub strength: Strength,
     /// Of the release with the best evidence.
     pub title: String,
     pub artist: String,
@@ -927,9 +936,11 @@ pub struct CandidateList {
     /// There are files that the last match has not seen as they are now, or
     /// that were parked then.
     pub outdated: bool,
-    /// Candidates of these tiers with files that are parked or gone.
+    /// Candidates of these strengths with files that are parked or gone.
     pub hidden: u64,
-    /// By tier, then by the number of directories.
+    /// All candidates asked for, of which `candidates` is the page.
+    pub total: u64,
+    /// The strongest evidence first, then the fewest directories.
     pub candidates: Vec<CandidateSummary>,
 }
 
@@ -944,8 +955,6 @@ pub struct CandidateDetail {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct CandidateEdition {
-    /// The evidence for this release, never D.
-    pub tier: Tier,
     /// Release MBID.
     pub release_id: String,
     /// Release group MBID.
@@ -997,8 +1006,8 @@ impl Amount {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
-pub struct TierAmount {
-    pub tier: Tier,
+pub struct StrengthAmount {
+    pub strength: Strength,
     pub amount: Amount,
 }
 
@@ -1013,9 +1022,9 @@ pub struct ProgressCounts {
     pub matched: Amount,
     /// Files of an approved release.
     pub approved: Amount,
-    /// Files in a candidate of the last match, by the best tier of their
-    /// candidates; every tier is listed.
-    pub candidates: Vec<TierAmount>,
+    /// Files in a candidate of the last match, by the strongest of their
+    /// candidates; every strength is listed.
+    pub candidates: Vec<StrengthAmount>,
     /// Readable, unparked, unmatched files in no candidate.
     pub unproposed: Amount,
     pub parked: Amount,

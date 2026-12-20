@@ -7,7 +7,7 @@ use serde::de::DeserializeOwned;
 
 use crate::{
     AlbumDetail, ArtistDetail, CandidateDetail, CandidateList, CollectionRelease, ConfirmRequest, Coverage, FetchStatus, ProjectStatus, ErrorBody, InventorySettings, InventorySettingsChange, MatchStatus, ParkChange, ParkMark, ParkRequest, Progress, RecordingDetail, Pill, Query, Results,
-    ScanRequest, ScanStatus, Suggestion, Tier, UnparkRequest, WorkDetail,
+    ScanRequest, ScanStatus, Strength, Suggestion, UnparkRequest, WorkDetail,
 };
 
 #[derive(Debug)]
@@ -133,11 +133,28 @@ impl Client {
         self.get("match")
     }
 
-    /// The candidates of these tiers (all if empty), of a directory or of all.
-    pub fn candidates(&self, tiers: &[Tier], path: Option<&str>) -> Result<CandidateList> {
+    /// The candidates of these strengths (all if empty), of a directory or of all.
+    pub fn candidates(&self, strengths: &[Strength], path: Option<&str>) -> Result<CandidateList> {
+        self.candidates_page(strengths, path, None, 0)
+    }
+
+    /// At most `limit` of the candidates, from `offset` on.
+    pub fn candidates_page(
+        &self,
+        strengths: &[Strength],
+        path: Option<&str>,
+        limit: Option<usize>,
+        offset: usize,
+    ) -> Result<CandidateList> {
         let mut req = self.agent.get(self.url("candidates"));
-        if !tiers.is_empty() {
-            req = req.query("tiers", tiers.iter().map(|t| format!("{t:?}")).collect::<String>());
+        if !strengths.is_empty() {
+            req = req.query("strengths", strengths.iter().map(|s| s.name()).collect::<Vec<_>>().join(","));
+        }
+        if let Some(limit) = limit {
+            req = req.query("limit", limit.to_string());
+        }
+        if offset > 0 {
+            req = req.query("offset", offset.to_string());
         }
         if let Some(path) = path {
             req = req.query("path", path);
