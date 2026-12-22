@@ -2,7 +2,7 @@
 
 ## Overview
 
-Köchel is a music organizer that lets you search and explore your digital music collection. Its unique feature is a complex relationship-based data model that goes beyond the usual artist/album/track hierarchy. 
+Köchel is a music organizer that lets you organize, explore, search and play your digital music collection. Its unique feature is a complex relationship-based data model that goes beyond the usual artist/album/track hierarchy. 
 
 The data model is built around the *music*, not around the products you bought. Its *musical* entities are:
 - works (compositions, like a symphony, and their parts)
@@ -12,14 +12,14 @@ The data model is built around the *music*, not around the products you bought. 
 
 Its *physical* entities, describing what you own, are products (a CD, a box set) and the files you have of them.
 
-Artists are connected to these by a small set of *roles*:
+Artists are connected to these by *roles*:
 - an artist is *composer* of a work
 - an artist is the *piano soloist* or *conductor* of a recording
 - an artist is the *credited* artist of an album
 
 and works are connected among themselves: a work is *a part of* another work (e.g., a movement of a symphony).
 
-Köchel uses MusicBrainz as its primary data source, planned to be later complemented by Discogs and AcoustID where MusicBrainz falls short. You do not edit metadata ("tags") by hand ([principles](principles.md)). Köchel's own, stricter model is derived from these sources, induced by the tracks in your collection and a set of inclusion rules. See [data model](./reference/data-model.md).
+ You do not edit metadata ("tags") by hand ([principles](principles.md)): Köchel uses [MusicBrainz](https://musicbrainz.org) as its primary data source, with auxiliary ones being planned (discogs, Wikidata, ...).. Köchel's own, stricter model is derived from these sources, induced by the tracks in your collection and a set of inclusion rules. See [data model](./reference/data-model.md).
 
 With powerful yet intuitive UIs, Köchel enables you to search, navigate, and explore that network. You can easily answer questions such as:
 - list all my recordings of Beethoven's 9th Symphony
